@@ -3,7 +3,6 @@ Public Class MD5Utils
     Public Shared Function MD5CalcFile(ByVal filepath As String) As String
 
         ' open file (as read-only)
-        'Using reader As New System.IO.FileStream(filepath, IO.FileMode.Open, IO.FileAccess.Read)
         Using reader As New IO.BufferedStream(IO.File.OpenRead(filepath), 1200000) ' http://stackoverflow.com/questions/1177607/what-is-the-fastest-way-to-create-a-checksum-for-large-files-in-c-sharp/1177744#1177744
             Using md5 As New System.Security.Cryptography.MD5CryptoServiceProvider
 

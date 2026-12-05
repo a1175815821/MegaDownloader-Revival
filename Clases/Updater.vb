@@ -6,7 +6,6 @@ Public Class Updater
     Private Enum Version
         Binary ' Just the EXE
         Installer ' Installer
-        MSD ' Mega Search Desktop - installer
     End Enum
 
     Public Shared Sub ComprobarVersionMegadownloader(ByRef UrlNuevaVersion As String, ByRef Version As String)
@@ -41,8 +40,6 @@ Public Class Updater
 
                     Dim NodeToCheck As String = "Link"
                     Select Case GetVersion()
-                        Case Updater.Version.MSD
-                            NodeToCheck = "LinkMSD"
                         Case Updater.Version.Installer
                             NodeToCheck = "LinkInstaller"
                         Case Else
@@ -62,9 +59,6 @@ Public Class Updater
     End Sub
 
     Private Shared Function GetVersion() As Version
-#If MSD Then
-        Return Version.MSD
-#Else
         Try
             Using rKey As RegistryKey = Registry.LocalMachine.OpenSubKey("SOFTWARE\MegaDownloader", False)
                 If rKey IsNot Nothing _
@@ -84,7 +78,6 @@ Public Class Updater
             Return Version.Binary
 
         End Try
-#End If
     End Function
 
     Private Shared Function LeerNodo(ByRef DocumentoXML As XmlDocument, ByRef Path As String, ByVal ValorDefecto As String) As String

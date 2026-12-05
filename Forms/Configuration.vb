@@ -116,7 +116,6 @@ Public Class Configuration
 		Return Nothing
 	End Function
 
-    Private ListaPreSharedKey As List(Of String)
     Private configurationLoaded As Boolean
     Private elcAccountsLoaded As Boolean
     Private themeApplied As Boolean

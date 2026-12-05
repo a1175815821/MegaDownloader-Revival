@@ -25,8 +25,6 @@ Public Class MegaURIProtocol
                 rKey.SetValue("", "URL: mega Protocol")
                 rKey.SetValue("URL Protocol", "")
 
-                'Dim rKeyIcon As RegistryKey = rKey.CreateSubKey("DefaultIcon")
-                'rKeyIcon.SetValue("", """" & iconFilePath & """")
                 If rKey IsNot Nothing Then rKey.Close()
 
                 rKey = rootKey.CreateSubKey(UrlProtocol & "\shell\open\command")

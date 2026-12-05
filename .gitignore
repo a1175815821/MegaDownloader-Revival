@@ -90,8 +90,6 @@ packages/
 Setup/Release/
 Installer Output/
 
-# mpress 压缩后的中间产物
-MegaSearchDesktop.exe
 
 # -------------------------------
 # 日志与运行时数据
@@ -101,6 +99,7 @@ Logs/
 *.tmp
 *.bak
 *.old
+*.stackdump
 
 # -------------------------------
 # 操作系统生成文件
@@ -118,9 +117,6 @@ $RECYCLE.BIN/
 Resources/plantilla botones.psd
 Resources/plantilla.psd
 
-# 安装器 WiX 编译中间文件
-Resources/Installer MSD/*.wixobj
-Resources/Installer MSD/*.wixpdb
 
 # -------------------------------
 # 本地配置文件 (含个人账号/路径)
@@ -139,11 +135,6 @@ dist-rc2/
 artifacts/
 # 本地一次性检查脚本
 _check.py
-
-# 内部评审笔记,不进仓库
-docs/UI-REVIEW-main-window.md
-docs/REVIEW-2.6.0.md
-docs/STAR-GROWTH-ANALYSIS.md
 
 # TRAE IDE 临时文件
 .trae/

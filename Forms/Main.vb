@@ -282,8 +282,6 @@ Public Class Main
 
         My.MyApplication.Main_Form = Me
 
-        'Language.SaveTranslationReport()
-
         Log.WriteError("Starting Megadownloader")
 
         Log.WriteError("Version: " & InternalConfiguration.ObtenerValueFromInternalConfig("VERSION_MEGADOWNLOADER"))
@@ -358,13 +356,6 @@ Public Class Main
         Conexion.PingMega()
 
         Me.NumeroConexionesMaxima = Config.MaxConexionesGuardadas
-
-        'If Me.Config.PermitirSkins And Not String.IsNullOrEmpty(Me.Config.ConfigUI.RutaSkin) AndAlso System.IO.File.Exists(Me.Config.ConfigUI.RutaSkin) Then
-        '    SkinEngine.SkinFile = Me.Config.ConfigUI.RutaSkin
-        '    If Not SkinEngine.Active Then
-        '        SkinEngine.Active = True
-        '    End If
-        'End If
 
         If Config.IniciarConWindows Then
             Configuracion.RegisterInStartup(True) ' Actualizamos con la ruta actual (por si hemos movido el ejecutable de sitio)
@@ -1025,7 +1016,6 @@ Public Class Main
 #Region "Cierre del formulario"
     Private Cerrando As Boolean = False
     Private Sub Main_FormClosed(sender As Object, e As System.Windows.Forms.FormClosedEventArgs) Handles Me.FormClosed
-        'SkinEngine.Dispose()
         ' 第19项:置位必须在 DoEvents 之前,否则泵出的托盘点击会复活窗口
         Cerrando = True
         If _settingsForm IsNot Nothing AndAlso Not _settingsForm.IsDisposed Then
@@ -3848,10 +3838,6 @@ Public Class Main
         End SyncLock
         Dim FicherosPorAbrir As Integer = Config.DescargasSimultaneas - NumFicherosDescargando
 
-        'If (ColaDescargaPausa.Count > 0 Or ColaDescarga.Count > 0) And ConexionesPorAbrir > 0 Then
-        '    Log.WriteInfo("We have " & ConexionesPorAbrir & " connections left")
-        'End If
-
         ' P0-8: 启动/恢复动作与删除共享 ListaDescargas 锁，避免快照过期后把已删除任务拉起来。
         SyncLock Mutex.ListaDescargas
             For Each item In ColaDescargaPausa ' Primero reanudamos los ficheros en pausa y luego el resto
@@ -5028,30 +5014,6 @@ Public Class Main
             End If
         End If
     End Sub
-
-    'Private Sub Main_DragDrop(sender As Object, e As System.Windows.Forms.DragEventArgs) Handles Me.DragDrop
-    '    Dim ficheros() As String = CType(e.Data.GetData(DataFormats.FileDrop), String())
-    '    For Each Fichero As String In ficheros
-    '        If Fichero.ToUpper.EndsWith(".SSK") And Me.Config.PermitirSkins Then
-    '            SkinEngine.SkinFile = Fichero
-    '            Me.Config.ConfigUI.RutaSkin = Fichero
-    '            If Not SkinEngine.Active Then
-    '                SkinEngine.Active = True
-    '            End If
-    '        End If
-    '    Next
-    'End Sub
-
-    'Private Sub Main_DragEnter(sender As Object, e As System.Windows.Forms.DragEventArgs) Handles Me.DragEnter
-    '    If e.Data.GetDataPresent(DataFormats.FileDrop) And Me.Config.PermitirSkins Then
-    '        Dim ficheros() As String = CType(e.Data.GetData(DataFormats.FileDrop), String())
-    '        For Each Fichero As String In ficheros
-    '            If Fichero.ToUpper.EndsWith(".SSK") Then
-    '                e.Effect = DragDropEffects.Copy
-    '            End If
-    '        Next
-    '    End If
-    'End Sub
 
     Private ProximoAvisoActualizacion As Date?
     Private manualUpdateReminder As Boolean

@@ -75,9 +75,7 @@ Public Class Configuracion
 	Public CrearDirectorioPaquete As Boolean
 	
 	Public AnalizarPortapapeles As Boolean
-	
-	'Public PermitirSkins As Boolean
-	
+
 	Public TamanoPaqueteKB As Integer
 	
 	Public TamanoBufferKB As Integer
@@ -306,7 +304,6 @@ Public Class Configuracion
 		Xml.DocumentElement.AppendChild(Xml.CreateElement("ExtraerAutomaticamente")).InnerText = ExtraerAutomaticamente.ToString
 		Xml.DocumentElement.AppendChild(Xml.CreateElement("CrearDirectorioPaquete")).InnerText = CrearDirectorioPaquete.ToString
 		Xml.DocumentElement.AppendChild(Xml.CreateElement("AnalizarPortapapeles")).InnerText = AnalizarPortapapeles.ToString
-		'Xml.DocumentElement.AppendChild(Xml.CreateElement("PermitirSkins")).InnerText = PermitirSkins.ToString
         Xml.DocumentElement.AppendChild(Xml.CreateElement("MaxConexionesGuardadas")).InnerText = MaxConexionesGuardadas.ToString
 		
 		Xml.DocumentElement.AppendChild(Xml.CreateElement("TamanoPaqueteKB")).InnerText = TamanoPaqueteKB.ToString
@@ -573,7 +570,6 @@ Public Class Configuracion
 		ExtraerAutomaticamente = False
 		CrearDirectorioPaquete = False
 		AnalizarPortapapeles = False
-		'PermitirSkins = True
 		ResetearErrores = False
 		QuotaBreakthroughMode = False
 		UsarProxy = False
@@ -599,7 +595,6 @@ Public Class Configuracion
 		Boolean.TryParse(LeerNodo(Xml, "CondicionesAceptadas", "false"), CondicionesAceptadas)
 		Boolean.TryParse(LeerNodo(Xml, "CrearDirectorioPaquete", "false"), CrearDirectorioPaquete)
 		Boolean.TryParse(LeerNodo(Xml, "AnalizarPortapapeles", "false"), AnalizarPortapapeles)
-		'Boolean.TryParse(LeerNodo(Xml, "PermitirSkins", "true"), PermitirSkins)
 		Boolean.TryParse(LeerNodo(Xml, "ResetearErrores", "true"), ResetearErrores)
 		Boolean.TryParse(LeerNodo(Xml, "QuotaBreakthroughMode", "false"), QuotaBreakthroughMode)
 		Boolean.TryParse(LeerNodo(Xml, "ResetearErroresMigratedV25", "false"), ResetearErroresMigratedV25)

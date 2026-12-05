@@ -308,11 +308,6 @@ Public Class MegaFolderHelper
                     If Not String.IsNullOrEmpty(FileInfoDec) Then
 
 
-                        '' Ya tenemos el FileID y el FileKey
-                        'Dim FileID As String = "megafolder?" & FolderID & "?" & fileN.h
-                        'Dim NuevoLink As String = URLExtractor.GenerateEncodedURILink(FileID, FileKey, False, False)
-                        'Results.Add(New URLProcessor.FileURL(NuevoLink, path))
-
                         ' 25/1/15 Formato #N!
                         Dim NuevoLink As String
                         If FromENCLink Then

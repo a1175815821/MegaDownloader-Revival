@@ -48,10 +48,6 @@ Public Class InternalConfiguration
  
 
     Public Shared Function ObtenerNombreApp() As String
-#If MSD Then
-        Return ObtenerValueFromInternalConfig("TITULO_MAIN_MSD")
-#Else
         Return ObtenerValueFromInternalConfig("TITULO_MAIN")
-#End If
     End Function
 End Class

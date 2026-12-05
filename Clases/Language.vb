@@ -294,12 +294,7 @@ Public Class Language
     End Function
 
     Private Shared Function ProcessMsg(ByVal msg As String) As String
-#If MSD Then
-        If String.IsNullOrEmpty(msg) Then Return String.Empty
-        Return msg.Replace("MegaDownloader", "MegaSearch Desktop")
-#Else
         Return msg
-#End If
     End Function
 
 
@@ -369,86 +364,6 @@ Public Class Language
 
 
 
-
-
-    Public Shared Sub SaveTranslationReport()
-        Dim str As New System.Text.StringBuilder
-
-
-        Dim htBase As New Generic.Dictionary(Of String, String)
-        Dim BaseLanguage As String = "en-US"
-
-
-        ' First we retrieve the base language
-        For Each resname As String In Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames
-            If resname.ToUpper.EndsWith("-Language.xml".ToUpper) Then
-                Dim file As System.IO.Stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resname)
-
-                If file Is Nothing Then Continue For
-
-                Dim xmlIdioma As New XmlDocument
-                Try
-                    xmlIdioma.Load(file)
-                Finally
-                    file.Close()
-                End Try
-
-                Dim CodigoIdioma As String = xmlIdioma.DocumentElement.Attributes("id").Value
-                If CodigoIdioma = BaseLanguage Then
-                    For Each textNode As XmlNode In xmlIdioma.DocumentElement.SelectNodes("Text")
-                        Dim KEY As String = textNode.Attributes("key").Value
-                        Dim VALUE As String = textNode.InnerText
-                        htBase(KEY) = VALUE
-                    Next
-                End If
-            End If
-        Next
-
-        ' Then we compare with the rest of languages
-        For Each resname As String In Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames
-            If resname.ToUpper.EndsWith("-Language.xml".ToUpper) Then
-                Dim file As System.IO.Stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resname)
-
-                If file Is Nothing Then Continue For
-
-                Dim strIdi As New System.Text.StringBuilder
-
-                Dim xmlIdioma As New XmlDocument
-                Try
-                    xmlIdioma.Load(file)
-                Finally
-                    file.Close()
-                End Try
-
-                Dim htIdioma As New Generic.Dictionary(Of String, String)
-
-                Dim CodigoIdioma As String = xmlIdioma.DocumentElement.Attributes("id").Value
-                For Each textNode As XmlNode In xmlIdioma.DocumentElement.SelectNodes("Text")
-                    Dim KEY As String = textNode.Attributes("key").Value
-                    Dim VALUE As String = textNode.InnerText
-                    htIdioma(KEY) = VALUE
-                Next
-
-                For Each key As String In htBase.Keys
-                    If Not htIdioma.ContainsKey(key) Then
-                        If strIdi.Length = 0 Then
-                            strIdi.AppendLine(vbNewLine)
-                            strIdi.AppendLine("Missing text in " & CodigoIdioma & " that is present in " & BaseLanguage & ": " & vbNewLine)
-                        End If
-                        strIdi.AppendLine("<Text key=""" & key.Replace("&", "&amp;") & """><![CDATA[" & htBase(key) & "]]></Text>")
-                    End If
-                Next
-                If strIdi.Length > 0 Then
-                    str.AppendLine(strIdi.ToString)
-                End If
-            End If
-        Next
-
-
-        If str.Length > 0 Then
-            Log.WriteError(vbNewLine & "TRANSLATION REPORT" & vbNewLine & str.ToString)
-        End If
-    End Sub
 
 
 End Class

@@ -9,5 +9,4 @@ Public Class Mutex
     Public Shared ListaDescargas As New Object()
     Public Shared FicheroDownloader As New Object()
     Public Shared DeletingFiles As New Object()
-    Public Shared MEGAUriParameters As New Object()
 End Class

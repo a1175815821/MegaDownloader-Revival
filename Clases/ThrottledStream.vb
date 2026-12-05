@@ -279,27 +279,6 @@ Public Class ThrottledStream
                 Dim wakeElapsed As Long = CLng(_byteCount * 1000L / _maximumBytesPerSecond)
                 Dim toSleep As Integer = CInt(wakeElapsed - elapsedMilliseconds)
                 If toSleep > 0 Then
-                    'Try
-                    '    ' Dividimos el tiempo que dormimos para poder pausar o detener correctamente
-                    '    ' Ejemplo: si dormimos 2 segundos seguidos y nos piden parar, 
-                    '    ' tenemos que esperar 2 segundos antes que finalicemos, lo cual penaliza
-                    '    ' la responsividad de la UI. Si en cambio dormimos 10 veces 200ms cada vez
-                    '    ' podemos abortar de manera mas "agil".
-                    '    While toSleep > 150
-                    '        Thread.Sleep(100)
-
-                    '        ' ¿¿No debería reiniciarse sw en cada bucle para descontar el tiempo que ha dormido??
-                    '        ' Si se reinicia en cada bucle no funciona bien, en cambio así sí... (???)
-                    '        toSleep = CInt(toSleep - sw.ElapsedMilliseconds)
-                    '        If _abort Then toSleep = 0
-                    '    End While
-                    '    If toSleep > 0 Then Thread.Sleep(toSleep)
-                    '    'Thread.Sleep(toSleep)
-
-                    '    ' Eatup ThreadAbortException.
-                    'Catch generatedExceptionName As ThreadAbortException
-                    'End Try
-
                     ' New system
                     Try
                         ' P3-4: monotonic sleep deadline. The old code slept "until

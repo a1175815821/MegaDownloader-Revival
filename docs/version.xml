@@ -4,11 +4,9 @@
   - Version: latest released version number (major.minor[.build[.revision]])
   - Link: direct download URL for the portable binary
   - LinkInstaller: download URL for the installer build
-  - LinkMSD: reserved for MegaSearch Desktop builds (not used in Revival)
 -->
 <MegaDownloader>
   <Version>2.6.7.0</Version>
   <Link>https://github.com/a1175815821/MegaDownloader-Revival/releases/latest</Link>
   <LinkInstaller>https://github.com/a1175815821/MegaDownloader-Revival/releases/latest</LinkInstaller>
-  <LinkMSD>https://github.com/a1175815821/MegaDownloader-Revival/releases/latest</LinkMSD>
 </MegaDownloader>

@@ -11,7 +11,6 @@ Public Class ConfiguracionUI
     Public AnchoVentanaPrincipal As Integer ' 0 = por defecto
     Public AltoVentanaPrincipal As Integer ' 0 = por defecto
     Public EstadoLista() As Byte
-    Public RutaSkin As String
 
     Public Tema As ThemeModeType = ThemeModeType.Auto
 
@@ -29,7 +28,6 @@ Public Class ConfiguracionUI
         AltoVentanaPrincipal = 0
         Integer.TryParse(LeerNodo(XML, "ConfigUI/AltoVentanaPrincipal", "0"), AltoVentanaPrincipal)
 
-        RutaSkin = LeerNodo(XML, "ConfigUI/RutaSkin", "")
         Dim strEstadoLista As String = LeerNodo(XML, "ConfigUI/ConfigListaDescargas", "")
 
         Try
@@ -71,7 +69,6 @@ Public Class ConfiguracionUI
         NodoUI.AppendChild(XML.CreateElement("AnchoVentanaPrincipal")).InnerText = AnchoVentanaPrincipal.ToString
         NodoUI.AppendChild(XML.CreateElement("AltoVentanaPrincipal")).InnerText = AltoVentanaPrincipal.ToString
         NodoUI.AppendChild(XML.CreateElement("ConfigListaDescargas")).InnerText = strEstadoLista
-        NodoUI.AppendChild(XML.CreateElement("RutaSkin")).InnerText = RutaSkin
         NodoUI.AppendChild(XML.CreateElement("Tema")).InnerText = Tema.ToString
 
     End Sub

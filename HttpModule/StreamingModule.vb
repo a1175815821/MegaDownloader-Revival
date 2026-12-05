@@ -182,7 +182,6 @@ Public Class StreamingModule
                     response.SendHeaders()
 
                     Dim finishAfterSend As Boolean = False
-                    'While DownloadIndex < InfoFichero.Tamano And ClientConnected(response)
                     While DownloadIndex < content And ClientConnected(response)
 
                         Dim skip As Integer = If(DownloadIndex = 0, CInt(requestRangeStart - rangeStart), 0)

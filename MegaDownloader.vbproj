@@ -81,34 +81,6 @@
          旧版 MSBuild 不认识此属性会自动忽略,仍走 legacy BinaryFormatter 路径,双向兼容。 -->
     <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug_MSD|x86'">
-    <DebugSymbols>true</DebugSymbols>
-    <DefineDebug>true</DefineDebug>
-    <DefineTrace>true</DefineTrace>
-    <OutputPath>bin\Debug_MSD\</OutputPath>
-    <DocumentationFile>MegaDownloader.xml</DocumentationFile>
-    <DebugType>full</DebugType>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <WarningsAsErrors>41999,42016,42017,42018,42019,42020,42021,42022,42032,42036</WarningsAsErrors>
-    <CodeAnalysisIgnoreBuiltInRuleSets>true</CodeAnalysisIgnoreBuiltInRuleSets>
-    <CodeAnalysisIgnoreBuiltInRules>false</CodeAnalysisIgnoreBuiltInRules>
-    <DefineConstants>MSD=true</DefineConstants>
-    <Prefer32Bit>false</Prefer32Bit>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release_MSD|x86'">
-    <DefineTrace>true</DefineTrace>
-    <OutputPath>bin\Release_MSD\</OutputPath>
-    <DocumentationFile>MegaDownloader.xml</DocumentationFile>
-    <Optimize>true</Optimize>
-    <DebugType>None</DebugType>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <WarningsAsErrors>41999,42016,42017,42018,42019,42020,42021,42022,42032,42036</WarningsAsErrors>
-    <CodeAnalysisIgnoreBuiltInRuleSets>true</CodeAnalysisIgnoreBuiltInRuleSets>
-    <CodeAnalysisIgnoreBuiltInRules>true</CodeAnalysisIgnoreBuiltInRules>
-    <CodeAnalysisFailOnMissingRules>true</CodeAnalysisFailOnMissingRules>
-    <DefineConstants>MSD=true</DefineConstants>
-    <Prefer32Bit>false</Prefer32Bit>
-  </PropertyGroup>
   <ItemGroup>
     <Reference Include="BouncyCastle.Cryptography">
       <HintPath>Resources\DLLs\BouncyCastle.Cryptography.dll</HintPath>
@@ -489,13 +461,11 @@
     <EmbeddedResource Include="Resources\addlink.png" />
     <EmbeddedResource Include="Resources\config.png" />
     <None Include="Resources\icono.ico" />
-    <None Include="Resources\icono.png" />
     <EmbeddedResource Include="Resources\InternalConfig.xml">
       <SubType>Designer</SubType>
     </EmbeddedResource>
     <EmbeddedResource Include="Resources\pause.png" />
     <EmbeddedResource Include="Resources\play.png" />
-    <None Include="Resources\Installer MSD\make_installer.bat" />
     <EmbeddedResource Include="Resources\Language\hu-HU-Language.xml" />
     <EmbeddedResource Include="Resources\stop.png" />
   </ItemGroup>
@@ -545,10 +515,6 @@
     <EmbeddedResource Include="HttpModule\Template\StreamingLibraryTemplateLogin.htm">
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <Content Include="Resources\Installer MSD\ico.ico" />
-    <Content Include="Resources\Installer MSD\MegaSearchDesktop.wxs">
-      <SubType>Designer</SubType>
-    </Content>
     <EmbeddedResource Include="Resources\Language\zh-TW-Language.xml" />
     <EmbeddedResource Include="Resources\Language\it-IT-Language.xml" />
     <EmbeddedResource Include="Resources\Language\de-DE-Language.xml">
@@ -619,13 +585,7 @@
       <FileWrites Include="@(_BundledDll->'$(IntermediateOutputPath)embedded\%(BundleName).gz')" />
     </ItemGroup>
   </Target>
-  <PropertyGroup>
-    <PostBuildEvent>if $(ConfigurationName) == Release_MSD del "$(ProjectDir)Resources\Installer MSD\$(TargetFileName)"
-if $(ConfigurationName) == Release_MSD del "$(ProjectDir)Resources\Installer MSD\MegaSearchDesktop.exe"
-if $(ConfigurationName) == Release_MSD copy /Y "$(TargetPath)" "$(ProjectDir)Resources\Installer MSD"
-if $(ConfigurationName) == Release_MSD rename "$(ProjectDir)Resources\Installer MSD\$(TargetFileName)" "MegaSearchDesktop.exe"</PostBuildEvent>
-  </PropertyGroup>
-  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it.
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">
   </Target>

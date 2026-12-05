@@ -609,7 +609,6 @@ Partial Class Main
     Friend WithEvents VerLinksToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents VerLinksDescToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents OcultarEnlacesImagenMenuItem As System.Windows.Forms.ToolStripMenuItem
-    'Friend WithEvents SkinEngine As Sunisoft.IrisSkin.SkinEngine
     Friend WithEvents LimpiarCompletadosToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents LimpiarCompletados2ToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents btnAddLink As System.Windows.Forms.Button

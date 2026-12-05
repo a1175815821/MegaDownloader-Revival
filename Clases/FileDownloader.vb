@@ -640,21 +640,6 @@ Public Class FileDownloader
         Return Math.Round(formattedSize, decimals).ToString & sizes(sizeIndex)
     End Function
 
-    ''' <summary>Format an amount of bytes to a more readible notation with decimal notation symbols</summary>
-    ''' <param name="size">Required. Int64. The raw amount of bytes</param>
-    ''' <param name="decimals">Optional. Int32. The amount of decimals you want to have displayed in the notation</param>
-    Public Shared Function FormatSizeDecimal(ByVal size As Int64, Optional ByVal decimals As Int32 = 2) As String
-        ' By De Dauw Jeroen - April 2009 - jeroen_dedauw@yahoo.com
-        Dim sizes() As String = {"B", "kB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"}
-        Dim formattedSize As Double = Math.Abs(CDbl(size))
-        Dim sizeIndex As Int32 = 0
-        While formattedSize >= 1000 AndAlso sizeIndex < sizes.Length - 1
-            formattedSize /= 1000
-            sizeIndex += 1
-        End While
-        Return Math.Round(formattedSize, decimals).ToString & sizes(sizeIndex)
-    End Function
-
     ''' <summary>
     ''' Resolves remote content length via HEAD, falling back to a 1-byte ranged GET.
     ''' </summary>
@@ -1720,15 +1705,6 @@ Public Class FileDownloader
                                 ByRef Chunk As DataPart.Chunk, _
                                 Optional ByVal forceSync As Boolean = False) As Boolean
 
-        '''''''''''''''''''''''''
-        'Dim BufferDisk2(Me.BufferSize - 1) As Byte
-        'For tempIndex As Integer = 0 To CurrentBufferSize - 1 Step oCipher.GetBlockSize
-        '    oCipher.ProcessBlock(BufferDisk, tempIndex, BufferDisk2, tempIndex)
-        '    'Buffer.BlockCopy(BufferDisk, tempIndex, BufferDisk2, tempIndex, oCipher.GetBlockSize)
-        'Next
-
-        '''''''''''''''''''''''
-
 
         ' Block alignment guard. The CTR keystream can only be seeked in whole
         ' 16-byte blocks: if a failed/interrupted download leaves Chunk.Index at a
@@ -2316,30 +2292,6 @@ Public Class FileDownloader
         End Get
     End Property
 
-    ''' <summary>Gets the total download percentage. Only avaible when the FileDownloader suports progress</summary>
-    Public ReadOnly Property TotalPercentage(Optional ByVal decimals As Int32 = 0) As Double
-        Get
-            If Me.SupportsProgress Then
-                If Me.TotalSize <= 0 Then Return If(Me.TotalProgress > 0, 100.0, 0.0)
-                Dim Perc As Double = Me.TotalProgress / Me.TotalSize * 100
-                If Perc > 100 Then Perc = 100
-                Return Math.Round(Perc, decimals)
-            Else
-                Throw New InvalidOperationException("This FileDownloader that it doesn't support progress. Modify SupportsProgress to state that it does support progress.")
-            End If
-        End Get
-    End Property
-
-    ''' <summary>Gets the percentage of the current file progress</summary>
-    Public ReadOnly Property CurrentFilePercentage(Optional ByVal decimals As Int32 = 0) As Double
-        Get
-            If Me.CurrentFileSize <= 0 Then Return If(Me.CurrentFileProgress > 0, 100.0, 0.0)
-            Dim Perc As Double = Me.CurrentFileProgress / Me.CurrentFileSize * 100
-            If Perc > 100 Then Perc = 100
-            Return Math.Round(Perc, decimals)
-        End Get
-    End Property
-
     ''' <summary>Gets the current download speed in bytes</summary>
     Public ReadOnly Property DownloadSpeed() As Int32
         Get
@@ -2353,13 +2305,6 @@ Public Class FileDownloader
 
         End Get
     End Property
-
-    ' ''' <summary>Gets the FileInfo object representing the current file</summary>
-    'Public ReadOnly Property CurrentFile() As FileInfo
-    '    Get
-    '        Return Me.File
-    '    End Get
-    'End Property
 
     ''' <summary>Gets the size of the current file in bytes</summary>
     Public ReadOnly Property CurrentFileSize() As Int64
