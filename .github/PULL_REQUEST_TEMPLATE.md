@@ -33,7 +33,7 @@ If something was not tested, say so — that is more useful than silence.
 - [ ] `docs/CHANGELOG.md` updated for user-visible changes
 - [ ] READMEs updated if behaviour, requirements or version numbers changed
 - [ ] No unrelated reformatting or whitespace noise in the diff
-- [ ] I have read [CONTRIBUTING](docs/CONTRIBUTING.md)
+- [ ] I have read [CONTRIBUTING](../docs/CONTRIBUTING.md)
 
 ## Screenshots
 

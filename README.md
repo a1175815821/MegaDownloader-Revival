@@ -53,7 +53,7 @@
 - **One subscriptions window** — the source list gains “Public shares”, so public and per-account cloud subscriptions are managed side by side: changes and status per file, check now, edit, open the delivered file, or unsubscribe without deleting queued tasks or local files.
 - **Account downloads cover public folder files** — a file inside a public folder can now be transferred by the chosen MEGA account, not only standalone public file links.
 - **Faster downloads and completion** — pooled buffers and AES-NI batch decryption on the download path, plus whole-chunk CBC and parallel MetaMAC verification: a 512 MiB file now verifies in about 0.2 s instead of 3.6 s, and the queue stays responsive with large task lists.
-- **Verified** — 63 regression cases, **1,434 assertions** and the UI-only suite (372 assertions) all pass. [Full changelog](docs/CHANGELOG.md).
+- **Verified** — 64 regression cases, **1,453 assertions** and the UI-only suite (372 assertions) all pass. [Full changelog](docs/CHANGELOG.md).
 
 ## 📦 Download options and requirements
 
@@ -232,7 +232,7 @@ Command-line build:
 msbuild MegaDownloader.sln /p:Configuration=Release /p:Platform=x86
 ```
 
-Output goes to `bin/<Configuration>/MegaDownloader.exe`. Build configurations: `Debug` / `Release` / `Debug_MSD` / `Release_MSD` (MegaSearchDesktop integrated edition, output to `Resources/Installer MSD/`).
+Output goes to `bin/<Configuration>/MegaDownloader.exe`. Build configurations: `Debug` / `Release`.
 
 Regression checks: run `.\Tests\Run-RegressionTests.ps1` in PowerShell (requires the .NET SDK). Tests use temporary files and a local HTTP server; no MEGA account is needed. See [Tests/README.md](Tests/README.md).
 
@@ -257,13 +257,13 @@ MegaDownloader/
 ├── Resources/
 │   ├── DLLs/               # Third-party DLL dependencies
 │   ├── Language/           # Localization XML (11 languages)
-│   └── Installer MSD/      # WiX installer project
+│   └── Binaries/           # Bundled 7zr.exe
 ├── docs/                   # Docs and screenshots
 ├── Tests/                  # Download, extraction and streaming regression checks
 └── MegaDownloader.sln
 ```
 
-See [CONTRIBUTING](docs/CONTRIBUTING.md) for the complete directory tree and file descriptions.
+See [CONTRIBUTING](docs/CONTRIBUTING.md) for the contribution workflow, code style and release process.
 
 </details>
 

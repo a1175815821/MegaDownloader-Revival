@@ -25,86 +25,7 @@ Please be friendly and respectful to all participants. We welcome any contributi
 
 ## Project structure
 
-```
-MegaDownloader/
-├── Clases/                         # Core class library
-│   ├── Cryptography/AES.vb         #   AES encryption
-│   ├── StreamingLibrary/           #   Streaming library management
-│   │   ├── LibraryElement.vb
-│   │   ├── StreamingLibrary.vb
-│   │   └── StreamingLibraryManager.vb
-│   ├── ApplicationInstanceManager.vb
-│   ├── Conexion.vb                 #   HTTP/network communication
-│   ├── Configuracion.vb            #   Configuration management
-│   ├── ConfiguracionUI.vb          #   UI configuration (themes, etc.) ★ new in v2.0
-│   ├── FileDownloader.vb           #   File download core
-│   ├── MegaFolderHelper.vb         #   MEGA folder parsing
-│   ├── MegaURIProtocol.vb          #   mega:// protocol registration
-│   ├── Mutex.vb                    #   Mutex (single-instance process)
-│   ├── Paquete.vb                  #   Download package data
-│   ├── ThrottledStream.vb          #   Rate-limited stream
-│   ├── ThemeManager.vb             #   Theme manager ★ new in v2.0
-│   ├── URLExtractor.vb             #   URL parsing
-│   ├── URLProcessor.vb             #   URL processing
-│   └── Updater.vb                  #   Auto-update
-├── Controls/                       # Custom controls
-│   └── ELCAccountControl.vb
-├── HttpModule/                     # Built-in web server modules
-│   ├── StreamingModule.vb
-│   ├── StreamingLibraryModule.vb
-│   ├── WebInterfaceModule.vb
-│   └── Template/                   #   HTML templates
-├── Stegano/                        # Steganography forms
-│   ├── SteganoManager.vb
-│   ├── SteganoWizardLoad.vb
-│   └── SteganoWizardSave.vb
-├── Resources/
-│   ├── DLLs/                       # Third-party DLL dependencies
-│   ├── Language/                   # Multi-language XML (11 languages)
-│   └── Installer MSD/              # WiX installer project
-├── My Project/                     # VS project metadata
-├── Forms/                          # WinForms forms (12)
-│   ├── Main.vb                     #   Main form
-│   ├── AddLinks.vb                 #   Add-links form
-│   ├── Configuration.vb            #   Settings form (includes theme switching)
-│   ├── StreamingForm.vb            #   Streaming playback form
-│   ├── Credits.vb                  #   About/credits
-│   ├── SplashScreen.vb             #   Splash screen
-│   ├── Cerrando.vb                 #   Closing screen
-│   ├── Descompresor.vb             #   Extraction form
-│   ├── ELCForm.vb                  #   ELC container form
-│   ├── EncodeLinksForm.vb          #   Link encryption form
-│   ├── PantallaMsg.vb              #   Message dialog form
-│   └── PropiedadesDescarga.vb      #   Download properties form
-├── docs/                           # Project documentation
-│   ├── README.*.md                  #   Translated readmes (root README.md is English)
-│   ├── CHANGELOG.md                 #   Changelog (Simplified Chinese only)
-│   ├── CONTRIBUTING*.md             #   Contributing guide (English + Simplified Chinese)
-│   ├── audits/                      #   Historical audits, UI records and performance reviews
-│   ├── guides/                      #   Feature guides and manual self-test checklist
-│   └── screenshots/                 #   Banner and interface images used by the READMEs
-├── Tests/                          # Executable regression checks and runner
-├── MegaDownloader.sln              # VS solution
-├── MegaDownloader.vbproj           # VS project
-├── app.config                      # .NET runtime configuration
-├── ApplicationEvents.vb            # Application-level event handling
-├── README.md                       # Project readme
-├── LICENSE                         # MIT license
-└── .gitignore                      # Git ignore rules
-```
-
-### Key directories
-
-| Directory | Contents |
-| --- | --- |
-| `Clases/` | Core class library: cryptography (`Cryptography/`), streaming library (`StreamingLibrary/`), HTTP communication (`Conexion.vb`), configuration (`Configuracion.vb`), download core (`FileDownloader.vb`), folder parsing (`MegaFolderHelper.vb`), themes (`ThemeManager.vb`), updating (`Updater.vb`) |
-| `Forms/` | WinForms forms. The main form is `Main.vb`, which holds most of the download-list and theme logic |
-| `HttpModule/` | Built-in web server modules; `Template/` holds the HTML templates |
-| `Stegano/` | Steganography forms and logic |
-| `Resources/Language/` | UI localization XML, one file per language |
-| `Resources/DLLs/` | Third-party dependency DLLs, committed with the repository |
-| `docs/` | Contribution docs and changelog, plus historical records in `audits/` and guides in `guides/` |
-| `Tests/` | Download, extraction, path and streaming regression checks; see [Tests/README.md](../Tests/README.md) |
+The current directory layout, build configurations and test commands are maintained in the root [README](../README.md). In short: core classes live in `Clases/`, WinForms UI in `Forms/`, the built-in web server in `HttpModule/`, the native MEGA account bridge in `Native/MegaAccount/`, and executable regression checks in `Tests/`.
 
 ## Contribution workflow
 
@@ -294,9 +215,9 @@ When filing a bug, please include the following in the Issue:
 7. Create and push a Git tag — CI builds the artifacts and creates the GitHub Release automatically:
 
 ```bash
-git tag -a v2.6.6 -m "Release v2.6.6"
+git tag -a v<version> -m "Release v<version>"
 git push origin main
-git push origin v2.6.6
+git push origin v<version>
 ```
 
 On a `v*` tag, CI automatically:

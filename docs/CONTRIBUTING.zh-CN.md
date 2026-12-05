@@ -25,86 +25,7 @@
 
 ## 项目结构
 
-```
-MegaDownloader/
-├── Clases/                         # 核心类库
-│   ├── Cryptography/AES.vb         #   AES 加密
-│   ├── StreamingLibrary/           #   流媒体库管理
-│   │   ├── LibraryElement.vb
-│   │   ├── StreamingLibrary.vb
-│   │   └── StreamingLibraryManager.vb
-│   ├── ApplicationInstanceManager.vb
-│   ├── Conexion.vb                 #   HTTP/网络通信
-│   ├── Configuracion.vb            #   配置管理
-│   ├── ConfiguracionUI.vb          #   UI 配置(主题等)★ v2.0 新增
-│   ├── FileDownloader.vb           #   文件下载核心
-│   ├── MegaFolderHelper.vb         #   MEGA 文件夹解析
-│   ├── MegaURIProtocol.vb          #   mega:// 协议注册
-│   ├── Mutex.vb                    #   互斥锁(进程单实例)
-│   ├── Paquete.vb                  #   下载包数据
-│   ├── ThrottledStream.vb          #   限速流
-│   ├── ThemeManager.vb             #   主题管理器 ★ v2.0 新增
-│   ├── URLExtractor.vb             #   URL 解析
-│   ├── URLProcessor.vb             #   URL 处理
-│   └── Updater.vb                  #   自动更新
-├── Controls/                       # 自定义控件
-│   └── ELCAccountControl.vb
-├── HttpModule/                     # 内置 Web 服务器模块
-│   ├── StreamingModule.vb
-│   ├── StreamingLibraryModule.vb
-│   ├── WebInterfaceModule.vb
-│   └── Template/                   #   HTML 模板
-├── Stegano/                        # 隐写术窗体
-│   ├── SteganoManager.vb
-│   ├── SteganoWizardLoad.vb
-│   └── SteganoWizardSave.vb
-├── Resources/
-│   ├── DLLs/                       # 第三方 DLL 依赖
-│   ├── Language/                   # 多语言 XML (11 种)
-│   └── Installer MSD/              # WiX 安装包工程
-├── My Project/                     # VS 项目元数据
-├── Forms/                          # WinForms 窗体 (12 个)
-│   ├── Main.vb                     #   主窗体
-│   ├── AddLinks.vb                 #   添加链接窗体
-│   ├── Configuration.vb            #   设置窗体(含主题切换)
-│   ├── StreamingForm.vb            #   流媒体播放窗体
-│   ├── Credits.vb                  #   关于/致谢
-│   ├── SplashScreen.vb             #   启动画面
-│   ├── Cerrando.vb                 #   关闭画面
-│   ├── Descompresor.vb             #   解压窗体
-│   ├── ELCForm.vb                  #   ELC 容器窗体
-│   ├── EncodeLinksForm.vb          #   链接加密窗体
-│   ├── PantallaMsg.vb              #   消息提示窗体
-│   └── PropiedadesDescarga.vb      #   下载属性窗体
-├── docs/                           # 项目文档
-│   ├── README.*.md                  #   各语言说明（根 README.md 为英文）
-│   ├── CHANGELOG.md                 #   变更日志（仅简体中文）
-│   ├── CONTRIBUTING*.md             #   贡献指南（英文 + 简体中文）
-│   ├── audits/                      #   历史审计、UI 记录与性能分析
-│   ├── guides/                      #   功能说明与人工自测清单
-│   └── screenshots/                 #   README 使用的横幅与界面截图
-├── Tests/                          # 可执行回归验证与运行脚本
-├── MegaDownloader.sln              # VS 解决方案
-├── MegaDownloader.vbproj           # VS 工程
-├── app.config                      # .NET 运行时配置
-├── ApplicationEvents.vb            # 应用级事件处理
-├── README.md                       # 项目说明
-├── LICENSE                         # MIT 许可证
-└── .gitignore                      # Git 忽略规则
-```
-
-### 关键目录说明
-
-| 目录 | 内容 |
-| --- | --- |
-| `Clases/` | 核心类库：加密（`Cryptography/`）、流媒体库（`StreamingLibrary/`）、HTTP 通信（`Conexion.vb`）、配置（`Configuracion.vb`）、下载核心（`FileDownloader.vb`）、文件夹解析（`MegaFolderHelper.vb`）、主题（`ThemeManager.vb`）、更新（`Updater.vb`） |
-| `Forms/` | WinForms 窗体。主窗体是 `Main.vb`，含大量下载列表与主题逻辑 |
-| `HttpModule/` | 内置 Web 服务器模块，`Template/` 下是 HTML 模板 |
-| `Stegano/` | 隐写术相关窗体与逻辑 |
-| `Resources/Language/` | 界面多语言 XML，每种语言一个文件 |
-| `Resources/DLLs/` | 第三方依赖 DLL，随仓库提交 |
-| `docs/` | 贡献文档与变更日志，以及 `audits/`、`guides/` 下的历史记录与指南 |
-| `Tests/` | 下载、解压、路径与流媒体回归验证，详见 [Tests/README.md](../Tests/README.md) |
+当前目录布局、构建配置与测试命令统一维护在根 [README](../README.md)。简要来说：核心类在 `Clases/`，WinForms 界面在 `Forms/`，内置 Web 服务在 `HttpModule/`，MEGA 账号原生桥接在 `Native/MegaAccount/`，可执行回归验证在 `Tests/`。
 
 ## 贡献流程
 
@@ -293,9 +214,9 @@ u-RU-Language.xml" />
 7. 创建 Git Tag 并推送，CI 会自动构建产物并创建 GitHub Release：
 
 ```bash
-git tag -a v2.6.6 -m "Release v2.6.6"
+git tag -a v<version> -m "Release v<version>"
 git push origin main
-git push origin v2.6.6
+git push origin v<version>
 ```
 
 CI 在 tag `v*` 上会自动：

@@ -53,7 +53,7 @@
 - **一个订阅窗口**：来源列表新增「公开分享」，公开订阅与各账号的云盘订阅一起管理：逐个文件的变化与状态、立即检查、修改设置、打开实际下载位置，取消订阅也不会删除已入队任务或本地文件。
 - **账号下载支持公开文件夹子文件**：公开文件夹里的文件现在可以交给选定的 MEGA 账号传输，不再只支持独立的公开文件链接。
 - **下载与完成校验更快**：下载热路径改用缓冲池与系统 AES 批量解密；MetaMAC 校验改为整 chunk CBC + 顺序读并行算。512MiB 文件校验从 3.64s 降到约 0.20s，大队列界面也更跟手。
-- **验证**：Release 完整回归 63 个用例、**1434 项断言**与界面专项 372 项断言全部通过。[完整变更](CHANGELOG.md)。
+- **验证**：Release 完整回归 64 个用例、**1453 项断言**与界面专项 372 项断言全部通过。[完整变更](CHANGELOG.md)。
 
 ## 📦 下载选项与系统要求
 
@@ -235,7 +235,7 @@ cd MegaDownloader-Revival
 msbuild MegaDownloader.sln /p:Configuration=Release /p:Platform=x86
 ```
 
-产物位于 `bin/<Configuration>/MegaDownloader.exe`。构建配置：`Debug` / `Release` / `Debug_MSD` / `Release_MSD`（MegaSearchDesktop 集成版，输出到 `Resources/Installer MSD/`）。
+产物位于 `bin/<Configuration>/MegaDownloader.exe`。构建配置：`Debug` / `Release`。
 
 回归验证：在 PowerShell 中运行 `.\Tests\Run-RegressionTests.ps1`（需要 .NET SDK）。测试使用临时文件与本机 HTTP 服务，无需 MEGA 账号。详见 [Tests/README.md](../Tests/README.md)。
 
@@ -260,7 +260,7 @@ MegaDownloader/
 ├── Resources/
 │   ├── DLLs/               # 第三方 DLL 依赖
 │   ├── Language/           # 多语言 XML（11 种）
-│   └── Installer MSD/      # WiX 安装包工程
+│   └── Binaries/           # 内置 7zr.exe
 ├── docs/                   # 文档、截图
 ├── Tests/                  # 下载、解压与流媒体回归验证
 └── MegaDownloader.sln
