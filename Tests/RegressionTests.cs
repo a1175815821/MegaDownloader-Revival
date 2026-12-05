@@ -174,6 +174,7 @@ public partial class RegressionTests {
             new CaseDef("preflight_warmup","preflight",PreflightWarmupCases),
             new CaseDef("package_import","queue",PackageImportCases),
             new CaseDef("scheduled_queue_integration","queue",ScheduledQueueIntegration),
+            new CaseDef("auto_reset_membership","queue",AutoResetMembership),
             new CaseDef("instance_buffer_mutex","core",InstanceBufferMutex),
             new CaseDef("language_builtin_writes","language",LanguageBuiltinWrites),
             new CaseDef("language_key_coverage","language",LanguageKeyCoverage),
@@ -1462,6 +1463,45 @@ public partial class RegressionTests {
         // This uninitialized test object has no native window or real configuration.
         GC.SuppressFinalize(form);
         ThrottledStreamController.GetController().Continuar();
+    }
+    static void AutoResetMembership() {
+        // Default self-heal wakes every due failure in one tick. The P0-8 guard must
+        // stay O(1) per candidate and must skip a file removed after the snapshot.
+        var form=(Main)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Main));
+        var config=(Configuracion)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Configuracion));
+        config.DownloadSchedule=new DownloadScheduleSettings();
+        config.ResetearErrores=true;
+        config.ResetearErroresPeriodoMinutos=15;
+        config.DescargasSimultaneas=0;
+        config.ConexionesPorFichero=1;
+        form.Config=config;
+        typeof(Main).GetField("NumeroConexionesMaxima",hidden).SetValue(form,0);
+        typeof(Paquete).GetField("_LoadTransientError",shared).SetValue(null,false);
+        var pack=new Paquete();
+        var files=new List<Fichero>();
+        for(int i=0;i<200;i++) {
+            var file=new Fichero {
+                EstadoDescarga=Estado.Erroneo,
+                DescargaProcesada=true,
+                FechaUltimoError=DateTime.Now.AddHours(-1),
+                FileID="AUTORESET"+i.ToString("D4"),
+                NombreFichero="auto-reset-"+i+".bin"
+            };
+            pack.AgregarFichero(file);files.Add(file);
+        }
+        typeof(Main).GetField("ListaPaquetes",hidden).SetValue(form,new List<Paquete>{pack});
+        var snapshot=(List<KeyValuePair<Paquete,List<Fichero>>>)typeof(Main).GetMethod("BuildQueueSnapshot",hidden).Invoke(form,null);
+        // The snapshot still contains this file; the action guard must notice it is gone.
+        pack.ListaFicheros.Remove(files[0]);
+        try {
+            typeof(Main).GetMethod("PonerFicherosADescargarDesdeSnapshot",hidden).Invoke(form,new object[]{snapshot});
+            Check(files[0].EstadoDescarga==Estado.Erroneo,"auto-reset skips a file removed after the snapshot");
+            Check(files.Skip(1).All(f=>f.EstadoDescarga==Estado.EnCola),"auto-reset returns every remaining due file to the queue");
+        } finally {
+            foreach(var file in files) file.Dispose();
+            GC.SuppressFinalize(form);
+            ThrottledStreamController.GetController().Continuar();
+        }
     }
     static void FeatureDialogs() {
         Exception failure=null;
@@ -3481,6 +3521,17 @@ public partial class RegressionTests {
             setError.Invoke(f,new object[]{"ENOENT [-9]"});
             Check(f.EsErrorPermanente&&!f.FailedByQuota,"dead-link failure is permanent, not quota");
         }
+        var accountType=typeof(Main).Assembly.GetType("MegaDownloader.MegaAccountService",true);
+        var errorText=accountType.GetMethod("ErrorText",shared);
+        var unavailable=Language.GetText("MegaAccount_FileUnavailable");
+        Check((string)errorText.Invoke(null,new object[]{-16,false,false})==unavailable,
+            "EBLOCKED (-16) uses the file-unavailable text instead of a raw code");
+        var setAccountError=typeof(Fichero).GetMethod("SetMegaAccountError",hidden);
+        using(var blocked=new Fichero()){
+            setAccountError.Invoke(blocked,new object[]{-16});
+            Check(blocked.EsErrorPermanente&&blocked.DescripcionError==unavailable,
+                "an EBLOCKED account failure is permanent and keeps the readable message");
+        }
     }
     // The quota countdown used to freeze at "1 min" for the last minute and round
     // 1h59m30s up to "2 h 0 min"; these pin the floor/second-readout boundaries.
@@ -3584,6 +3635,34 @@ public partial class RegressionTests {
                     normal.EstadoDescarga=Estado.Erroneo;
                     Refresh();
                     Check(panel.Visible&&label.Text.Contains("1"),"a later single failure is visible after the previous one clears");
+                    // "Retry all failed" must follow the same policy as the banner and
+                    // self-healing: permanent failures stay failed, quota failures keep
+                    // their resume progress, and a manual individual pause is cleared.
+                    permanent.EstadoDescarga=Estado.Erroneo;
+                    quota.EstadoDescarga=Estado.Erroneo;
+                    quota.FailedByQuota=true;
+                    normal.PausaIndividual=true;
+                    normal.EstadoDescarga=Estado.Erroneo;
+                    delivered.EstadoDescarga=Estado.Erroneo;
+                    type.GetMethod("RetryAllFailedMenuItem_Click",hidden).Invoke(main,new object[]{null,EventArgs.Empty});
+                    Check(permanent.EstadoDescarga==Estado.Erroneo,"retry-all never re-queues a permanent failure");
+                    Check(normal.EstadoDescarga==Estado.EnCola && !normal.PausaIndividual,
+                        "retry-all clears an individual pause and re-queues the ordinary failure");
+                    Check(quota.EstadoDescarga==Estado.EnCola && quota.DatosPartes.GetTotalProgress()==2048,
+                        "retry-all preserves quota resume progress");
+                    Check(delivered.EstadoDescarga==Estado.EnCola && delivered.DatosPartes.GetTotalProgress()==4096,
+                        "retry-all preserves a delivered file's completed progress");
+                    // Dismissing two failures and then removing one of them must keep the
+                    // remaining occurrence dismissed instead of re-showing the banner.
+                    permanent.EstadoDescarga=Estado.EnCola;
+                    normal.EstadoDescarga=Estado.Erroneo;
+                    quota.EstadoDescarga=Estado.Erroneo;
+                    Refresh();
+                    dismiss.PerformClick();
+                    Check(!panel.Visible,"two dismissed failures keep the banner hidden");
+                    pack.ListaFicheros.Remove(normal);
+                    Refresh();
+                    Check(!panel.Visible,"removing one dismissed failure keeps the other one dismissed");
                 }finally{normal.Dispose();permanent.Dispose();quota.Dispose();delivered.Dispose();}
             }
         }finally{

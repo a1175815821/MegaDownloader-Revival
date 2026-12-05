@@ -117,12 +117,15 @@ Partial Public Class Main
         End Try
     End Function
 
-    Private Shared Function ScanPublicSubscription(previous As MegaDriveSubscription) As MegaDriveSubscription
+    Private Shared Function ScanPublicSubscription(previous As MegaDriveSubscription, Optional store As PublicFolderSubscriptions = Nothing) As MegaDriveSubscription
         Dim item = previous.Copy()
+        Dim subscriptions = If(store, PublicFolderSubscriptions.Current)
         item.LastAttemptUtc = Date.UtcNow
         Try
             Dim listing = PublicFolderListing.Read(item.PublicShareUrl, Nothing, CancellationToken.None)
             If Not listing.IsComplete Then Throw New ApplicationException("The share listing was incomplete.")
+            Dim currentName = listing.Breadcrumb(listing.RootHandle)
+            If Not String.IsNullOrEmpty(currentName) Then item.Name = currentName
             Dim files = listing.Plan(listing.RootHandle, item.FolderPaths)
             item.LastCheckedUtc = item.LastAttemptUtc
             item.LastError = 0
@@ -133,7 +136,7 @@ Partial Public Class Main
             Log.WriteWarning("Could not scan public folder: " & Log.SafeException(ex))
             item.LastError = -3
         End Try
-        Return If(PublicFolderSubscriptions.Current.SaveCheck(previous, item), item, Nothing)
+        Return If(subscriptions.SaveCheck(previous, item), item, Nothing)
     End Function
 
     Friend Function ReadPublicSubscriptionReportsAsync() As Task(Of List(Of MegaDriveSubscription))

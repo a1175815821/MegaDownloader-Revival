@@ -1253,7 +1253,7 @@ Public Class Fichero
     Private Sub SetMegaAccountError(code As Integer)
         Dim message As String = MegaAccountService.ErrorText(code, connecting:=True)
         If MegaDriveNodeHandle.HasValue Then
-            If code = -9 OrElse code = -11 OrElse code = -14 Then message = Language.GetText("MegaDrive_FileUnavailable")
+            If code = -9 OrElse code = -11 OrElse code = -14 OrElse code = -16 Then message = Language.GetText("MegaDrive_FileUnavailable")
             If code = MegaAccountService.BackendMissing Then message = Language.GetText("MegaDrive_BackendMissing")
         End If
         EstablecerError(message, IsPermanentMegaAccountError(code), code = MegaAccountService.OverQuota, code)

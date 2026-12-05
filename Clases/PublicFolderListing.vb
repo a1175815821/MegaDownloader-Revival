@@ -23,8 +23,20 @@ End Class
 
 ''' <summary>A decoded public share with stable node handles, including empty directories.</summary>
 Friend NotInheritable Class PublicFolderListing
+    ' Modern folder links, legacy #F! links and the mega:// scheme share one parser.
+    ' The optional folder/file suffixes are kept as groups so Read can scope the
+    ' listing to a subfolder or a single child file.
     Private Shared ReadOnly linkPattern As New Regex(
-        "\A(?:https?://)?(?:www\.)?mega\.(?:co\.)?nz/(?:(?:folder/(?<share>[A-Za-z0-9_-]{8})#(?<key>[A-Za-z0-9_-]{22})={0,2}(?:/folder/(?<folder>[A-Za-z0-9_-]{8}))?(?:/file/(?<file>[A-Za-z0-9_-]{8}))?)|(?:#f!(?<share>[A-Za-z0-9_-]{8})!(?<key>[A-Za-z0-9_-]{22})={0,2}))\z",
+        "\A(?:" &
+        "(?:(?:https?://)?(?:www\.)?mega\.(?:co\.)?nz/(?:" &
+        "folder/(?<share>[A-Za-z0-9_-]{8})#(?<key>[A-Za-z0-9_-]{22})={0,2}" &
+        "(?:/folder/(?<folder>[A-Za-z0-9_-]{8}))?(?:/file/(?<file>[A-Za-z0-9_-]{8}))?" &
+        "|#f!(?<share>[A-Za-z0-9_-]{8})!(?<key>[A-Za-z0-9_-]{22})={0,2}" &
+        "(?:/folder/(?<folder>[A-Za-z0-9_-]{8}))?(?:/file/(?<file>[A-Za-z0-9_-]{8}))?" &
+        "))" &
+        "|mega:(?:///|//)?#?f!(?<share>[A-Za-z0-9_-]{8})!(?<key>[A-Za-z0-9_-]{22})={0,2}" &
+        "(?:/folder/(?<folder>[A-Za-z0-9_-]{8}))?(?:/file/(?<file>[A-Za-z0-9_-]{8}))?" &
+        ")\z",
         RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
 
     Friend ReadOnly ShareId As String
@@ -50,11 +62,20 @@ Friend NotInheritable Class PublicFolderListing
         Return parsed.Success AndAlso parsed.Groups("file").Success
     End Function
 
+    ''' <summary>True for any unencoded share link this parser understands, including
+    ''' a folder-child link scoped to one file. Account preflight uses this to expand
+    ''' the share and obtain the real per-file key instead of treating the share key
+    ''' as the file key.</summary>
+    Friend Shared Function IsShareLink(url As String) As Boolean
+        Return linkPattern.Match(If(url, "")).Success
+    End Function
+
     Friend Shared Function Read(url As String, progress As IProgress(Of Integer), token As CancellationToken) As PublicFolderListing
         Dim parsed = linkPattern.Match(If(url, ""))
-        If Not parsed.Success OrElse parsed.Groups("file").Success Then Throw New ArgumentException("Not a public folder link.", NameOf(url))
+        If Not parsed.Success Then Throw New ArgumentException("Not a public folder link.", NameOf(url))
         Dim result As New PublicFolderListing(parsed.Groups("share").Value, parsed.Groups("key").Value)
-        result.Files = MegaFolderHelper.ReadFolder(result.ShareId, result.ShareKey, parsed.Groups("folder").Value, "", progress, token, result)
+        result.Files = MegaFolderHelper.ReadFolder(result.ShareId, result.ShareKey, parsed.Groups("folder").Value,
+                                                   parsed.Groups("file").Value, progress, token, result)
         Return result
     End Function
 

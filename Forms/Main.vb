@@ -2282,11 +2282,19 @@ Public Class Main
     Private Sub RetryAllFailedMenuItem_Click(sender As Object, e As EventArgs) Handles RetryAllFailedMenuItem.Click
         Try
             Dim lista As Generic.List(Of Fichero) = CollectErroneoFiles()
+            Dim retried As Integer = 0
             For Each fic As Fichero In lista
-                fic.ResetearDescarga(preserveProgress:=fic.MegaDriveNodeHandle.HasValue OrElse fic.HasDeliveredOutput)
+                ' Match the failure banner and self-healing: permanent failures are
+                ' not retried, quota failures keep their resumable progress, and a
+                ' manual individual pause must not keep the task out of the queue.
+                If fic.EsErrorPermanente Then Continue For
+                fic.ResetearDescarga(preserveProgress:=fic.FailedByQuota OrElse fic.MegaDriveNodeHandle.HasValue OrElse
+                                     fic.HasDeliveredOutput)
+                fic.PausaIndividual = False
                 fic.SetDescargaEstado = Estado.EnCola
+                retried += 1
             Next
-            Log.WriteWarning("Retrying all failed files: " & lista.Count)
+            Log.WriteWarning("Retrying all failed files: " & retried & "/" & lista.Count)
             RefreshListaDescargas(True)
         Catch ex As Exception
             Log.WriteError("RetryAllFailed failed: " & Log.SafeException(ex))
@@ -3732,6 +3740,20 @@ Public Class Main
         Return package.ListaFicheros IsNot Nothing AndAlso package.ListaFicheros.Contains(file)
     End Function
 
+    ' Caller must hold Mutex.ListaDescargas.
+    ''' <summary>P0-8:一次加锁建立“仍在队列中”的成员集合。批量动作逐项调用
+    ''' List.Contains 会把一次 tick 拖成 O(n²);成员检查应为 O(1)。</summary>
+    Private Function BuildQueuedFilesSnapshot() As HashSet(Of Fichero)
+        Dim files As New HashSet(Of Fichero)()
+        If Me.ListaPaquetes Is Nothing Then Return files
+        For Each package As Paquete In Me.ListaPaquetes
+            If package IsNot Nothing AndAlso package.ListaFicheros IsNot Nothing Then
+                files.UnionWith(package.ListaFicheros)
+            End If
+        Next
+        Return files
+    End Function
+
     Private Sub PonerFicherosADescargar()
         PonerFicherosADescargarDesdeSnapshot(BuildQueueSnapshot())
     End Sub
@@ -3778,12 +3800,21 @@ Public Class Main
                 End If
             Next
         Next
-        For Each item In ColaReseteo
-            If Not QueueContainsFile(item.Key, item.Value) Then Continue For
-            item.Value.ResetearDescarga(preserveProgress:=True)
-            item.Value.SetDescargaEstado = Estado.EnCola
-            Log.WriteInfo("Retrying file " & item.Value.FileID & " automatically.")
-        Next
+        If ColaReseteo.Count > 0 Then
+            ' P0-8:快照可能已过期。一次加锁建立成员集合,避免每个候选都做
+            ' List.Contains——整批失败项在同一 tick 到期时那是 O(n²)
+            ' (5 万项可达数秒,还会拖住本 tick 的启动/状态更新)。
+            Dim queuedFiles As HashSet(Of Fichero)
+            SyncLock Mutex.ListaDescargas
+                queuedFiles = BuildQueuedFilesSnapshot()
+            End SyncLock
+            For Each item In ColaReseteo
+                If Not queuedFiles.Contains(item.Value) Then Continue For
+                item.Value.ResetearDescarga(preserveProgress:=True)
+                item.Value.SetDescargaEstado = Estado.EnCola
+                Log.WriteInfo("Retrying file " & item.Value.FileID & " automatically.")
+            Next
+        End If
 
 
         For Each kv In snapshot
@@ -5104,12 +5135,15 @@ Public Class Main
             ForceDownloadStripMenuItem.Visible = False
             RetryAllFailedMenuItem.Visible = False
             RemoveAllFailedMenuItem.Visible = False
-            If CollectErroneoFiles().Count > 0 Then
-                RetryAllFailedMenuItem.Visible = True
+            Dim failed = CollectErroneoFiles()
+            If failed.Count > 0 Then
                 RemoveAllFailedMenuItem.Visible = True
+                ' A dead "Retry all failed" action is worse than hiding it when every
+                ' remaining failure is permanent (dead link / bad key / blocked).
+                RetryAllFailedMenuItem.Visible = failed.Any(Function(fic) Not fic.EsErrorPermanente)
             End If
             ' 批量组隐藏时连带藏起它的分隔线,避免"恢复列宽"上方出现双线。
-            sepBatchMenuItem.Visible = RetryAllFailedMenuItem.Visible
+            sepBatchMenuItem.Visible = RetryAllFailedMenuItem.Visible OrElse RemoveAllFailedMenuItem.Visible
             If ListaDescargas.SelectedObjects.Count = 1 Then
                 PropiedadesToolStripMenuItem.Enabled = True
             End If

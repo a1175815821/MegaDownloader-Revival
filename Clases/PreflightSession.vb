@@ -78,8 +78,12 @@ Public NotInheritable Class PreflightSession
 
     Friend Sub New(configuration As Configuracion, inspectOtherLink As Func(Of String, CancellationToken, List(Of BatchLinkPreflight.Entry)))
         loader = Function(url, token, progress)
-                     If inspectOtherLink IsNot Nothing AndAlso Not PublicFolderListing.IsFolderLink(url) Then Return inspectOtherLink(url, token)
-                     Return BatchLinkPreflight.Resolve(New List(Of String) From {url}, configuration, New HashSet(Of String)(StringComparer.Ordinal), token, detailedProgress:=progress)
+                     ' Unencoded share links (modern, legacy #F! and folder-child links) are
+                     ' expanded anonymously so the real per-file key and account link are kept.
+                     ' Only direct files (and encoded links) use the account inspector.
+                     If inspectOtherLink IsNot Nothing AndAlso Not PublicFolderListing.IsShareLink(url) Then Return inspectOtherLink(url, token)
+                     Return BatchLinkPreflight.Resolve(New List(Of String) From {url}, configuration, New HashSet(Of String)(StringComparer.Ordinal), token,
+                                                       detailedProgress:=progress, includeFileChildren:=(inspectOtherLink IsNot Nothing))
                  End Function
     End Sub
 

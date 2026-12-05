@@ -174,6 +174,15 @@ Friend NotInheritable Class PublicFolderSubscriptions
                 If previousReport.TryGetValue(file.Handle, report) Then
                     file.Updated = report.Updated
                     item.Files.Add(file)
+                ElseIf Not String.IsNullOrEmpty(previous.RelativeName) AndAlso
+                       Not String.Equals(Path.GetFileName(previous.RelativeName), file.Name, StringComparison.OrdinalIgnoreCase) Then
+                    ' The file was outside the report (for example filtered out as .txt)
+                    ' and its file name now matches the filter (for example renamed to .pdf).
+                    ' Version alone cannot see that change, so surface it as an update.
+                    ' Only the file name is compared here so renaming a parent folder does
+                    ' not flood a future-only subscription with all of its existing files.
+                    file.Updated = True
+                    item.Files.Add(file)
                 End If
             ElseIf Not initial OrElse item.IncludeExisting Then
                 file.Updated = alreadyKnown OrElse formerPaths.Contains(RelativeName(file))

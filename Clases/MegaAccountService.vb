@@ -909,7 +909,7 @@ Friend NotInheritable Class MegaAccountService
             Case Busy : Return Language.GetText(If(connecting, "MegaAccount_Connecting", "MegaAccount_Busy"))
             Case LocalError : Return Language.GetText("MegaAccount_LocalError")
             Case -9, -11 : Return Language.GetText(If(signingIn, "MegaAccount_AuthenticationFailed", "MegaAccount_FileUnavailable"))
-            Case -14, -2 : Return Language.GetText("MegaAccount_FileUnavailable")
+            Case -16, -14, -2 : Return Language.GetText("MegaAccount_FileUnavailable")
             Case Else : Return Language.GetText("MegaAccount_RequestFailed").Replace("%N%", code.ToString(Globalization.CultureInfo.InvariantCulture))
         End Select
     End Function

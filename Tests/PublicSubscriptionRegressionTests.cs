@@ -50,7 +50,7 @@ public partial class RegressionTests {
             "\",\"k\":\""+ShareRoot+":"+wrapped+"\",\"s\":"+(isFolder?0:3+revision)+"}";
     }
 
-    static object ParsePublicFixture(string subfolder,int firstRevision,bool newFiles) {
+    static string PublicFixtureResponse(int firstRevision,bool newFiles) {
         var nodes=new List<string> {
             PublicFixtureNode(ShareRoot,"","Course",true,0),
             PublicFixtureNode(NotesFolder,ShareRoot,"Notes",true,0),
@@ -63,9 +63,13 @@ public partial class RegressionTests {
             nodes.Add(PublicFixtureNode(NewNotes,EmptyFolder,"Second.pdf",false,0));
             nodes.Add(PublicFixtureNode(NewImage,EmptyFolder,"Image.png",false,0));
         }
+        return "[{\"f\":["+String.Join(",",nodes)+"]}]";
+    }
+
+    static object ParsePublicFixture(string subfolder,int firstRevision,bool newFiles,string subFile="") {
         var listing=NewSubscriptionObject("PublicFolderListing",PublicShareId,PublicShareKey);
         var parse=typeof(MegaFolderHelper).GetMethod("ParseFolderResponse",shared);
-        var files=parse.Invoke(null,new object[]{PublicShareId,PublicShareKey,subfolder,"","[{\"f\":["+String.Join(",",nodes)+"]}]",false,null,CancellationToken.None,listing});
+        var files=parse.Invoke(null,new object[]{PublicShareId,PublicShareKey,subfolder,subFile,PublicFixtureResponse(firstRevision,newFiles),false,null,CancellationToken.None,listing});
         listing.GetType().GetField("Files",hidden).SetValue(listing,files);
         return listing;
     }
@@ -74,9 +78,67 @@ public partial class RegressionTests {
         var listing=ParsePublicFixture("",0,false);
         var listingType=listing.GetType();
         var isFolder=listingType.GetMethod("IsFolderLink",shared);
+        var isFile=listingType.GetMethod("IsFileLink",shared);
+        var isShare=listingType.GetMethod("IsShareLink",shared);
         Check((bool)isFolder.Invoke(null,new object[]{PublicFolderPath("")}) &&
             (bool)isFolder.Invoke(null,new object[]{"https://mega.nz/#F!"+PublicShareId+"!"+PublicShareKey}) &&
             !(bool)isFolder.Invoke(null,new object[]{PublicFolderPath("/file/"+OldNotes)}),"public root and legacy folder links are accepted, but file-only links are not subscribable");
+        Check((bool)isShare.Invoke(null,new object[]{PublicFolderPath("/file/"+OldNotes)}) &&
+            (bool)isShare.Invoke(null,new object[]{"mega://#F!"+PublicShareId+"!"+PublicShareKey}) &&
+            (bool)isShare.Invoke(null,new object[]{"mega://#F!"+PublicShareId+"!"+PublicShareKey+"/file/"+OldNotes}) &&
+            (bool)isShare.Invoke(null,new object[]{"https://mega.nz/#F!"+PublicShareId+"!"+PublicShareKey+"/file/"+OldNotes}) &&
+            !(bool)isFolder.Invoke(null,new object[]{"mega://#F!"+PublicShareId+"!"+PublicShareKey+"/file/"+OldNotes}) &&
+            (bool)isFile.Invoke(null,new object[]{"mega://#F!"+PublicShareId+"!"+PublicShareKey+"/file/"+OldNotes}),
+            "legacy and folder-child share links are recognized without being treated as subscribable folders");
+        var childListing=ParsePublicFixture("",0,false,OldNotes);
+        var childFiles=(IList)childListing.GetType().GetField("Files",hidden).GetValue(childListing);
+        var childSource=childFiles.Count==1?(URLProcessor.FileURL)childFiles[0]:null;
+        Check(childSource!=null && childSource.URL.StartsWith("https://mega.nz/#N!",StringComparison.Ordinal) &&
+            (string)typeof(URLProcessor.FileURL).GetField("PublicFolderAccountLink",hidden).GetValue(childSource)==PublicFolderPath("/file/"+OldNotes),
+            "a file-scoped share listing keeps one child and its canonical account link");
+        var apiServer=new LocalFileServer(new byte[0]);
+        apiServer.ApiResponse=PublicFixtureResponse(0,false);
+        var configField=typeof(InternalConfiguration).GetField("XML_CONFIG",shared);
+        object previousConfig=configField.GetValue(null);
+        var apiConfig=new XmlDocument();
+        apiConfig.LoadXml("<Config><URL_MEGA_API_NOSESION_G>"+apiServer.Url+"</URL_MEGA_API_NOSESION_G><URL_MEGA_API_NOSESION_EU>"+apiServer.Url+"</URL_MEGA_API_NOSESION_EU></Config>");
+        configField.SetValue(null,apiConfig);
+        try {
+            var read=listingType.GetMethod("Read",shared);
+            var legacyListing=read.Invoke(null,new object[]{"mega://#F!"+PublicShareId+"!"+PublicShareKey,null,CancellationToken.None});
+            var legacyFiles=(IList)legacyListing.GetType().GetField("Files",hidden).GetValue(legacyListing);
+            Check(legacyFiles.Count==2,"legacy folder links are readable by the share parser");
+            var fileListing=read.Invoke(null,new object[]{PublicFolderPath("/file/"+OldNotes),null,CancellationToken.None});
+            var fileFiles=(IList)fileListing.GetType().GetField("Files",hidden).GetValue(fileListing);
+            var fileSource=fileFiles.Count==1?(URLProcessor.FileURL)fileFiles[0]:null;
+            Check(fileSource!=null && (string)typeof(URLProcessor.FileURL).GetField("PublicFolderAccountLink",hidden).GetValue(fileSource)==PublicFolderPath("/file/"+OldNotes),
+                "folder-child links resolve to the requested file through the share parser");
+            var preflightConfig=(Configuracion)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Configuracion));
+            var resolved=BatchLinkPreflight.Resolve(new[]{PublicFolderPath("/file/"+OldNotes)},preflightConfig,
+                new HashSet<string>(),CancellationToken.None,includeFileChildren:true);
+            Check(resolved.Count==1 && resolved[0].State==BatchLinkPreflight.LinkState.Ready && resolved[0].Source!=null &&
+                (string)typeof(URLProcessor.FileURL).GetField("PublicFolderAccountLink",hidden).GetValue(resolved[0].Source)==PublicFolderPath("/file/"+OldNotes),
+                "account preflight expands a folder-child link and keeps its canonical account link");
+            var nameStore=NewSubscriptionObject("PublicFolderSubscriptions",Path.Combine(root,"public-subscription-name-store","subscriptions.xml"));
+            var oldSubscription=NewSubscriptionObject("MegaDriveSubscription");
+            SetSubscriptionProperty(oldSubscription,"Folder",(ulong)CallSubscription(listing,"SubscriptionId",NotesFolder));
+            SetSubscriptionProperty(oldSubscription,"Name","Old share name");
+            SetSubscriptionProperty(oldSubscription,"PublicShareUrl",PublicFolderPath("/folder/"+NotesFolder));
+            SetSubscriptionProperty(oldSubscription,"Destination",Path.Combine(root,"public-subscription-output"));
+            SetSubscriptionProperty(oldSubscription,"DownloadEmail",LearningAccount);
+            SetSubscriptionProperty(oldSubscription,"Extensions","pdf");
+            SetSubscriptionProperty(oldSubscription,"CheckMinutes",540);
+            SetSubscriptionProperty(oldSubscription,"ScheduleFromUtc",DateTime.UtcNow);
+            SetSubscriptionProperty(oldSubscription,"AutoQueue",true);
+            Check((bool)CallSubscription(nameStore,"Create",oldSubscription),"name fixture subscription is stored");
+            var scanMethod=typeof(Main).GetMethod("ScanPublicSubscription",shared);
+            var scanned=scanMethod.Invoke(null,new object[]{oldSubscription,nameStore});
+            Check(scanned!=null && (string)SubscriptionProperty(scanned,"Name")=="Course / Notes",
+                "a public subscription title follows the current share breadcrumb after a rename");
+        } finally {
+            configField.SetValue(null,previousConfig);
+            apiServer.Dispose();
+        }
         var directories=(IDictionary)listingType.GetField("Directories",hidden).GetValue(listing);
         Check(directories.Count==4 && directories.Contains(EmptyFolder),"public listing retains the actual node handle for an empty descendant");
         Check((string)CallSubscription(listing,"Breadcrumb",NotesFolder)=="Course / Notes","subscription title contains the share breadcrumb");
@@ -163,6 +225,14 @@ public partial class RegressionTests {
         CallSubscription(history,"RecordPublic","fixture",SubscriptionProperty(second,"Handle"),filePath,SubscriptionProperty(second,"VersionKey"));
         var lookup=(Delegate)CallSubscription(history,"CreatePublicDeliveryLookup","fixture");
         Check((string)lookup.DynamicInvoke(second,Path.GetDirectoryName(filePath))==filePath,"report resolves the real collision-suffixed delivery path");
+        var renamedDelivery=NewSubscriptionObject("MegaDriveSubscriptionFile");
+        SetSubscriptionProperty(renamedDelivery,"Handle",SubscriptionProperty(second,"Handle"));
+        SetSubscriptionProperty(renamedDelivery,"Name","Second-renamed.pdf");
+        SetSubscriptionProperty(renamedDelivery,"RelativePath",SubscriptionProperty(second,"RelativePath"));
+        SetSubscriptionProperty(renamedDelivery,"Bytes",SubscriptionProperty(second,"Bytes"));
+        SetSubscriptionProperty(renamedDelivery,"VersionKey",SubscriptionProperty(second,"VersionKey"));
+        Check(lookup.DynamicInvoke(renamedDelivery,Path.GetDirectoryName(filePath))==null,
+            "a delivered file renamed on the share is not treated as the old local file");
         using(var window=(Form)NewSubscriptionObject("MegaDriveSubscriptionsForm",null,
             NewSubscriptionObject("MegaAccountService",Path.Combine(root,"public-ui-account")),"",null)) {
             var reports=CallSubscription(reopened,"ReadAll");
@@ -186,6 +256,34 @@ public partial class RegressionTests {
         var widenedNames=PublicReports(rescanned).Select(file=>(string)SubscriptionProperty(file,"Name")).ToList();
         Check(widenedNames.Count==3 && widenedNames.Contains("Image.png"),
             "widening the extension filter reports the existing file the old filter excluded");
+        // A known file outside the report (filtered out) can enter it by being renamed
+        // into the filter even though its version (identity + bytes) did not change.
+        var renameItem=NewSubscriptionObject("MegaDriveSubscription");
+        SetSubscriptionProperty(renameItem,"Extensions","pdf");
+        var renameVersion=NewSubscriptionObject("PublicFolderVersion");
+        SetSubscriptionProperty(renameVersion,"VersionKey","rename-version");
+        SetSubscriptionProperty(renameVersion,"RelativeName","draft.txt");
+        var knownType=typeof(Dictionary<,>).MakeGenericType(typeof(ulong),SubscriptionType("PublicFolderVersion"));
+        var renameKnown=(IDictionary)Activator.CreateInstance(knownType);
+        renameKnown[(ulong)77]=renameVersion;
+        SetSubscriptionProperty(renameItem,"KnownPublicFiles",renameKnown);
+        var reportType=SubscriptionType("MegaDriveSubscriptionFile");
+        var reportListType=typeof(List<>).MakeGenericType(reportType);
+        SetSubscriptionProperty(renameItem,"Files",Activator.CreateInstance(reportListType));
+        var renamedFile=NewSubscriptionObject("MegaDriveSubscriptionFile");
+        SetSubscriptionProperty(renamedFile,"Handle",(ulong)77);
+        SetSubscriptionProperty(renamedFile,"Name","draft.pdf");
+        SetSubscriptionProperty(renamedFile,"RelativePath","");
+        SetSubscriptionProperty(renamedFile,"Bytes",3L);
+        SetSubscriptionProperty(renamedFile,"VersionKey","rename-version");
+        SetSubscriptionProperty(renamedFile,"PublicUrl",PublicFolderPath("/file/"+NewNotes));
+        SetSubscriptionProperty(renamedFile,"AccountLink",PublicFolderPath("/file/"+NewNotes));
+        var renameSnapshot=(IList)Activator.CreateInstance(reportListType); renameSnapshot.Add(renamedFile);
+        apply.Invoke(null,new[]{renameItem,renameSnapshot,false});
+        var renamedReports=PublicReports(renameItem);
+        Check(renamedReports.Length==1 && (string)SubscriptionProperty(renamedReports[0],"Name")=="draft.pdf" &&
+              (bool)SubscriptionProperty(renamedReports[0],"Updated"),
+            "a known file renamed into the extension filter is reported as an update");
         CallSubscription(reopened,"Remove",id);
         Check(((IList)CallSubscription(reopened,"ReadAll")).Count==0 && File.Exists(filePath),"unsubscribe removes tracking without deleting deliveries");
     }

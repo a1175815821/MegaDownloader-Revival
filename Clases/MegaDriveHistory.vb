@@ -109,6 +109,7 @@ Friend NotInheritable Class MegaDriveHistory
         Dim deliveries = ReadDeliveries(scope)
         Return Function(file, directory) deliveries(file.Handle).FirstOrDefault(
             Function(item) item.VersionKey = file.VersionKey AndAlso
+                MatchesLegacyDeliveryName(file.Name, Path.GetFileName(item.LocalPath)) AndAlso
                 IsInDirectory(Path.GetDirectoryName(item.LocalPath), directory) AndAlso
                 LocalFileMatches(item.LocalPath, item.Bytes, item.WriteUtcTicks))?.LocalPath
     End Function

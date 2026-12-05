@@ -141,7 +141,8 @@ Public NotInheritable Class BatchLinkPreflight
 
     Public Shared Function Resolve(urls As IEnumerable(Of String), config As Configuracion, queued As ISet(Of String),
                                     ct As CancellationToken, Optional progress As IProgress(Of Integer) = Nothing,
-                                    Optional detailedProgress As IProgress(Of PreflightProgress) = Nothing) As List(Of Entry)
+                                    Optional detailedProgress As IProgress(Of PreflightProgress) = Nothing,
+                                    Optional includeFileChildren As Boolean = False) As List(Of Entry)
         Dim files As New List(Of URLProcessor.FileURL)()
         Dim folders As New List(Of KeyValuePair(Of Integer, PublicFolderListing))()
         Dim failures As New List(Of Entry)()
@@ -156,7 +157,8 @@ Public NotInheritable Class BatchLinkPreflight
                                                                            detailedProgress.Report(New PreflightProgress(PreflightProgress.Phase.Reading, processed:=count))
                                                                        End Sub)
                 End If
-                If PublicFolderListing.IsFolderLink(url) Then
+                If PublicFolderListing.IsFolderLink(url) OrElse
+                   (includeFileChildren AndAlso PublicFolderListing.IsShareLink(url)) Then
                     Dim listing As PublicFolderListing = PublicFolderListing.Read(url, folderProgress, ct)
                     folders.Add(New KeyValuePair(Of Integer, PublicFolderListing)(files.Count, listing))
                     files.AddRange(listing.Files)

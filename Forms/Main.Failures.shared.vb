@@ -48,22 +48,35 @@ Partial Public Class Main
     End Sub
 
     Private Function CountBannerFailures(snapshot As Generic.List(Of KeyValuePair(Of Paquete, Generic.List(Of Fichero))), Optional dismiss As Boolean = False) As Integer
-        Dim dismissed = If(dismiss, New Dictionary(Of Fichero, Date?)(), dismissedFailures)
-        Dim matches As Boolean = dismissed IsNot Nothing
+        Dim previousDismissed = dismissedFailures
+        Dim nextDismissed As Dictionary(Of Fichero, Date?) = Nothing
+        Dim matches As Boolean = True
         Dim count As Integer = 0
         For Each kv In snapshot
             For Each fic As Fichero In kv.Value
                 If fic.DescargaEstado <> Estado.Erroneo Then Continue For
                 count += 1
                 If dismiss Then
-                    dismissed(fic) = fic.FechaUltimoError
-                ElseIf matches Then
+                    If nextDismissed Is Nothing Then nextDismissed = New Dictionary(Of Fichero, Date?)()
+                    nextDismissed(fic) = fic.FechaUltimoError
+                ElseIf previousDismissed IsNot Nothing Then
                     Dim previous As Date?
-                    matches = dismissed.TryGetValue(fic, previous) AndAlso Nullable.Equals(previous, fic.FechaUltimoError)
+                    If previousDismissed.TryGetValue(fic, previous) AndAlso Nullable.Equals(previous, fic.FechaUltimoError) Then
+                        If nextDismissed Is Nothing Then nextDismissed = New Dictionary(Of Fichero, Date?)()
+                        nextDismissed(fic) = previous
+                    Else
+                        matches = False
+                    End If
                 End If
             Next
         Next
-        dismissedFailures = If(matches AndAlso count > 0 AndAlso count = dismissed.Count, dismissed, Nothing)
+        If dismiss Then
+            ' Keep one entry per currently failed occurrence; a later removal of one
+            ' dismissed task must not invalidate the dismissal of the others.
+            dismissedFailures = If(count > 0, nextDismissed, Nothing)
+        ElseIf previousDismissed IsNot Nothing Then
+            dismissedFailures = If(matches AndAlso count > 0, nextDismissed, Nothing)
+        End If
         Return count
     End Function
 
