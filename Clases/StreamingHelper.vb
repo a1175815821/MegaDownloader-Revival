@@ -48,14 +48,25 @@ Public Class StreamingHelper
     End Function
 
     Public Shared Function CreateStreamingLink(ByVal URLMega As String, ByVal StreamingPort As Integer, ByRef Config As Configuracion) As String
+        Return CreateStreamingLink(URLMega, StreamingPort, Config, Nothing)
+    End Function
+
+    ''' <summary>FolderNotice 非空时把"文件夹多文件"提示交给调用方在 UI 线程显示,
+    ''' 避免从线程池直接弹 MessageBox。回调参数是已本地化的提示文本。</summary>
+    Public Shared Function CreateStreamingLink(ByVal URLMega As String, ByVal StreamingPort As Integer, ByRef Config As Configuracion,
+                                                ByVal FolderNotice As Action(Of String)) As String
 
         Dim listaURLs As New Generic.List(Of String)
         listaURLs.Add(URLMega)
         Dim listaURLs2 = URLProcessor.ProcessURLs(listaURLs, Config)
         If listaURLs2.Count > 1 Then
-            MessageBox.Show(Language.GetText("The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library." _
-                                             ).Replace("%NUM", listaURLs2.Count.ToString), _
-                Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Dim notice As String = Language.GetText("The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library." _
+                                                    ).Replace("%NUM", listaURLs2.Count.ToString)
+            If FolderNotice IsNot Nothing Then
+                FolderNotice(notice)
+            Else
+                MessageBox.Show(notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+            End If
         ElseIf listaURLs2.Count = 0 Then
             Return String.Empty
         End If

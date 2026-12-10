@@ -874,4 +874,6 @@
   <Text key="DriveSubscription_PublicCreated"><![CDATA[Подписка на «%NAME%» создана. Следующая проверка: %TIME%.]]></Text>
   <Text key="DriveSubscription_PublicCreatedManual"><![CDATA[Подписка на «%NAME%» создана. Для проверки нажмите «Проверить сейчас».]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[Ожидание входа в MEGA]]></Text>
+  <Text key="Check for updates up to date"><![CDATA[Вы уже используете последнюю версию.]]></Text>
+  <Text key="Check for updates failed"><![CDATA[Не удалось завершить проверку обновлений.]]></Text>
 </Language>

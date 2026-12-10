@@ -796,4 +796,6 @@ Egyébként le tudja tölteni a linkeket, de nem látja azokat.]]></Text>
   <Text key="DriveSubscription_PublicCreated"><![CDATA[Subscribed to “%NAME%”. Next check: %TIME%.]]></Text>
   <Text key="DriveSubscription_PublicCreatedManual"><![CDATA[Subscribed to “%NAME%”. Use Check now whenever you want to scan it.]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[Waiting for MEGA sign-in]]></Text>
+  <Text key="Check for updates up to date"><![CDATA[Ön már a legújabb verziót használja.]]></Text>
+  <Text key="Check for updates failed"><![CDATA[A frissítésellenőrzést nem sikerült befejezni.]]></Text>
 </Language>

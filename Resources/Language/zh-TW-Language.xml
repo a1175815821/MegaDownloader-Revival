@@ -803,4 +803,6 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="DriveSubscription_PublicCreated"><![CDATA[已訂閱「%NAME%」，下次檢查：%TIME%。]]></Text>
   <Text key="DriveSubscription_PublicCreatedManual"><![CDATA[已訂閱「%NAME%」。可在訂閱視窗立即檢查。]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[等待 MEGA 帳號登入]]></Text>
+  <Text key="Check for updates up to date"><![CDATA[目前為最新版本。]]></Text>
+  <Text key="Check for updates failed"><![CDATA[無法完成更新檢查。]]></Text>
 </Language>

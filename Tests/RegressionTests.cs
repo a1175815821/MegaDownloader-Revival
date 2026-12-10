@@ -160,6 +160,7 @@ public partial class RegressionTests {
             new CaseDef("concurrent_library_edits","startup",RecoverConcurrentLibraryEdits),
             new CaseDef("library_xml_import","audit",LibraryXmlImport),
             new CaseDef("remote_add_links_error","audit",RemoteAddLinksError),
+            new CaseDef("manager_template_post","audit",ManagerTemplatePostActions),
             new CaseDef("link_container_read","audit",LinkContainerRead),
             new CaseDef("locked_backups","core",RecoverLockedBackups),
             new CaseDef("startup_performance","startup",StartupPerformanceCases),
@@ -367,7 +368,22 @@ public partial class RegressionTests {
                 Check(preserved==Path.GetFullPath(replaced),"an unverified replacement is reported as kept: "+preserved);
             }
         }
-        Print("deletion_ownership","queued/failed/finalizing/collision/legacy/replacement cases passed");
+        // "Remove all failed" + delete .part must keep a delivered output.
+        string keepDir=Path.Combine(root,"delete-partial-only");Directory.CreateDirectory(keepDir);
+        using(var file=new Fichero())using(var restored=new Fichero())using(var fd=new FileDownloader(false)) {
+            file.FileID="DELETE05";file.FileKey=key;file.RutaLocal=keepDir;file.NombreFichero="same.bin";
+            file.DescargaComenzada=true;file.EstadoDescarga=Estado.Erroneo;
+            fd.LocalDirectory=keepDir;
+            string part=FileDownloader.GetPartialFilePath(keepDir,"same.bin",file.PartialFileName);
+            File.WriteAllBytes(part,plain);
+            string renamed=(string)InvokePrivate(fd,"RenamePartToReal",part,Path.Combine(keepDir,"kept.bin"));
+            InvokePrivate(file,"downloader_FileRenamed",fd,new FileRenamedEventArgs(renamed));
+            var xml=new System.Xml.XmlDocument();restored.CargarXML(file.GuardarXML(xml,true));
+            typeof(Fichero).GetField("MarcadoParaBorrarSoloParcial",hidden).SetValue(restored,true);
+            InvokePrivate(QueueFixture(restored),"Eliminar",restored,true,false);
+            Check(File.Exists(Path.Combine(keepDir,renamed)),"partial-only removal keeps the delivered output");
+        }
+        Print("deletion_ownership","queued/failed/finalizing/collision/legacy/replacement/partial-only cases passed");
     }
     static void LockedPrimaryCases() {
         string path=Path.Combine(root,"locked-primary.xml");
@@ -1056,6 +1072,20 @@ public partial class RegressionTests {
         save.Invoke(null,new object[]{xml,path});
         var read=new System.Xml.XmlDocument(); read.Load(path);
         Check(read.DocumentElement.FirstChild.InnerText=="updated","changed builtin language file is updated");
+    }
+    static void ManagerTemplatePostActions() {
+        var asm=typeof(StreamingLibraryModule).Assembly;
+        string res=asm.GetManifestResourceNames().Single(n=>n.EndsWith("StreamingLibraryManagerTemplateData.htm",StringComparison.OrdinalIgnoreCase));
+        string html;
+        using(var s=asm.GetManifestResourceStream(res)) using(var r=new StreamReader(s)) html=r.ReadToEnd();
+        foreach(string action in new[]{"Delete","Save","OpenVLC"}) {
+            int at=html.IndexOf("Action: \""+action+"\"",StringComparison.Ordinal);
+            Check(at>=0,"manager template contains the "+action+" action");
+            int ajax=html.LastIndexOf("$.ajax({",at,StringComparison.Ordinal);
+            int json=html.LastIndexOf("$.getJSON",at,StringComparison.Ordinal);
+            Check(ajax>json,"manager template uses $.ajax for "+action);
+            Check(html.Substring(ajax,at-ajax).IndexOf("type: \"POST\"",StringComparison.Ordinal)>=0,"manager template sends "+action+" over POST");
+        }
     }
     static void LanguageKeyCoverage() {
         var packs=Directory.GetFiles(Path.Combine(projectRoot,"Resources","Language"),"*-Language.xml");

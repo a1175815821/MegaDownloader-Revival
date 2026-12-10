@@ -868,4 +868,6 @@ Esto puede ocurrir si la imagen es demasiado pequeña, intente con una imagen m�
   <Text key="DriveSubscription_PublicCreated"><![CDATA[Subscribed to “%NAME%”. Next check: %TIME%.]]></Text>
   <Text key="DriveSubscription_PublicCreatedManual"><![CDATA[Subscribed to “%NAME%”. Use Check now whenever you want to scan it.]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[Waiting for MEGA sign-in]]></Text>
+  <Text key="Check for updates up to date"><![CDATA[Ya está utilizando la versión más reciente.]]></Text>
+  <Text key="Check for updates failed"><![CDATA[No se pudo completar la comprobación de actualizaciones.]]></Text>
 </Language>

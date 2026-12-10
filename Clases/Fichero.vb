@@ -115,6 +115,9 @@ Public Class Fichero
     Private _verifiedOutputIdentity As String
     Private _outputConfirmationIdentity As String
     Friend OutputPreservedPath As String
+    ''' <summary>只删除未完成的 .part/私有检查点,保留已交付的成品文件
+    ''' ("移除全部失败项→只删 .part"用; 成品留给后续重试或用户自行处理)。</summary>
+    Friend MarcadoParaBorrarSoloParcial As Boolean
 
     ''' <summary>B4: 16 字节(4 词)公链 key 没有内嵌 MetaMAC。预热时标记出来,
     ''' 由界面一次性请求用户显式确认,而不是静默把成品留在磁盘上。</summary>
@@ -505,7 +508,15 @@ Public Class Fichero
 			' B3: 归属判定可能要读整个文件算 MetaMAC(GB 级可达数十秒),必须放在
 			' Mutex.DeletingFiles 之外,否则一次删除会阻塞所有其它删除。
 			' 界面入口会先在后台线程 PrepareOutputOwnership() 预热,这里通常命中缓存。
-			Dim completado As String = GetCompletedFileForDeletion()
+			Dim completado As String = Nothing
+			If MarcadoParaBorrarSoloParcial Then
+				' 只清 .part/检查点:不要把已下载完成的成品一起删掉。
+				OutputPreservedPath = Nothing
+				OutputNeedsConfirmation = False
+				OutputConfirmationPath = Nothing
+			Else
+				completado = GetCompletedFileForDeletion()
+			End If
 			Ruta = If(completado, String.Empty)
 			Dim parcial As String = If(UsesMegaAccount AndAlso String.IsNullOrEmpty(Me.PartialFileName), Nothing,
 			                           FileDownloader.GetPartialFilePath(Me.RutaLocal, Me.NombreFichero, Me.PartialFileName))

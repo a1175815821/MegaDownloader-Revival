@@ -34,12 +34,16 @@ Public Class Configuration
 		End Try
 	End Sub
 
-	Private Sub txtSearchConfig_KeyDown(sender As Object, e As KeyEventArgs) Handles txtSearchConfig.KeyDown
-		If e.KeyCode = Keys.Enter Then
-			e.SuppressKeyPress = True
+	''' <summary>搜索框里的 Enter 只执行搜索。窗体设了 AcceptButton=btnGuardar,
+	''' WinForms 会把单行 TextBox 的 Enter 当对话框键直接点"保存"并关窗,
+	''' 所以必须在 ProcessCmdKey(早于 ProcessDialogKey)阶段截住。</summary>
+	Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+		If keyData = Keys.Enter AndAlso txtSearchConfig IsNot Nothing AndAlso txtSearchConfig.Focused Then
 			LocateConfigText(txtSearchConfig.Text)
+			Return True
 		End If
-	End Sub
+		Return MyBase.ProcessCmdKey(msg, keyData)
+	End Function
 
 	Private Sub LocateConfigText(raw As String)
 		Try

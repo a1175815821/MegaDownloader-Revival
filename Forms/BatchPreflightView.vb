@@ -253,13 +253,6 @@ Public NotInheritable Class BatchPreflightView
                                            filterTimer.Stop()
                                            filterTimer.Start()
                                        End Sub
-        AddHandler search.KeyDown, Sub(sender, e)
-                                      If e.KeyCode <> Keys.Enter Then Return
-                                      filterTimer.Stop()
-                                      BindRows()
-                                      e.Handled = True
-                                      e.SuppressKeyPress = True
-                                  End Sub
         AddHandler filterTimer.Tick, Sub()
                                          filterTimer.Stop()
                                          BindRows()
@@ -441,6 +434,17 @@ Public NotInheritable Class BatchPreflightView
     Public Sub StartInspection()
         BeginInspection()
     End Sub
+
+    Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+        ' 搜索框里的 Enter 用于立即应用过滤。窗体把 AcceptButton 指向"添加所选",
+        ' 不截住的话 Enter 会越过搜索直接开始导入。
+        If keyData = Keys.Enter AndAlso search.Focused Then
+            filterTimer.Stop()
+            BindRows()
+            Return True
+        End If
+        Return MyBase.ProcessCmdKey(msg, keyData)
+    End Function
 
     Public ReadOnly Property ConfirmationButton As Button
         Get

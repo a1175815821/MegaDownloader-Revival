@@ -74,6 +74,8 @@ Public Class StreamingForm
     ' 旧结果不得覆盖新结果;每次(重新)解析都递增,结果回 UI 时校验。
     Private _resolveGenLock As New Object()
     Private _resolveGeneration As Integer = 0
+    ' 在途解析数(仅 UI 线程读写):>0 时不做 5 秒重试,避免慢请求叠加弹窗/网络请求。
+    Private _resolvePending As Integer = 0
 
     Delegate Sub ActualizarDatosCallback()
     Private Sub ActualizarDatos()
@@ -103,7 +105,7 @@ Public Class StreamingForm
         Dim textoCambiado As Boolean = (URLMega <> PreviousURLMega)
         ' 重试只在输入框非空时进行:空 URL 解析必然失败,否则会变成每 5 秒一次
         ' 的无谓联网请求。
-        Dim tocaReintentar As Boolean = (Not ValidURLMega) AndAlso _
+        Dim tocaReintentar As Boolean = (Not ValidURLMega) AndAlso _resolvePending = 0 AndAlso _
                                        Not String.IsNullOrWhiteSpace(URLMega) AndAlso _
                                        DateTime.UtcNow >= _resolveRetryAfterUtc
         If textoCambiado OrElse tocaReintentar Then
@@ -118,12 +120,26 @@ Public Class StreamingForm
                 _resolveGeneration += 1
                 gen = _resolveGeneration
             End SyncLock
+            _resolvePending += 1
             Dim urlCopy As String = URLMega
             Threading.ThreadPool.QueueUserWorkItem(
                 Sub(state As Object)
                     Dim StreamingLink As String = String.Empty
                     Try
-                        StreamingLink = StreamingHelper.CreateStreamingLink(urlCopy, Config.ServidorStreamingPuerto, Config)
+                        StreamingLink = StreamingHelper.CreateStreamingLink(urlCopy, Config.ServidorStreamingPuerto, Config,
+                            Sub(notice As String)
+                                ' 提示必须回 UI 线程弹,且要属主窗体;线程池直接 MessageBox 会无主、可被压在后面。
+                                Try
+                                    If Me.IsDisposed OrElse Not Me.IsHandleCreated Then Exit Sub
+                                    Me.BeginInvoke(New Action(
+                                        Sub()
+                                            If Me.IsDisposed Then Exit Sub
+                                            MessageBox.Show(Me, notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+                                        End Sub))
+                                Catch
+                                    ' 窗口正在关闭
+                                End Try
+                            End Sub)
                     Catch ex As Exception
                         Log.WriteError("CreateStreamingLink failed: " & ex.ToString)
                     End Try
@@ -131,6 +147,7 @@ Public Class StreamingForm
                         If Me.IsDisposed OrElse Not Me.IsHandleCreated Then Exit Sub
                         Me.BeginInvoke(New Action(
                             Sub()
+                                _resolvePending = Math.Max(0, _resolvePending - 1)
                                 SyncLock _resolveGenLock
                                     If gen <> _resolveGeneration Then Exit Sub ' 过期结果丢弃
                                 End SyncLock

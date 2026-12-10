@@ -794,4 +794,6 @@ Sinon, il pourra télécharger les liens mais pas les voir.]]></Text>
   <Text key="DriveSubscription_PublicCreated"><![CDATA[Subscribed to “%NAME%”. Next check: %TIME%.]]></Text>
   <Text key="DriveSubscription_PublicCreatedManual"><![CDATA[Subscribed to “%NAME%”. Use Check now whenever you want to scan it.]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[Waiting for MEGA sign-in]]></Text>
+  <Text key="Check for updates up to date"><![CDATA[Vous utilisez déjà la version la plus récente.]]></Text>
+  <Text key="Check for updates failed"><![CDATA[La vérification des mises à jour n'a pas pu être terminée.]]></Text>
 </Language>

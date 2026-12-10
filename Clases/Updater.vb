@@ -8,13 +8,23 @@ Public Class Updater
         Installer ' Installer
     End Enum
 
-    Public Shared Sub ComprobarVersionMegadownloader(ByRef UrlNuevaVersion As String, ByRef Version As String)
+    Public Shared Sub ComprobarVersionMegadownloader(ByRef UrlNuevaVersion As String, ByRef Version As String,
+                                                     Optional ByRef ErrorDetalle As String = Nothing)
         ' ByRef 由调用方按小时复用:失败时不清空会让上一次结果继续触发提醒/按钮。
+        ' ErrorDetalle 区分"已是最新"和"检查失败"(手动检查需要给用户明确结果)。
         UrlNuevaVersion = ""
         Version = ""
-        If String.IsNullOrEmpty(Conexion.GetUpdateCheckURL) Then Exit Sub
+        ErrorDetalle = ""
+        If String.IsNullOrEmpty(Conexion.GetUpdateCheckURL) Then
+            ErrorDetalle = "The update check address is not configured."
+            Exit Sub
+        End If
         Dim URL As String = Conexion.GetUpdateCheckURL()
         Dim Resultado As Conexion.Respuesta = Conexion.LeerURL(URL)
+        If Resultado.Excepcion IsNot Nothing Then
+            ErrorDetalle = Resultado.Excepcion.Message
+            Exit Sub
+        End If
         If Resultado.Excepcion Is Nothing Then
             Dim XML As New XmlDocument
             Try
@@ -22,8 +32,12 @@ Public Class Updater
                 ' 会跟随 DOCTYPE 外部实体(file/http),仓库沦陷/MITM 时即 XXE。
                 XML.XmlResolver = Nothing
                 XML.LoadXml(Resultado.Mensaje)
-                If XML.DocumentElement Is Nothing Then Exit Sub
+                If XML.DocumentElement Is Nothing Then
+                    ErrorDetalle = "The update check response is empty."
+                    Exit Sub
+                End If
             Catch ex As Exception
+                ErrorDetalle = ex.Message
                 Log.WriteError("Error loading the version check XML: " & ex.ToString)
                 Exit Sub
             End Try
@@ -52,8 +66,14 @@ Public Class Updater
                     End If
 
                     Version = LeerNodo(XML, "Version", "")
+                    If String.IsNullOrEmpty(UrlNuevaVersion) Then
+                        ErrorDetalle = "The update response does not contain a download link."
+                        Version = ""
+                    End If
                     Log.WriteInfo("There is a new version of MegaDownloader: " & Version & " - " & UrlNuevaVersion)
                 End If
+            Else
+                ErrorDetalle = "The version information in the update response could not be read."
             End If
         End If
     End Sub

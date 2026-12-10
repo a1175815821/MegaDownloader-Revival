@@ -247,6 +247,8 @@ Public Class Main
     ''' <remarks></remarks>
     Private UrlNuevaVersionMegadownloader As String
     Private VersionNuevaVersionMegadownloader As String
+    ' 手动检查的失败原因(网络/解析):用于区分"已是最新"和"检查失败"。
+    Private _lastUpdateCheckError As String
 
 
     ' Enabled after Shown; the refresh worker owns the sampler and its Process handle.
@@ -2299,6 +2301,8 @@ Public Class Main
             If MessageBox.Show(confirm, Language.GetText("Confirmation"), MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) <> DialogResult.OK Then Return
             Dim deletePart As Boolean = MessageBox.Show(Language.GetText("Remove all failed delete part"), Language.GetText("Confirmation"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes
             For Each fic As Fichero In lista
+                ' 提示只承诺删除 .part;保留已交付的成品文件,避免"删 .part"顺手删掉成品。
+                fic.MarcadoParaBorrarSoloParcial = deletePart
                 Eliminar(fic, deletePart, False)
             Next
             RefreshListaDescargas(True)
@@ -5024,9 +5028,18 @@ Public Class Main
         If Not manual AndAlso (Not Config.CheckUpdates OrElse Config.UpdateManualOnly) Then Return
         Dim available As Boolean = Not String.IsNullOrEmpty(url) AndAlso Not String.IsNullOrEmpty(version)
         If manual AndAlso Not available Then
-            MessageBox.Show(Me, Language.GetText("Check for updates"), Language.GetText("Information"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Dim mensaje As String
+            If Not String.IsNullOrEmpty(_lastUpdateCheckError) Then
+                mensaje = Language.GetText("Check for updates failed")
+                Log.WriteWarning("Manual update check failed: " & _lastUpdateCheckError)
+            Else
+                mensaje = Language.GetText("Check for updates up to date")
+            End If
+            _lastUpdateCheckError = Nothing
+            MessageBox.Show(Me, mensaje, Language.GetText("Check for updates"), MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If
+        If manual Then _lastUpdateCheckError = Nothing
         ' Do not replace a reminder requested by the user with a periodic result.
         If Not manual AndAlso manualUpdateReminder AndAlso ProximoAvisoActualizacion.HasValue Then Return
         Dim sameVersion As Boolean = String.Equals(VersionNuevaVersionMegadownloader, version, StringComparison.Ordinal)
@@ -5113,6 +5126,11 @@ Public Class Main
                 If TypeOf (o) Is IDescarga AndAlso CType(o, IDescarga).DescargaEstado = Estado.Erroneo Then
                     VerErrorToolStripMenuItem.Visible = True
                     ResetToolStripMenuItem.Visible = True
+                    ' 失败任务也应能"强制下载"(ForzarDescarga 已有 Erroneo 分支);
+                    ' 永久错误(死链/坏 key)没有意义,不显示。
+                    If TypeOf (o) Is Fichero AndAlso Not CType(o, Fichero).EsErrorPermanente Then
+                        ForceDownloadStripMenuItem.Visible = True
+                    End If
                 ElseIf TypeOf (o) Is Fichero AndAlso CType(o, Fichero).DescargaEstado = Estado.Descargando Then
                     PausarStripMenuItem.Visible = True
                 ElseIf TypeOf (o) Is Fichero AndAlso CType(o, Fichero).DescargaEstado = Estado.EnCola Then
@@ -5268,10 +5286,15 @@ Public Class Main
         System.Threading.Tasks.Task.Run(Sub()
             Dim url As String = Nothing
             Dim version As String = Nothing
-            Updater.ComprobarVersionMegadownloader(url, version)
+            Dim checkError As String = Nothing
+            Updater.ComprobarVersionMegadownloader(url, version, checkError)
             Log.WriteWarning("Manual version check requested")
 
-            BeginInvoke(New Action(Of String, String, Boolean)(AddressOf ApplyUpdateCheckResult), url, version, True)
+            BeginInvoke(New Action(
+                Sub()
+                    _lastUpdateCheckError = checkError
+                    ApplyUpdateCheckResult(url, version, True)
+                End Sub))
         End Sub)
     End Sub
 

@@ -433,12 +433,14 @@
     function DeleteData() {
 
         if (!confirm("Do you want to delete the element?")) {return;}
-        $.getJSON("/ajax",
-		   {
+        $.ajax({
+		   type: "POST",
+		   url: "/ajax",
+		   data: {
 		       Action: "Delete",
 		       ID: $('#txtID').val()
 		   },
-		   function (data) {
+		   success: function (data) {
 		       if (data.error != '') {
 		           alert("Error loading results: \n" + data.error);
 		       } else {
@@ -446,13 +448,16 @@
 		           $('#mask_modalEditor').hide();
 		           CargarTabla();
 		       }
-		   });
+		   }
+		});
     };
 
    
    function SaveData(){
-       $.getJSON("/ajax",
-		   {
+       $.ajax({
+		   type: "POST",
+		   url: "/ajax",
+		   data: {
 		       Action: "Save",
 		       ID: $('#txtID').val(),
 		       IMDB: $('#txtIMDB').val(),
@@ -464,7 +469,7 @@
 		       Poster: $('#txtPoster').val(),
 		       Comments: $('#txtComments').val()
 		   },
-		   function (data) {
+		   success: function (data) {
 		       if (data.error != '') {
 		           alert("Error loading results: \n" + data.error);
 		       } else {
@@ -472,7 +477,8 @@
 		           $('#mask_modalEditor').hide();
 		           CargarTabla();
 		       }
-		   });   
+		   }
+		});
    };
 
 
@@ -509,16 +515,19 @@
 
     function OpenVLC_remote() {
         var link = $('#videoPlayer_i').val();
-        $.getJSON("/ajax",
-		   {
+        $.ajax({
+		   type: "POST",
+		   url: "/ajax",
+		   data: {
 		       Action: "OpenVLC",
 		       URL: encodeURI(link)
 		   },
-		   function (data) {
+		   success: function (data) {
 		       if (data.error != '') {
 		           alert("Error trying to open VLC: \n" + data.error);
 		       }
-		   });
+		   }
+		});
 	   return false;
     }
 

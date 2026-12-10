@@ -808,4 +808,6 @@ ELC 生成器窗口会默认选中它。
   <Text key="DriveSubscription_PublicCreated"><![CDATA[已订阅「%NAME%」，下次检查：%TIME%。]]></Text>
   <Text key="DriveSubscription_PublicCreatedManual"><![CDATA[已订阅「%NAME%」。可在订阅窗口立即检查。]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[等待 MEGA 账号登录]]></Text>
+  <Text key="Check for updates up to date"><![CDATA[当前已是最新版本。]]></Text>
+  <Text key="Check for updates failed"><![CDATA[无法完成更新检查。]]></Text>
 </Language>

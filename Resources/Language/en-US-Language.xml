@@ -869,4 +869,6 @@ If not, he will be able to download the links but not see them.]]></Text>
   <Text key="DriveSubscription_PublicCreated"><![CDATA[Subscribed to “%NAME%”. Next check: %TIME%.]]></Text>
   <Text key="DriveSubscription_PublicCreatedManual"><![CDATA[Subscribed to “%NAME%”. Use Check now whenever you want to scan it.]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[Waiting for MEGA sign-in]]></Text>
+  <Text key="Check for updates up to date"><![CDATA[You are using the latest version.]]></Text>
+  <Text key="Check for updates failed"><![CDATA[The update check could not be completed.]]></Text>
 </Language>
