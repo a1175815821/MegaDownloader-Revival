@@ -74,7 +74,16 @@ Partial Public Class Main
             If Cerrando Then Return
             For Each subscription In subscriptions
                 If subscription.AutoQueue AndAlso subscription.LastError = 0 Then
-                    Dim count = Await EnqueueSubscriptionFilesAsync(email, subscription.Folder, Nothing)
+                    ' 单个订阅入队失败（目录冲突等）只跳过它自己，整轮不中断；
+                    ' EnqueueSubscriptionFilesAsync 已把常规异常转成错误码，
+                    ' 这里兜底 ApplicationException 等漏网类型，避免拖垮后续订阅与账号。
+                    Dim count As Integer
+                    Try
+                        count = Await EnqueueSubscriptionFilesAsync(email, subscription.Folder, Nothing)
+                    Catch ex As Exception
+                        Log.WriteWarning("Could not enqueue cloud directory subscription " & subscription.Folder.ToString() & ": " & Log.SafeException(ex))
+                        Continue For
+                    End Try
                     If count < 0 Then Log.WriteWarning("Could not enqueue cloud directory subscription: " & count.ToString())
                 End If
             Next
@@ -201,7 +210,9 @@ Partial Public Class Main
             Dim count = package.ListaFicheros.Count
             If count > 0 Then AgregarPaquete(package, False, saveInBackground:=True)
             Return count
-        Catch ex As Exception When TypeOf ex Is IO.IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is ArgumentException
+        Catch ex As Exception When TypeOf ex Is IO.IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is ApplicationException
+            ' Build 的目录/文件冲突抛 ApplicationException，同样是"这个订阅入队失败"，
+            ' 不能逃逸到定时入口中断整轮检查。
             Log.WriteWarning("Could not enqueue cloud directory subscription: " & Log.SafeException(ex))
             Return MegaAccountService.LocalError
         Finally

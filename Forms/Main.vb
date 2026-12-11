@@ -5126,9 +5126,10 @@ Public Class Main
                 If TypeOf (o) Is IDescarga AndAlso CType(o, IDescarga).DescargaEstado = Estado.Erroneo Then
                     VerErrorToolStripMenuItem.Visible = True
                     ResetToolStripMenuItem.Visible = True
-                    ' 失败任务也应能"强制下载"(ForzarDescarga 已有 Erroneo 分支);
-                    ' 永久错误(死链/坏 key)没有意义,不显示。
-                    If TypeOf (o) Is Fichero AndAlso Not CType(o, Fichero).EsErrorPermanente Then
+                    ' "强制下载"与 Reset 都跳过永久错误(死链/坏 key),对单文件直接隐藏;
+                    ' 包分支里含可重试成员时仍显示,执行时逐个跳过永久错误。
+                    Dim esPermanente As Boolean = TypeOf (o) Is Fichero AndAlso CType(o, Fichero).EsErrorPermanente
+                    If Not esPermanente Then
                         ForceDownloadStripMenuItem.Visible = True
                     End If
                 ElseIf TypeOf (o) Is Fichero AndAlso CType(o, Fichero).DescargaEstado = Estado.Descargando Then
@@ -5281,17 +5282,28 @@ Public Class Main
         End If
     End Sub
 
+    Private _updateCheckInFlight As Integer = 0
+
     Private Sub CheckUpdates_Click(sender As System.Object, e As System.EventArgs)
         ' F8: manual check must actually query and show the result (was: open releases page).
+        ' 防连点：上一次手动检查未回 UI 前再次点击直接忽略，
+        ' 避免慢网络下排队弹出多个结果框要逐个点掉。
+        If System.Threading.Interlocked.Exchange(_updateCheckInFlight, 1) = 1 Then Return
         System.Threading.Tasks.Task.Run(Sub()
             Dim url As String = Nothing
             Dim version As String = Nothing
             Dim checkError As String = Nothing
-            Updater.ComprobarVersionMegadownloader(url, version, checkError)
+            Try
+                Updater.ComprobarVersionMegadownloader(url, version, checkError)
+            Catch ex As Exception
+                checkError = ex.Message
+                Log.WriteWarning("Manual version check failed: " & Log.SafeException(ex))
+            End Try
             Log.WriteWarning("Manual version check requested")
 
             BeginInvoke(New Action(
                 Sub()
+                    System.Threading.Interlocked.Exchange(_updateCheckInFlight, 0)
                     _lastUpdateCheckError = checkError
                     ApplyUpdateCheckResult(url, version, True)
                 End Sub))
@@ -5551,27 +5563,35 @@ Public Class Main
 
     End Sub
 
+    ' Reset 与"全部重试"/"强制下载"同一语义：永久错误跳过（死链点了立刻变红只添困惑），
+    ' 配额失败/云盘节点/已交付成品保留断点，其余才清零重下。
+    Private Shared Sub ResetFailedFile(fic As Fichero)
+        If fic.EsErrorPermanente Then Return
+        fic.ResetearDescarga(preserveProgress:=fic.FailedByQuota OrElse fic.MegaDriveNodeHandle.HasValue OrElse fic.HasDeliveredOutput)
+        fic.PausaIndividual = False
+        fic.SetDescargaEstado = Estado.EnCola
+    End Sub
+
     Private Sub ResetToolStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles ResetToolStripMenuItem.Click
-        For Each obj As Object In ListaDescargas.SelectedObjects
-            If TypeOf (obj) Is Paquete Then
-                For Each fic As Fichero In CType(obj, Paquete).ListaFicheros
+        SyncLock Mutex.ListaDescargas
+            For Each obj As Object In ListaDescargas.SelectedObjects
+                If TypeOf (obj) Is Paquete Then
+                    For Each fic As Fichero In CType(obj, Paquete).ListaFicheros
+                        If fic.DescargaEstado = Estado.Erroneo Then
+                            Log.WriteDebug("Reseting file " & fic.NombreFichero)
+                            ResetFailedFile(fic)
+                        End If
+                    Next
+                ElseIf TypeOf (obj) Is Fichero Then
+                    Dim fic As Fichero = CType(obj, Fichero)
                     If fic.DescargaEstado = Estado.Erroneo Then
                         Log.WriteDebug("Reseting file " & fic.NombreFichero)
-                        fic.ResetearDescarga()
-                        fic.SetDescargaEstado = Estado.EnCola
+                        ResetFailedFile(fic)
                     End If
-                Next
-            ElseIf TypeOf (obj) Is Fichero Then
-                Dim fic As Fichero = CType(obj, Fichero)
-                If fic.DescargaEstado = Estado.Erroneo Then
-                    Log.WriteDebug("Reseting file " & fic.NombreFichero)
-                    ' 与包分支保持一致:单文件也必须 ResetearDescarga 清理分块/已下字节/错误描述,
-                    ' 否则只改回 EnCola,残留的 .part 与错误状态会让它很快又变回 Erroneo
-                    fic.ResetearDescarga()
-                    fic.SetDescargaEstado = Estado.EnCola
                 End If
-            End If
-        Next
+            Next
+        End SyncLock
+        RefreshListaDescargas(True)
 
     End Sub
 

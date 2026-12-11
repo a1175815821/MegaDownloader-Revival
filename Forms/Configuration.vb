@@ -123,6 +123,11 @@ Public Class Configuration
     Private configurationLoaded As Boolean
     Private elcAccountsLoaded As Boolean
     Private themeApplied As Boolean
+    ' Load 只在首开触发；复用重开靠 PrepareForReopen 调 ReloadConfigurationValues 重填。
+    ' 该标志防止重开时重复给 combo 赋 DataSource（订阅事件会翻倍）。
+    Private configurationDataBound As Boolean
+    ' comboTheme 的选项文本只填一次；签名变才换，避免切语言重开后文本陈旧。
+    Private themeOptionsSignature As String
 
     Private Sub Configuration_Load(sender As Object, e As System.EventArgs) Handles Me.Load
 
@@ -134,7 +139,22 @@ Public Class Configuration
             Translate()
             If settingsPagesBuilt.Contains(subscriptionPage) Then LoadSubscriptionSettings()
             TrySetSearchCue()
+            If Not configurationDataBound Then
+                BindConfigurationCombos()
+                configurationDataBound = True
+            End If
+            ReloadConfigurationValues()
+            configurationLoaded = True
+            EnsureElcAccounts()
+        Finally
+            UiStyles.ResumeLayouts(suspended)
+        End Try
 
+    End Sub
+
+    ''' <summary>combo 数据源与显示文本只在首次打开绑定一次。复用重开时
+    ''' ReloadConfigurationValues 只刷新选中值，不重绑，避免事件订阅翻倍。</summary>
+    Private Sub BindConfigurationCombos()
             Dim ListaLogs As New Generic.Dictionary(Of String, String)
             ListaLogs(Log.LevelLogType.Minimal.ToString) = Language.GetText("Log_Minimum")
             ListaLogs(Log.LevelLogType.Normal.ToString) = Language.GetText("Log_Normal")
@@ -169,6 +189,22 @@ Public Class Configuration
             comboIdiomas.DisplayMember = "Value"
             comboIdiomas.ValueMember = "Key"
 
+            Dim ListaTemas As New Generic.Dictionary(Of String, String)
+            ListaTemas(ConfiguracionUI.ThemeModeType.Auto.ToString) = Language.GetText("Theme_Auto")
+            ListaTemas(ConfiguracionUI.ThemeModeType.Light.ToString) = Language.GetText("Theme_Light")
+            ListaTemas(ConfiguracionUI.ThemeModeType.Dark.ToString) = Language.GetText("Theme_Dark")
+            comboTheme.DataSource = New BindingSource(ListaTemas, Nothing)
+            comboTheme.DisplayMember = "Value"
+            comboTheme.ValueMember = "Key"
+            themeOptionsSignature = Language.GetText("Theme_Auto") & "|" & Language.GetText("Theme_Light") & "|" & Language.GetText("Theme_Dark")
+    End Sub
+
+    ''' <summary>按当前 Config 重填全部已建控件，并刷新已建订阅页。
+    ''' 首开由 Configuration_Load 调用（在 BindConfigurationCombos 之后）；
+    ''' 复用重开由 PrepareForReopen 调用，丢弃上次取消掉的编辑。</summary>
+    Private Sub ReloadConfigurationValues()
+            If ElcAccountControl IsNot Nothing Then ElcAccountControl.Config = Config
+            If settingsPagesBuilt.Contains(subscriptionPage) Then LoadSubscriptionSettings()
 
             txtRuta.Text = Config.RutaDefecto
             If String.IsNullOrEmpty(txtRuta.Text) Then
@@ -210,14 +246,18 @@ Public Class Configuration
                 comboIdiomas.SelectedValue = Language.GetCurrentLanguageCode()
                 If String.IsNullOrEmpty(CStr(comboIdiomas.SelectedValue)) Then comboIdiomas.SelectedValue = Language.FollowSystemLanguageCode
             End If
-
-            Dim ListaTemas As New Generic.Dictionary(Of String, String)
-            ListaTemas(ConfiguracionUI.ThemeModeType.Auto.ToString) = Language.GetText("Theme_Auto")
-            ListaTemas(ConfiguracionUI.ThemeModeType.Light.ToString) = Language.GetText("Theme_Light")
-            ListaTemas(ConfiguracionUI.ThemeModeType.Dark.ToString) = Language.GetText("Theme_Dark")
-            comboTheme.DataSource = New BindingSource(ListaTemas, Nothing)
-            comboTheme.DisplayMember = "Value"
-            comboTheme.ValueMember = "Key"
+            ' 选项文本随语言签名变化时重绑一次；正常重开不重绑。
+            Dim themeSignature As String = Language.GetText("Theme_Auto") & "|" & Language.GetText("Theme_Light") & "|" & Language.GetText("Theme_Dark")
+            If themeSignature <> themeOptionsSignature Then
+                Dim ListaTemas As New Generic.Dictionary(Of String, String)
+                ListaTemas(ConfiguracionUI.ThemeModeType.Auto.ToString) = Language.GetText("Theme_Auto")
+                ListaTemas(ConfiguracionUI.ThemeModeType.Light.ToString) = Language.GetText("Theme_Light")
+                ListaTemas(ConfiguracionUI.ThemeModeType.Dark.ToString) = Language.GetText("Theme_Dark")
+                comboTheme.DataSource = New BindingSource(ListaTemas, Nothing)
+                comboTheme.DisplayMember = "Value"
+                comboTheme.ValueMember = "Key"
+                themeOptionsSignature = themeSignature
+            End If
             comboTheme.SelectedValue = Config.ConfigUI.Tema.ToString
             If String.IsNullOrEmpty(CStr(comboTheme.SelectedValue)) AndAlso comboTheme.Items.Count > 0 Then
                 comboTheme.SelectedIndex = 0
@@ -299,12 +339,6 @@ Public Class Configuration
                 Log.WriteError("Failed to apply theme to Configuration form: " & ex.ToString)
             End Try
             themeApplied = True
-            configurationLoaded = True
-            EnsureElcAccounts()
-        Finally
-            UiStyles.ResumeLayouts(suspended)
-        End Try
-
     End Sub
 
     Private Sub ConfigurationShown(sender As Object, e As EventArgs)
@@ -389,8 +423,10 @@ Public Class Configuration
         Next
         txtSearchConfig.Clear()
         chkShowPassword.Checked = False
-        ' 不再手动调用 Configuration_Load：WinForms 每次重新 ShowDialog 都会
-        ' 再次触发 Load，重复调用会把整套绑定和主题做两遍。
+        ' WinForms 的 Load 只在首次 ShowDialog 触发，复用重开不会重跑。
+        ' 上次以"取消"关窗的编辑值仍留在控件里，必须按当前 Config 重填，
+        ' 否则用户会看到已放弃的修改，再点保存就把它落盘。
+        ReloadConfigurationValues()
         DialogResult = DialogResult.None
     End Sub
 

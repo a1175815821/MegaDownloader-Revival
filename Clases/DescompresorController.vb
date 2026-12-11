@@ -49,6 +49,12 @@ Public Class DescompresorController
     Private _current As QueueItem
     Private _currentPath As String
     Private _cancelRequested As Boolean
+    ' 删除正在解压的任务时置位，让轮询把 extractor 的 CancelRequested 打开；
+    ' 只删当前项自己的取消，不影响队列里其它项。每次取项时清零。
+    Private _currentCancelRequested As Boolean
+    ' 正在跑的解压器实例引用，删除时直接打开它的取消标志（轮询也会做，
+    ' 直通是为了大压缩包在删除后立刻停手，不等下个 250ms 节拍）。
+    Private _currentExtractor As Descompressor
     Private Const MaxCompletedArchives As Integer = 1024
     Private Shared ReadOnly SupportedExtensions As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {".7z", ".rar", ".tar", ".zip"}
 
@@ -104,6 +110,8 @@ Public Class DescompresorController
             _current = _colaElementos(key)
             _currentPath = _current.Source
             _colaElementos.Remove(key)
+            _currentCancelRequested = False
+            _currentExtractor = Nothing
             Return True
         End SyncLock
     End Function
@@ -116,7 +124,10 @@ Public Class DescompresorController
         If item Is Nothing Then Return
         Try
             If worker.CancellationPending OrElse IsCancelRequested() Then
-                FinishCurrent(item, False, "Extraction cancelled.")
+                ' 关机取消：通知为"待续传"而非失败，否则任务被落盘记为 Erroneo，
+                ' 重启后显示失败、进失败横幅，与强杀/断电行为不一致。
+                NotifyDownloads(item.Codes.ToArray(), item.TaskCallbacks, True, False, "")
+                FinishCurrent(item, False, "")
                 Return
             End If
 
@@ -144,21 +155,37 @@ Public Class DescompresorController
             End If
 
             Dim extractor As New Descompressor(first, output, item.Password)
+            SyncLock Mutex
+                _currentExtractor = extractor
+                If _currentCancelRequested Then extractor.CancelRequested = True
+            End SyncLock
             Dim extractionThread As New Threading.Thread(AddressOf extractor.Extract) With {
                 .Priority = Threading.ThreadPriority.BelowNormal, .IsBackground = True}
             extractionThread.Start()
             Dim cancellationLogged As Boolean = False
             While Not extractionThread.Join(250)
-                If Not worker.CancellationPending AndAlso Not IsCancelRequested() Then Continue While
+                ' 任务被删（_currentCancelRequested）也要取消：任务已不在队列里时
+                ' 让解压器停在最近检查点并回滚输出，不再把文件写成孤儿。
+                If Not worker.CancellationPending AndAlso Not IsCancelRequested() AndAlso Not IsCurrentCancelRequested() Then Continue While
                 extractor.CancelRequested = True
                 If Not cancellationLogged Then
                     cancellationLogged = True
                     Log.WriteInfo("Waiting for extraction to cancel for " & first)
                 End If
             End While
+            Dim wasCancelled As Boolean = TypeOf extractor.Exception Is OperationCanceledException
+            SyncLock Mutex
+                _currentExtractor = Nothing
+                _currentCancelRequested = False
+            End SyncLock
             If extractor.Exception Is Nothing Then
                 FinishCurrent(item, True, "", inputSeal)
-            ElseIf Not worker.CancellationPending AndAlso Not IsCancelRequested() AndAlso
+            ElseIf wasCancelled AndAlso (worker.CancellationPending OrElse IsCancelRequested()) Then
+                ' 关机取消中断了解压：任务下载已完成、解压回滚干净，
+                ' 通知为待续传（EsperandoVolumenes），重启归一化回 EnCola 重解压。
+                NotifyDownloads(item.Codes.ToArray(), item.TaskCallbacks, True, False, "")
+                FinishCurrent(item, False, "")
+            ElseIf Not wasCancelled AndAlso Not worker.CancellationPending AndAlso Not IsCancelRequested() AndAlso
                    (TypeOf extractor.Exception Is IncompleteArchiveException OrElse
                     TypeOf extractor.Exception Is SharpCompress.Common.IncompleteArchiveException OrElse
                     (volume.Success AndAlso IsIncompleteVolumeError(extractor.Exception.Message))) Then
@@ -377,16 +404,41 @@ Public Class DescompresorController
                 If _cancelRequested Then Return False
                 Dim item As QueueItem = Nothing
                 If _current IsNot Nothing AndAlso String.Equals(_current.Key, key, StringComparison.OrdinalIgnoreCase) Then
+                    ' 同一压缩包的用户各自带密码：密码不同就不能合并入队，
+                    ' 否则后者的密码被吞、按先入者的密码必然解错且两任务一起陪判失败。
+                    ' 合并分支不落盘后者密码，只在密码相同时合并。
+                    If Not String.Equals(_current.Password, Password, StringComparison.Ordinal) Then
+                        item = New QueueItem With {.Key = key & "#pw2", .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
+                        item.Codes.Add(Code)
+                        If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
+                        _colaElementos(item.Key) = item
+                        Return True
+                    End If
                     _current.Codes.Add(Code)
                     If callback IsNot Nothing Then _current.TaskCallbacks(Code) = callback
                     Return True
                 End If
                 If _colaElementos.TryGetValue(key, item) Then
+                    If Not String.Equals(item.Password, Password, StringComparison.Ordinal) Then
+                        item = New QueueItem With {.Key = key & "#pw2", .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
+                        item.Codes.Add(Code)
+                        If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
+                        _colaElementos(item.Key) = item
+                        Return True
+                    End If
                     item.Codes.Add(Code)
                     If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
                     Return True
                 End If
                 If _esperandoVolumenes.TryGetValue(key, item) Then
+                    If Not String.Equals(item.Password, Password, StringComparison.Ordinal) Then
+                        ' 等卷中的同包异密码：单独立项排队，不合并、不立即通知。
+                        Dim pwItem As New QueueItem With {.Key = key & "#pw2", .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
+                        pwItem.Codes.Add(Code)
+                        If callback IsNot Nothing Then pwItem.TaskCallbacks(Code) = callback
+                        _colaElementos(pwItem.Key) = pwItem
+                        Return True
+                    End If
                     If item.Codes.Add(Code) Then item.RetryUtc = Date.UtcNow
                     If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
                     deferred = True
@@ -415,11 +467,23 @@ Public Class DescompresorController
         Loop
     End Function
 
+    Private Function IsCurrentCancelRequested() As Boolean
+        SyncLock Mutex
+            Return _currentCancelRequested
+        End SyncLock
+    End Function
+
     Friend Sub RemoveDownload(code As String)
         SyncLock Mutex
             If _current IsNot Nothing Then
                 _current.Codes.Remove(code)
                 _current.TaskCallbacks.Remove(code)
+                ' 任务被删、且它就是正在解压的项：请求取消该项解压。
+                ' 若同一压缩包还有别的任务在等，Codes 仍非空，继续跑完给它们用。
+                If _current.Codes.Count = 0 Then
+                    _currentCancelRequested = True
+                    If _currentExtractor IsNot Nothing Then _currentExtractor.CancelRequested = True
+                End If
             End If
             For Each queue As Dictionary(Of String, QueueItem) In {_colaElementos, _esperandoVolumenes}
                 For Each item As QueueItem In queue.Values.ToArray()

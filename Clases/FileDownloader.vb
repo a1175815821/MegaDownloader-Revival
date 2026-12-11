@@ -1137,9 +1137,17 @@ Public Class FileDownloader
     Friend Shared Sub EnsureDownloadSpace(partialPath As String, fileSize As Long, availableSpace As Long)
         Dim reserved As Long = If(System.IO.File.Exists(partialPath), New System.IO.FileInfo(partialPath).Length, 0L)
         Dim additional As Long = Math.Max(0L, fileSize - reserved)
+        ' 64MiB 是"下载期额外占用"（整块缓冲+临时文件）的预留，不是准入门槛。
+        ' 此前要求 availableSpace-additional ≥ 64MiB：小文件在盘上剩几十 MB 时
+        ' 明明装得下也被判空间不足、红标失败、自愈重试每轮同条件失败永不恢复。
+        ' 准入条件只看装不装得下 additional；预留不够只警告、不拒下。
         Const margin As Long = 64L * 1024L * 1024L
-        If additional > 0 AndAlso (availableSpace < additional OrElse availableSpace - additional < margin) Then
+        If additional > 0 AndAlso availableSpace < additional Then
             Throw New IOException("Insufficient disk space for download.")
+        End If
+        If additional > 0 AndAlso availableSpace - additional < margin Then
+            Log.WriteWarning("Disk space is tight for download (" & additional.ToString() & " bytes needed, " &
+                             availableSpace.ToString() & " free); the 64MiB reserve cannot be kept.")
         End If
     End Sub
 

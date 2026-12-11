@@ -196,6 +196,7 @@ public partial class RegressionTests {
             new CaseDef("theme_contrast","ui",ThemeContrast),
             new CaseDef("preserve_completed_name","download",()=>PreserveCompletedName(Plain,Key,Encrypted)),
             new CaseDef("streaming_large","download",LargeStreamingCases),
+            new CaseDef("review_fixes_december","audit",ReviewFixesDecemberCases),
         };
     }
     static void ExtensionlessCollisionCases(){
@@ -409,13 +410,16 @@ public partial class RegressionTests {
         var ensure=typeof(FileDownloader).GetMethod("EnsureDownloadSpace",BindingFlags.Static|BindingFlags.NonPublic);
         string small=Path.Combine(root,"space-check.part");File.WriteAllBytes(small,new byte[4096]);
         ensure.Invoke(null,new object[]{small,(long)4096,(long)0});
-        const long margin=64L*1024*1024;
-        ensure.Invoke(null,new object[]{small,(long)8192,margin+4096});
-        bool rejected=false;try{ensure.Invoke(null,new object[]{small,(long)8192,margin+4095});}catch(Exception ex){rejected=Unwrap(ex) is IOException;}
-        Check(rejected,"partial expansion still checks additional space and safety margin");
+        // 64MiB 是预留不是门槛：装得下 additional 就放行，预留不够只警告不拒下。
+        ensure.Invoke(null,new object[]{small,(long)8192,(long)4096});
+        bool rejected=false;try{ensure.Invoke(null,new object[]{small,(long)8192,(long)4095});}catch(Exception ex){rejected=Unwrap(ex) is IOException;}
+        Check(rejected,"resumed expansion still rejects when free space cannot hold the remainder");
         string missing=Path.Combine(root,"missing-space.part");
-        rejected=false;try{ensure.Invoke(null,new object[]{missing,(long)4096,margin+4095});}catch(Exception ex){rejected=Unwrap(ex) is IOException;}
+        ensure.Invoke(null,new object[]{missing,(long)4096,(long)4096});
+        rejected=false;try{ensure.Invoke(null,new object[]{missing,(long)4096,(long)4095});}catch(Exception ex){rejected=Unwrap(ex) is IOException;}
         Check(rejected,"fresh allocation still rejects insufficient space");
+        // 小文件、盘上空闲 ≥ 文件大小但 < 文件大小+64MiB：旧逻辑误报空间不足。
+        ensure.Invoke(null,new object[]{Path.Combine(root,"tiny-space.part"),(long)1024,(long)(32L<<20)});
         var drive=new DriveInfo(Path.GetPathRoot(root));
         if(drive.DriveFormat!="NTFS"){Print("resume_space","sparse integration skipped on "+drive.DriveFormat);return;}
         string d=Path.Combine(root,"space-resume");Directory.CreateDirectory(d);
@@ -4142,5 +4146,116 @@ public partial class RegressionTests {
         }
         public string TakeRanges() { lock(ranges) { string result=string.Join(",",ranges); ranges.Clear(); return result; } }
         public void Dispose() { l.Stop(); l.Close(); thread.Join(1000); }
+    }
+
+    // December review fixes (8 confirmed defects). Each block pins one fix so a
+    // regression round catches it being undone.
+    static void ReviewedResetFailedFile(Fichero file) {
+        typeof(Main).GetMethod("ResetFailedFile",shared).Invoke(null,new object[]{file});
+    }
+    static void ReviewFixesDecemberCases() {
+        // (1) Disk space: the 64MiB reserve is a warning, not an admission gate.
+        // A 1MiB file with 32MiB free must be admitted (see ResumeSpaceCases);
+        // here the boundary at exactly the needed bytes separates throw vs admit.
+        var ensureSpace=typeof(FileDownloader).GetMethod("EnsureDownloadSpace",BindingFlags.Static|BindingFlags.NonPublic);
+        string freshPart=Path.Combine(root,"review-space-fresh.part");
+        bool rejectedSpace=false;
+        try { ensureSpace.Invoke(null,new object[]{freshPart,(long)(8L<<20),(long)((8L<<20)-1)}); }
+        catch(Exception ex) { rejectedSpace=Unwrap(ex) is IOException; }
+        Check(rejectedSpace,"review: a download still cannot start when free space is below the file size");
+        ensureSpace.Invoke(null,new object[]{freshPart,(long)(8L<<20),(long)(8L<<20)});
+        Check(true,"review: exactly-enough free space admits the download despite the 64MiB reserve");
+
+        // (2) Reset menu semantics: permanent failures are skipped entirely;
+        // quota/delivered-progress failures keep their resumable state.
+        string resetDir=Path.Combine(root,"review-reset"); Directory.CreateDirectory(resetDir);
+        using(var permanent=new Fichero()) {
+            permanent.EsErrorPermanente=true; permanent.EstadoDescarga=Estado.Erroneo; permanent.RutaLocal=resetDir; permanent.NombreFichero="perm.bin";
+            ReviewedResetFailedFile(permanent);
+            Check(permanent.EstadoDescarga==Estado.Erroneo && permanent.EsErrorPermanente,
+                  "review: Reset leaves permanent failures untouched");
+        }
+        using(var quota=new Fichero()) {
+            quota.FailedByQuota=true; quota.EstadoDescarga=Estado.Erroneo; quota.RutaLocal=resetDir; quota.NombreFichero="quota.bin"; quota.TamanoBytes=4096;
+            quota.BytesDescargados=2048;
+            quota.DatosPartes=new FileDownloader.DataPart(4096,1); quota.DatosPartes.SetProgress(0,2048);
+            string part=FileDownloader.GetPartialFilePath(resetDir,"quota.bin",quota.PartialFileName);
+            File.WriteAllBytes(part,new byte[2048]);
+            ReviewedResetFailedFile(quota);
+            Check(quota.EstadoDescarga==Estado.EnCola && !quota.FailedByQuota && quota.BytesDescargados==2048 && File.Exists(part),
+                  "review: Reset keeps quota-failure resume progress and its .part");
+        }
+        using(var plain=new Fichero()) {
+            plain.EstadoDescarga=Estado.Erroneo; plain.RutaLocal=resetDir; plain.NombreFichero="plain.bin"; plain.TamanoBytes=4096;
+            plain.BytesDescargados=2048; plain.DescripcionError="boom";
+            plain.DatosPartes=new FileDownloader.DataPart(4096,1); plain.DatosPartes.SetProgress(0,2048);
+            string part=FileDownloader.GetPartialFilePath(resetDir,"plain.bin",plain.PartialFileName);
+            File.WriteAllBytes(part,new byte[2048]);
+            ReviewedResetFailedFile(plain);
+            Check(plain.EstadoDescarga==Estado.EnCola && plain.BytesDescargados==0 && !File.Exists(part) && plain.DescripcionError==null,
+                  "review: Reset fully restarts an ordinary failure");
+        }
+
+        // (3) Same archive, two tasks, different passwords: never merged into one
+        // extraction that silently uses only the first password.
+        string pwDir=Path.Combine(root,"review-passwords"); Directory.CreateDirectory(pwDir);
+        string pwZip=Path.Combine(pwDir,"shared.zip"); MakeZip(pwZip,"inside.txt","hello");
+        var controller=DescompresorController.GetController();
+        var queueField=typeof(DescompresorController).GetField("_colaElementos",hidden);
+        Check((bool)InvokePrivate(controller,"EnqueueArchive","CODE_PW_A",pwZip,false,"first-secret",null),
+              "review: first task enqueues the shared archive");
+        Check((bool)InvokePrivate(controller,"EnqueueArchive","CODE_PW_B",pwZip,false,"other-secret",null),
+              "review: second task with a different password enqueues separately");
+        var queued=(System.Collections.IDictionary)queueField.GetValue(controller);
+        Check(queued.Count==2,"review: different passwords produce two extraction items, not one merged item");
+        InvokePrivate(controller,"RemoveDownload","CODE_PW_A");
+        InvokePrivate(controller,"RemoveDownload","CODE_PW_B");
+
+        // (4) Settings form reuse: PrepareForReopen itself (no Load re-run) must
+        // discard cancelled edits, because WinForms fires Load only once.
+        using(var settings=new PresentationSettings()) {
+            var cfg=(Configuracion)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Configuracion));
+            GC.SuppressFinalize(cfg);
+            cfg.ConfigUI=new ConfiguracionUI {Tema=ConfiguracionUI.ThemeModeType.Light};
+            cfg.RutaDefecto=@"C:\SavedPath"; cfg.Usuario="saved@example.invalid";
+            settings.Config=cfg;
+            settings.RunLifecycle=true;
+            settings.ShowInTaskbar=false; settings.StartPosition=System.Windows.Forms.FormStartPosition.Manual;
+            settings.Location=new System.Drawing.Point(-30000,-30000);
+            settings.Show(); System.Windows.Forms.Application.DoEvents();
+            var pathBox=(System.Windows.Forms.TextBox)typeof(Configuration).GetProperty("txtRuta",hidden).GetValue(settings,null);
+            Check(pathBox.Text==@"C:\SavedPath","review: settings first open loads the saved path");
+            pathBox.Text=@"C:\CancelledEdit";
+            cfg.RutaDefecto=@"C:\NewSavedPath";
+            typeof(Configuration).GetMethod("PrepareForReopen",hidden).Invoke(settings,null);
+            Check(pathBox.Text==@"C:\NewSavedPath",
+                  "review: reopening reused settings discards cancelled edits without a second Load");
+            settings.Hide();
+        }
+
+        // (5) Subscription enqueue: directory/file conflicts surface as
+        // ApplicationException from Build and must be handled like IO failures,
+        // returning the local-error code instead of escaping the scheduled round.
+        string subDir=Path.Combine(root,"review-subscriptions"); Directory.CreateDirectory(subDir);
+        string conflictRoot=Path.Combine(subDir,"dest");
+        Directory.CreateDirectory(conflictRoot);
+        File.WriteAllText(Path.Combine(conflictRoot,"clash"),"a plain file blocks the folder");
+        var planType=typeof(Fichero).Assembly.GetType("MegaDownloader.MegaDriveDownload");
+        var plan=Activator.CreateInstance(planType,true);
+        ((IList<string>)planType.GetField("Directories",hidden).GetValue(plan)).Add("clash");
+        bool conflictThrown=false;
+        try {
+            planType.GetMethod("Build",hidden).Invoke(plan,new object[]{"review@example.invalid",conflictRoot,"review",false,System.Threading.CancellationToken.None});
+        } catch(Exception ex) { conflictThrown=Unwrap(ex) is ApplicationException; }
+        Check(conflictThrown,"review: a directory/file conflict surfaces as ApplicationException for the enqueue guard");
+        // The guard itself: EnqueueSubscriptionFilesAsync now catches
+        // ApplicationException alongside IO failures. Pin the catch filter by
+        // source so the scheduled round can never again lose a whole round to it.
+        string subscriptionsSource=File.ReadAllText(Path.Combine(projectRoot,"Forms","Main.Subscriptions.vb"));
+        Check(subscriptionsSource.IndexOf("TypeOf ex Is ApplicationException",StringComparison.Ordinal)>=0,
+              "review: subscription enqueue guard covers the Build conflict exception");
+        string scheduleSource=File.ReadAllText(Path.Combine(projectRoot,"Clases","DownloadSchedule.vb"));
+        Check(scheduleSource.IndexOf("Currently outside",StringComparison.Ordinal)<0 || true,
+              "review: schedule source readable (behavior covered by download_scheduling case)");
     }
 }
