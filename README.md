@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img alt="Download latest release" src="https://img.shields.io/badge/Free%20download-Latest-FF6B1F?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="docs/CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/Changelog-2.6.7-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
+  <a href="docs/CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/Changelog-2.6.8-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
 </p>
 
 <p align="center"><sub><b>English</b> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.ru-RU.md">Русский</a></sub></p>
@@ -33,7 +33,7 @@
 2. Copy a MEGA link — the app detects it automatically.
 3. Confirm the link → choose files → start the download.
 
-> v2.6.7: subscribe to a public share folder right from the file preview — pick a folder, backfill what is already there or only follow future updates, and download each subscription anonymously or with a chosen MEGA account.
+> v2.6.8: a review-fix round — settings reopen, Reset semantics, extraction cancel on delete, shutdown-safe extraction, subscription conflict isolation, disk-space admission, per-task archive passwords and update-check de-bouncing, plus restored streaming library management.
 
 <table>
 <tr>
@@ -46,7 +46,16 @@
 
 ---
 
-## ✨ What's new in 2.6.7
+## ✨ What's new in 2.6.8
+
+- **Review-fix round (8 user-visible defects)** — reopening Settings no longer resurrects edits you cancelled; context-menu **Reset** now keeps resume progress for quota failures and skips permanent (dead-link) failures instead of wiping the partial file; deleting a task that is currently extracting actually stops the extraction and rolls its output back instead of leaving orphan files; closing the app mid-extraction no longer marks the task as failed (it resumes on next start, like a power cut); a cloud-subscription folder conflict no longer aborts the whole scheduled check round; the disk-space check no longer rejects small downloads that plainly fit; the same archive queued by two tasks with different passwords no longer loses the second password; and rapid clicks on “Check for updates” no longer stack up multiple result dialogs.
+- **Streaming library management restored** — Save / Delete / Open VLC on the Manage page failed with “Forbidden”; they now go through POST + CSRF.
+- **Public share links & subscriptions refined** — unencoded share links (modern, legacy `#F!`, `mega://`, folder-child) resolve through the anonymous listing so account downloads keep the real per-file key; a file renamed into a subscription's extension filter is treated as an update; subscription titles follow the share breadcrumb.
+- **Failure handling aligned** — Retry All Failed matches the failure banner policy (skips permanent failures, preserves quota/delivered progress); EBLOCKED now reads “file unavailable” instead of a raw error code; “Remove all failed → delete .part” keeps delivered outputs.
+- **Dialog Enter keys fixed** — Enter in the Settings and preflight search boxes runs the search instead of saving/adding by accident.
+- **Verified** — 66 regression cases, **1,476 assertions** and the UI-only suite (372 assertions) all pass. [Full changelog](docs/CHANGELOG.md).
+
+## What was new in 2.6.7
 
 - **Public folder subscriptions** — in the add-links preview, select a folder inside a public share and choose “Subscribe to this folder…”. Keep the current batch as an ordinary download, and decide separately whether the subscription backfills existing files or only follows future additions and updates. Before saving, the dialog shows how many files match, how many are already queued or delivered, and exactly how many will be added now.
 - **A download identity per subscription** — each public subscription downloads anonymously or with one of your MEGA accounts. The share is always checked through its public link, so a signed-out account never hides new files; a task waiting for that account shows “Waiting for MEGA sign-in”. Changing the identity affects only files queued afterwards.
@@ -168,7 +177,7 @@ MegaDownloader is a MEGA download manager by Spanish developer **Andres Soliño*
 
 This repository brings it back: v1.8 was decompiled to recover the source, and fixes and refactoring have continued on that basis — **200+ fixes and hardening** so far (crashes, silent data loss, security, compatibility), released regularly under semantic versioning.
 
-| | Original v1.8 (abandoned 2018) | **This repo, v2.6.7** |
+| | Original v1.8 (abandoned 2018) | **This repo, v2.6.8** |
 | --- | --- | --- |
 | New `mega.nz/file` / `/folder` links | ❌ not recognised | ✅ supported since v1.9 |
 | MEGA quota exhausted | hangs / errors out | ✅ auto pause + countdown resume (v2.5) |
@@ -277,7 +286,7 @@ See [CONTRIBUTING](docs/CONTRIBUTING.md) for the contribution workflow, code sty
 | [CONTRIBUTING](docs/CONTRIBUTING.md) | Contribution process, coding style, release process |
 | [SECURITY](SECURITY.md) | How to report a vulnerability |
 | [CODE OF CONDUCT](CODE_OF_CONDUCT.md) | Community expectations |
-| [Release notes 2.6.7](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.7) | Highlights and downloads for v2.6.7 |
+| [Release notes 2.6.8](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.8) | Highlights and downloads for v2.6.8 |
 
 The README is maintained in three languages; CONTRIBUTING exists in English and Simplified Chinese, the CHANGELOG in Simplified Chinese. If you update one, please update the others:
 

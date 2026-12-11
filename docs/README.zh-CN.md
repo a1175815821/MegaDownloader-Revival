@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../../releases/latest"><img alt="下载最新发行版" src="https://img.shields.io/badge/%E5%85%8D%E8%B4%B9%E4%B8%8B%E8%BD%BD-%E6%9C%80%E6%96%B0%E7%89%88-FF6B1F?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="CHANGELOG.md"><img alt="更新日志" src="https://img.shields.io/badge/Changelog-2.6.7-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
+  <a href="CHANGELOG.md"><img alt="更新日志" src="https://img.shields.io/badge/Changelog-2.6.8-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
 </p>
 
 <p align="center"><sub><a href="../README.md">English</a> · <b>简体中文</b> · <a href="README.ru-RU.md">Русский</a></sub></p>
@@ -33,7 +33,7 @@
 2. 复制一个 MEGA 链接，程序会自动识别。
 3. 确认链接 → 勾选要的文件 → 开始下载。
 
-> v2.6.7 重点：在下载预检里直接订阅公开分享目录，可选择补齐已有文件或只接收今后的新增和更新；每个订阅可用匿名或指定的 MEGA 账号下载。
+> v2.6.8 重点：系统性修复 8 个用户可感知缺陷——设置重开残留、重置丢断点、删解压任务留孤儿、关机中断解压误记失败、订阅冲突中断整轮、磁盘空间误报、同包双密码被吞、检查更新连点弹窗；流媒体库管理恢复可用。
 
 <table>
 <tr>
@@ -45,6 +45,15 @@
 <p align="center"><sub>界面示例数据，用于说明操作流程。用得上，欢迎<a href="https://github.com/a1175815821/MegaDownloader-Revival">点个 ⭐ Star</a>；更多功能见下方「它能做什么」。</sub></p>
 
 ---
+
+## ✨ 2.6.8 新在哪
+
+- **一轮审查修复（8 个用户可感知缺陷）**：设置窗口取消上次编辑后再打开，不再看到已放弃的修改、点保存也不会落盘；右键「重置」与「全部重试」「强制下载」语义统一——永久失败跳过、配额失败与已交付成品保留断点，不再清零已下进度；删除正在解压的任务会真正停下解压并回滚输出，不再在磁盘上留下孤儿文件；解压中手动关机不再把任务记为失败，重启后重新解压；云盘订阅遇目录冲突只跳过该订阅，不再中断整轮定时检查；磁盘空间检查不再误拒装得下的小文件；同一个压缩包两个任务填了不同解压密码时，密码不再被吞；手动检查更新连点不再排队弹多个结果框。
+- **流媒体库管理恢复可用**：管理页的保存、删除、Open VLC 此前一直返回 Forbidden，现改用 POST + CSRF。
+- **公开分享链接与订阅完善**：未编码的公开链接（现代、旧版 `#F!`、`mega://`、目录子文件）统一经匿名清单展开，账号下载保留真实 key；文件重命名进入订阅扩展名筛选会按更新处理；订阅标题随分享面包屑同步。
+- **失败处理一致化**：Retry All Failed 与失败横幅策略对齐（跳过永久失败、保留配额与已交付进度）；EBLOCKED 显示“文件不可用”而非错误码；「移除全部失败项→删 .part」保留已交付成品。
+- **对话框 Enter 键修复**：设置窗口与添加链接预检页搜索框按 Enter 只执行搜索，不再误触保存或添加。
+- **验证**：Release 完整回归 66 个用例、**1476 项断言**与界面专项 372 项断言全部通过。[完整变更](CHANGELOG.md)。
 
 ## ✨ 2.6.7 新在哪
 
@@ -168,7 +177,7 @@ MegaDownloader 是西班牙开发者 **Andres Soliño** 制作的 MEGA 下载管
 
 本仓库把它救了回来：反编译 v1.8 拿到源码，在此基础上持续修复与重构 —— 至今累计 **200+ 项修复与加固**（崩溃、静默丢数据、安全、兼容性），并按语义化版本持续发布。
 
-|  | 原版 v1.8（2018 年停更） | **本仓库 v2.6.7** |
+|  | 原版 v1.8（2018 年停更） | **本仓库 v2.6.8** |
 | --- | --- | --- |
 | 新版 `mega.nz/file` / `/folder` 链接 | ❌ 无法识别 | ✅ v1.9 起支持 |
 | MEGA 配额耗尽 | 卡死、报错 | ✅ 自动熔断，倒计时恢复（v2.5） |
@@ -280,7 +289,7 @@ MegaDownloader/
 | [CONTRIBUTING](CONTRIBUTING.zh-CN.md) | 贡献流程、代码风格、发布流程 |
 | [SECURITY](../SECURITY.md) | 安全问题反馈方式 |
 | [CODE OF CONDUCT](../CODE_OF_CONDUCT.md) | 社区行为准则 |
-| [2.6.7 发行说明](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.7) | v2.6.7 的更新亮点与下载 |
+| [2.6.8 发行说明](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.8) | v2.6.8 的更新亮点与下载 |
 
 README 为三种语言手动维护；CONTRIBUTING 有英文与简体中文两个版本，CHANGELOG 为简体中文。更新时请同步：
 

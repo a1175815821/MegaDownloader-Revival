@@ -6,7 +6,7 @@
   - LinkInstaller: download URL for the installer build
 -->
 <MegaDownloader>
-  <Version>2.6.7.0</Version>
+  <Version>2.6.8.0</Version>
   <Link>https://github.com/a1175815821/MegaDownloader-Revival/releases/latest</Link>
   <LinkInstaller>https://github.com/a1175815821/MegaDownloader-Revival/releases/latest</LinkInstaller>
 </MegaDownloader>
