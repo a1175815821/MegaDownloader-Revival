@@ -871,4 +871,14 @@ If not, he will be able to download the links but not see them.]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[Waiting for MEGA sign-in]]></Text>
   <Text key="Check for updates up to date"><![CDATA[You are using the latest version.]]></Text>
   <Text key="Check for updates failed"><![CDATA[The update check could not be completed.]]></Text>
+  <Text key="StreamingLibrary_SavePending"><![CDATA[The streaming library could not be saved. Your changes are kept in memory and will be retried automatically. Keep the application open until saving succeeds.]]></Text>
+  <Text key="StreamingLibrary_SaveSuspended"><![CDATA[The streaming library could not be saved repeatedly, so automatic retry has stopped. Your changes are kept in memory; making a new change will try saving again. Check disk space, permissions and the library folder.]]></Text>
+  <Text key="MegaProtocol_PromptTitle"><![CDATA[Open mega:// links]]></Text>
+  <Text key="MegaProtocol_PromptText"><![CDATA[Allow MegaDownloader to open mega:// links from your browser? This adds a per-user registry entry and does not require administrator rights.]]></Text>
+  <Text key="MegaProtocol_Yes"><![CDATA[Yes]]></Text>
+  <Text key="MegaProtocol_No"><![CDATA[No]]></Text>
+  <Text key="MegaProtocol_DontAskAgain"><![CDATA[Don't ask again]]></Text>
+  <Text key="MegaProtocol_SettingsLabel"><![CDATA[Open mega:// links from browser]]></Text>
+  <Text key="MegaProtocol_RegisterFailed"><![CDATA[The mega:// protocol could not be registered.]]></Text>
+  <Text key="MegaProtocol_UnregisterFailed"><![CDATA[The mega:// protocol could not be removed.]]></Text>
 </Language>

@@ -15,6 +15,13 @@ Public Class StreamingLibrary
     ''' 原件还会被 File.Replace 挤进 .bak,下次保存连 .bak 一起毁掉。
     ''' 置位后 SaveXML 一律拒写,保住磁盘文件(与本轮 Configuracion/Paquete 的 P0-3 同策略)。</summary>
     Private _LoadTransientError As Boolean
+    Private _SavePending As Boolean
+    Private _revision As Long
+    ' 非瞬时失败(权限/磁盘满/路径错误)连续失败时停掉每秒重试:SavePending 仍为
+    ' True(改动未落盘),但恢复计时器不再反复尝试,状态栏也降级为已停提示。
+    ' 出现新修改时清零计数并解除 suspended,下一次修改会立刻尝试保存。
+    Private _SaveFailureStreak As Integer
+    Private _SaveSuspended As Boolean
 
 
     Public Sub New()
@@ -30,6 +37,10 @@ Public Class StreamingLibrary
         SyncLock _sync
             _LibraryElementList = New List(Of LibraryElement)
             _NextID = 1
+            _revision = 0
+            System.Threading.Volatile.Write(_SavePending, False)
+            System.Threading.Volatile.Write(_SaveFailureStreak, 0)
+            System.Threading.Volatile.Write(_SaveSuspended, False)
         End SyncLock
     End Sub
 
@@ -44,6 +55,7 @@ Public Class StreamingLibrary
     Public Sub AddElement(ByVal element As LibraryElement)
         SyncLock _sync
             _LibraryElementList.Add(element)
+            MarkChanged()
         End SyncLock
     End Sub
 
@@ -52,14 +64,28 @@ Public Class StreamingLibrary
             element.ID = _NextID.ToString()
             _NextID += 1
             _LibraryElementList.Add(element)
+            MarkChanged()
         End SyncLock
     End Sub
 
     Public Function RemoveElement(ByVal element As LibraryElement) As Boolean
         SyncLock _sync
-            Return _LibraryElementList.Remove(element)
+            If Not _LibraryElementList.Remove(element) Then Return False
+            MarkChanged()
+            Return True
         End SyncLock
     End Function
+
+    Friend Sub MarkChanged()
+        SyncLock _sync
+            _revision += 1
+            System.Threading.Volatile.Write(_SavePending, True)
+            ' 新改动给保存一次新机会:清掉连续失败计数与 suspended,
+            ' 否则用户刚做的编辑永远不会被尝试落盘。
+            System.Threading.Volatile.Write(_SaveFailureStreak, 0)
+            System.Threading.Volatile.Write(_SaveSuspended, False)
+        End SyncLock
+    End Sub
 
     Public Sub LoadXML()
         SyncLock _loadSync
@@ -84,6 +110,10 @@ Public Class StreamingLibrary
             SyncLock _sync
                 _LibraryElementList = elements
                 _NextID = nextID
+                _revision += 1
+                System.Threading.Volatile.Write(_SavePending, False)
+                System.Threading.Volatile.Write(_SaveFailureStreak, 0)
+                System.Threading.Volatile.Write(_SaveSuspended, False)
                 System.Threading.Volatile.Write(_LoadTransientError, False)
             End SyncLock
         End SyncLock
@@ -106,6 +136,26 @@ Public Class StreamingLibrary
     Public ReadOnly Property LoadTransientError As Boolean
         Get
             Return System.Threading.Volatile.Read(_LoadTransientError)
+        End Get
+    End Property
+
+    Public ReadOnly Property SavePending As Boolean
+        Get
+            Return System.Threading.Volatile.Read(_SavePending)
+        End Get
+    End Property
+
+    ''' <summary>连续保存失败已达上限、自动重试已停(改动仍在内存,未落盘)。
+    ''' 状态栏据此区分"重试中"与"已停";出现新修改会解除。</summary>
+    Public ReadOnly Property SaveSuspended As Boolean
+        Get
+            Return System.Threading.Volatile.Read(_SaveSuspended)
+        End Get
+    End Property
+
+    Friend ReadOnly Property SaveFailureStreak As Integer
+        Get
+            Return System.Threading.Volatile.Read(_SaveFailureStreak)
         End Get
     End Property
 
@@ -136,6 +186,7 @@ Public Class StreamingLibrary
                     Next
                     _LibraryElementList = elements
                     _NextID = nextID
+                    MarkChanged()
                     _transientBlockedSource = Nothing
                     System.Threading.Volatile.Write(_LoadTransientError, False)
                 End SyncLock
@@ -143,38 +194,76 @@ Public Class StreamingLibrary
                 Log.WriteError("Streaming library recovery failed: " & Log.SafeException(ex))
                 Return False
             End Try
-            SaveXML()
+            ' Recovery path respects the suspension gate: after a non-transient
+            ' failure streak the 1s heartbeat must not keep hammering the disk.
+            ' A new edit clears the gate via MarkChanged.
+            If Not SaveXML(True) Then Return False
             Log.WriteInfo("Streaming library recovered after the on-disk file was unlocked.")
             Return True
         End SyncLock
     End Function
 
-    Public Sub SaveXML()
+    ''' <summary>连续失败几次后停掉自动重试(约 5 秒量级)。真正的瞬时占用(杀软扫描)
+    ''' 通常几秒内解除;权限/磁盘/路径类错误不会因重试变好,继续每秒重试只会刷日志
+    ''' 并让状态栏一直降级。新修改到来时 MarkChanged 会清零计数并解除 suspended。</summary>
+    Friend Const MaxSaveFailureStreak As Integer = 5
+
+    ''' <summary>
+    ''' SaveXML 的可选停重试闸:恢复计时器传 True(respectSuspended),普通保存路径
+    ''' 不传(默认 False)行为不变——用户刚做的编辑永远会尝试一次。streak 语义由
+    ''' 单测以真实锁文件驱动 TryRecoverPending 覆盖(连续失败后 suspended)。
+    ''' </summary>
+    Public Function SaveXML() As Boolean
+        Return SaveXML(False)
+    End Function
+
+    Public Function SaveXML(respectSuspended As Boolean) As Boolean
         ' Serialize writers before taking a snapshot. A save prepared during
         ' recovery must never overwrite the merged collection with an older view.
         SyncLock _saveSync
+            If respectSuspended AndAlso System.Threading.Volatile.Read(_SaveSuspended) Then Return False
+            System.Threading.Volatile.Write(_SavePending, True)
             Dim document As New XmlDocument
             Dim root As XmlNode = document.AppendChild(document.CreateElement("XML"))
             Dim elementList As XmlNode = root.AppendChild(document.CreateElement("Elements"))
+            Dim revision As Long
             SyncLock _sync
                 If _LoadTransientError Then
                     Log.WriteWarning("Skipping streaming library save: the persisted library is still locked.")
-                    Return
+                    Return False
                 End If
                 elementList.Attributes.Append(document.CreateAttribute("nextID")).Value = _NextID.ToString()
                 For Each element As LibraryElement In _LibraryElementList
                     element.SaveXML(elementList, False)
                 Next
+                revision = _revision
             End SyncLock
             SyncLock Mutex.GuardarConfig
                 Try
                     AtomicFile.SaveXml(document, If(_sourcePath, ObtenerRutaFicheroConfiguracion()))
+                    SyncLock _sync
+                        System.Threading.Volatile.Write(_SavePending, revision <> _revision)
+                        System.Threading.Volatile.Write(_SaveFailureStreak, 0)
+                        System.Threading.Volatile.Write(_SaveSuspended, False)
+                    End SyncLock
+                    Return True
                 Catch ex As Exception
                     Log.WriteError("Error saving streaming library: " & Log.SafeException(ex))
+                    SyncLock _sync
+                        Dim streak As Integer = System.Threading.Volatile.Read(_SaveFailureStreak) + 1
+                        System.Threading.Volatile.Write(_SaveFailureStreak, streak)
+                        If streak >= MaxSaveFailureStreak Then
+                            System.Threading.Volatile.Write(_SaveSuspended, True)
+                            Log.WriteWarning("Streaming library save keeps failing (" & streak &
+                                " times); automatic retry suspended. Changes stay in memory " &
+                                "and a new change will retry saving.")
+                        End If
+                    End SyncLock
+                    Return False
                 End Try
             End SyncLock
         End SyncLock
-    End Sub
+    End Function
 
     Private Shared Function ObtenerRutaFicheroConfiguracion() As String
 
@@ -188,4 +277,12 @@ Public Class StreamingLibrary
     End Function
 
 
+End Class
+
+Public Class StreamingLibrarySaveException
+    Inherits IOException
+
+    Public Sub New()
+        MyBase.New(Language.GetText("StreamingLibrary_SavePending"))
+    End Sub
 End Class

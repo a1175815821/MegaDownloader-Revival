@@ -368,33 +368,37 @@ Public Class Main
             Me.Visible = True
         End If
 
-        ' Autodetect mega:// parameters from browser
-        ' N-P2-6: surface a registration failure instead of discarding the return value.
-        ' On a fresh install run without admin rights (the default, manifest is
-        ' asInvoker) the HKCR write is denied and mega:// links silently do nothing;
-        ' the user had no way to learn that one elevated run is required.
-        Dim uriRegError As Exception = MegaURIProtocol.RegisterUrlProtocol()
-        If uriRegError IsNot Nothing Then
-            Log.WriteWarning("mega:// protocol registration failed: " & Log.SafeException(uriRegError))
-            ' P1-1:silent 自启时绝不能弹模态框——无属主框会阻塞 Main_Load,
-            ' ComenzarDescargando/StartWebServer/ProcessArgs 全部执行不到,程序看似"不下载"。
-            If Silent Then
-                Log.WriteWarning("Silent mode: suppressing the mega:// registration warning dialog.")
-            ElseIf Not Config.NoMostrarAvisoURI Then
-                Try
-                    Dim resp As DialogResult = MessageBox.Show(Language.GetText("The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it.") & _
-                                   vbNewLine & vbNewLine & Language.GetText("Do not show this message again?"), _
-                                   Language.GetText("Warning"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
-                    If resp = DialogResult.Yes Then
-                        Config.NoMostrarAvisoURI = True
-                        If Config.LoadErrorConfig = Configuracion.ErrorConfigClass.SinErrores AndAlso Config.CondicionesAceptadas Then Config.GuardarXML(False)
-                    End If
-                Catch
-                End Try
-            End If
+        ' F5:启动时不再静默写入 mega:// 注册表(行为检测误报的候选触发点)。
+        ' 仅在未注册、未选择"不再提示"且非静默/非测试夹具时询问一次。
+        If My.MyApplication.Main_Form Is Me AndAlso Not Silent Then
+            PromptMegaProtocolRegistration()
         End If
 
+    End Sub
 
+    ''' <summary>
+    ''' F5:mega:// 协议按需注册。已指向当前 exe 时不打扰;否则弹出
+    ''' "是 / 否 / 不再提示" 自定义窗体,选择"不再提示"会持久化到配置。
+    ''' </summary>
+    Private Sub PromptMegaProtocolRegistration()
+        Try
+            If MegaURIProtocol.IsRegisteredForCurrentExe() Then Return
+            If Config.NoMostrarAvisoURI Then Return
+
+            Select Case MegaProtocolPromptForm.ShowPrompt(Me)
+                Case MegaProtocolPromptForm.PromptChoice.Register
+                    Dim uriRegError As Exception = MegaURIProtocol.RegisterUrlProtocol()
+                    If uriRegError IsNot Nothing Then
+                        Log.WriteWarning("mega:// protocol registration failed: " & Log.SafeException(uriRegError))
+                        MessageBox.Show(Me, Language.GetText("MegaProtocol_RegisterFailed"), Language.GetText("Warning"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    End If
+                Case MegaProtocolPromptForm.PromptChoice.NeverAsk
+                    Config.NoMostrarAvisoURI = True
+                    If Config.LoadErrorConfig = Configuracion.ErrorConfigClass.SinErrores AndAlso Config.CondicionesAceptadas Then Config.GuardarXML(False)
+            End Select
+        Catch ex As Exception
+            Log.WriteError("mega:// protocol prompt failed: " & Log.SafeException(ex))
+        End Try
     End Sub
 
     Private Sub Main_Shown(sender As Object, e As System.EventArgs) Handles Me.Shown
@@ -620,8 +624,11 @@ Public Class Main
                 StatusStrip1.Items.Add(_recoveryStatusLabel)
             End If
             ' 损坏与被占用是两回事:前者不会"文件释放后自动恢复",照抄占用文案会让用户白等。
+            ' 媒体库保存暂停重试同理:非瞬时失败不会因等锁释放而变好,要直说。
             If Paquete.HasCorruptLoadError Then
                 _recoveryStatusLabel.Text = Language.GetText("Queue_LoadCorruptWarning")
+            ElseIf StreamingLibraryManager.HasSuspendedSave() Then
+                _recoveryStatusLabel.Text = Language.GetText("StreamingLibrary_SaveSuspended")
             Else
                 _recoveryStatusLabel.Text = Language.GetText("Config_LoadLockedWarning")
             End If
@@ -3886,7 +3893,7 @@ Public Class Main
                 Fichero.DescargaIndividual = True
                 Fichero.Start(Me.Config, Me.Config.ConexionesPorFichero)
             ElseIf Fichero.DescargaEstado = Estado.Erroneo AndAlso Not Fichero.EsErrorPermanente Then
-                Fichero.ResetearDescarga(preserveProgress:=Fichero.MegaDriveNodeHandle.HasValue OrElse Fichero.HasDeliveredOutput)
+                Fichero.ResetearDescarga(preserveProgress:=Fichero.FailedByQuota OrElse Fichero.MegaDriveNodeHandle.HasValue OrElse Fichero.HasDeliveredOutput)
                 Fichero.PausaIndividual = False
                 Fichero.SetDescargaEstado = Estado.EnCola
                 Fichero.DescargaIndividual = True
@@ -4652,9 +4659,9 @@ Public Class Main
         Return CType(Me.EstadoAplicacion, DownloaderEstado)
     End Function
 
-    Public Sub ControlRemotoDescargar() Implements IDownloaderService.ControlRemotoDescargar
-        btnPlay_Click(Nothing, Nothing)
-    End Sub
+    Public Function ControlRemotoDescargar() As String Implements IDownloaderService.ControlRemotoDescargar
+        Return TryStartDownload(False)
+    End Function
     Public Sub ControlRemotoParar() Implements IDownloaderService.ControlRemotoParar
         btnStop_Click(Nothing, Nothing)
     End Sub
@@ -4747,6 +4754,322 @@ Public Class Main
             Return ""
         End If
     End Function
+
+    ' ------------------------------------------------------------------
+    ' Web 远控 2.0: 队列快照与单任务动作
+    ' ------------------------------------------------------------------
+
+    Private Shared Function ControlRemotoEstadoTexto(estado As Estado) As String
+        Select Case estado
+            Case Estado.Verificando : Return "verificando"
+            Case Estado.CreandoLocal : Return "creando"
+            Case Estado.EnCola : Return "encola"
+            Case Estado.Descargando : Return "descargando"
+            Case Estado.Pausado : Return "pausado"
+            Case Estado.Completado : Return "completado"
+            Case Estado.ComprobandoMD5 : Return "comprobando"
+            Case Estado.Descomprimiendo : Return "descomprimiendo"
+            Case Estado.Erroneo : Return "erroneo"
+            Case Estado.EsperandoVolumenes : Return "esperandovolumenes"
+            Case Else : Return estado.ToString().ToLowerInvariant()
+        End Select
+    End Function
+
+    Private Shared Function ControlRemotoMinutoTexto(minuto As Integer) As String
+        Dim m As Integer = Math.Max(0, Math.Min(1439, minuto))
+        Return (m \ 60).ToString("00") & ":" & (m Mod 60).ToString("00")
+    End Function
+
+    ''' <summary>调度窗口的人类可读文本;未启用或配置无效时返回空串。</summary>
+    Private Shared Function ControlRemotoTextoPlan(plan As DownloadScheduleSettings) As String
+        If plan Is Nothing OrElse Not plan.Enabled OrElse Not plan.IsValid() Then Return ""
+        If plan.Daily Then
+            Return ControlRemotoMinutoTexto(plan.StartMinute) & "-" & ControlRemotoMinutoTexto(plan.EndMinute)
+        End If
+        Return plan.OnceStart.ToString("yyyy-MM-dd HH:mm") & " - " & plan.OnceEnd.ToString("yyyy-MM-dd HH:mm")
+    End Function
+
+    ''' <summary>Web 远控队列快照。持 Mutex.ListaDescargas 只读字段拷贝(与
+    ''' BuildQueueSnapshot 同口径),序列化为 JSON;id 用 RuntimeHelpers 身份哈希,
+    ''' 进程内稳定,重启或重排后由前端重新拉取。每个任务另带 pausable/reanudable/
+    ''' reintentable 三个布尔量,与 ControlRemotoAccionCola 的判定口径完全一致,
+    ''' 前端不再自行猜状态。顶层附带调度窗口与全局限速,远程页面可解释「为什么
+    ''' 现在恢复不了」。</summary>
+    Public Function ControlRemotoObtenerCola() As String Implements IDownloaderService.ControlRemotoObtenerCola
+        Dim paquetes As New Generic.List(Of Object)
+        SyncLock Mutex.ListaDescargas
+            For Each paq As Paquete In Me.ListaPaquetes
+                Dim ficheros As New Generic.List(Of Object)
+                Dim total As Integer = 0, completados As Integer = 0, conError As Integer = 0, activos As Integer = 0
+                Dim pausable As Boolean = False, reanudable As Boolean = False, reintentable As Boolean = False
+                If paq.ListaFicheros IsNot Nothing Then
+                    For Each fic As Fichero In paq.ListaFicheros
+                        total += 1
+                        Dim estado As Estado = fic.EstadoDescarga
+                        If estado = Estado.Completado Then
+                            completados += 1
+                        ElseIf estado = Estado.Erroneo Then
+                            conError += 1
+                        ElseIf estado = Estado.Descargando OrElse estado = Estado.CreandoLocal OrElse
+                               estado = Estado.ComprobandoMD5 OrElse estado = Estado.Descomprimiendo OrElse
+                               estado = Estado.Verificando Then
+                            activos += 1
+                        End If
+                        Dim esPausable As Boolean = (estado = Estado.Descargando)
+                        Dim esReintentable As Boolean = (estado = Estado.Erroneo AndAlso Not fic.EsErrorPermanente)
+                        Dim esReanudable As Boolean = (estado = Estado.Pausado) OrElse
+                            (estado = Estado.EnCola AndAlso fic.DescargaProcesada) OrElse esReintentable
+                        If esPausable Then pausable = True
+                        If esReanudable Then reanudable = True
+                        If esReintentable Then reintentable = True
+                        ficheros.Add(New With {
+                            .id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(fic),
+                            .nombre = fic.NombreFichero,
+                            .estado = ControlRemotoEstadoTexto(estado),
+                            .porcentaje = Math.Round(fic.Porcentaje, 1),
+                            .tamano = fic.TamanoBytes,
+                            .descargado = fic.BytesDescargados,
+                            .velocidad = Math.Round(fic.VelocidadKBs, 1),
+                            .eta = If(fic.TiempoEstimadoDescarga, ""),
+                            .error = If(estado = Estado.Erroneo, If(fic.DescripcionError, ""), ""),
+                            .permanente = fic.EsErrorPermanente,
+                            .cuota = fic.FailedByQuota,
+                            .identidad = If(String.IsNullOrEmpty(fic.MegaAccountEmail), "anonymous", fic.MegaAccountEmail),
+                            .pausable = esPausable,
+                            .reanudable = esReanudable,
+                            .reintentable = esReintentable
+                        })
+                    Next
+                End If
+                paquetes.Add(New With {
+                    .id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(paq),
+                    .nombre = paq.Nombre,
+                    .estado = ControlRemotoEstadoTexto(paq.DescargaEstado()),
+                    .porcentaje = Math.Round(paq.Porcentaje, 1),
+                    .tamano = paq.TamanoBytes,
+                    .velocidad = Math.Round(paq.DescargaVelocidadKBs(), 1),
+                    .carpeta = If(paq.RutaLocal, ""),
+                    .ficherosTotal = total,
+                    .ficherosCompletados = completados,
+                    .ficherosConError = conError,
+                    .ficherosActivos = activos,
+                    .pausable = pausable,
+                    .reanudable = reanudable,
+                    .reintentable = reintentable,
+                    .ficheros = ficheros
+                })
+            Next
+        End SyncLock
+
+        Dim cuotaSegundos As Long? = Nothing
+        Try
+            If MegaQuotaManager.IsQuarantined() Then
+                Dim restante As TimeSpan? = MegaQuotaManager.GetRemaining()
+                If restante.HasValue Then cuotaSegundos = CLng(Math.Max(0, Math.Floor(restante.Value.TotalSeconds)))
+            End If
+        Catch ex As Exception
+            Log.WriteDebug("ControlRemotoObtenerCola: quota read failed: " & Log.SafeException(ex))
+        End Try
+
+        Dim estadoApp As String = "parado"
+        Select Case Me.EstadoAplicacion
+            Case TipoEstadoAplicacion.Descargando : estadoApp = "descargando"
+            Case TipoEstadoAplicacion.Pausa : estadoApp = "pausa"
+        End Select
+
+        Dim ahora As DateTime = DateTime.Now
+        Dim plan As DownloadScheduleSettings = Nothing
+        Dim limiteKBs As Integer = 0
+        If Config IsNot Nothing Then
+            plan = Config.DownloadSchedule
+            limiteKBs = Config.LimiteVelocidadKBs
+        End If
+        Dim planActivo As Boolean = plan IsNot Nothing AndAlso plan.Enabled AndAlso plan.IsValid()
+        Dim planPermitido As Boolean = True
+        If planActivo Then planPermitido = plan.AllowsDownload(ahora)
+
+        Dim snapshot = New With {
+            .ok = True,
+            .estado = estadoApp,
+            .velocidad = Me.VelocidadGlobalDescarga,
+            .activas = Me.NumDescargasActivas,
+            .enCola = Me.NumDescargasEnCola,
+            .erroneas = Me.NumDescargasErroneas,
+            .completadas = Me.NumDescargasCompletadas,
+            .cuotaSegundos = cuotaSegundos,
+            .planActivo = planActivo,
+            .planPermitido = planPermitido,
+            .planTexto = ControlRemotoTextoPlan(plan),
+            .limiteKBs = limiteKBs,
+            .hora = ahora.ToString("HH:mm:ss"),
+            .paquetes = paquetes
+        }
+        Return Newtonsoft.Json.JsonConvert.SerializeObject(snapshot)
+    End Function
+
+    ''' <summary>Web 远控:调整全局限速(KB/s,0 = 不限速)。只改内存配置并立即生效;
+    ''' 主窗体后台存盘(GuardarXML(False))在下个周期发现限速值变化后落盘,
+    ''' 避免从 Web 线程与 UI 线程并发保存配置文件。</summary>
+    Public Function ControlRemotoFijarLimite(ByVal KBs As Integer) As String Implements IDownloaderService.ControlRemotoFijarLimite
+        If Config Is Nothing Then Return "Configuration unavailable"
+        If Config.LoadTransientError Then Return Language.GetText("Config_LoadLockedWarning")
+        If KBs < 0 Then Return Language.GetText("Invalid speed limit")
+        Const LimiteMaximoKBs As Integer = 104857600 ' 与 Configuracion.ApplyConfigLimits 的上限(100 GB/s)一致
+        If KBs > LimiteMaximoKBs Then KBs = LimiteMaximoKBs
+        Config.LimiteVelocidadKBs = KBs
+        ThrottledStreamController.GetController.SetMaxGlobalSpeed(CLng(KBs) * 1024L)
+        Return ""
+    End Function
+
+    ''' <summary>Web 远控单任务动作。语义与右键菜单一致:
+    ''' pausar = 暂停正在下载的文件(单文件或整包);
+    ''' reanudar = 「强制下载」(暂停/排队/可重试失败 → 立即恢复);
+    ''' reintentar = 「重置」(失败 → 回到队列,等调度器接手);
+    ''' eliminar = 仅从列表移除,不删除磁盘文件。
+    ''' 另有两个队列级批量动作(不看 Id):reintentarfallidos / limpiarcompletados。</summary>
+    Public Function ControlRemotoAccionCola(ByVal Id As String, ByVal Accion As String) As String Implements IDownloaderService.ControlRemotoAccionCola
+        Dim accionNorm As String = If(Accion, "").Trim().ToLowerInvariant()
+        If accionNorm = "reintentarfallidos" OrElse accionNorm = "limpiarcompletados" Then
+            Return ControlRemotoAccionGlobal(accionNorm)
+        End If
+        Dim objetivoId As Integer
+        If Not Integer.TryParse(If(Id, "").Trim(), objetivoId) Then Return "Invalid task id"
+        If accionNorm <> "pausar" AndAlso accionNorm <> "reanudar" AndAlso accionNorm <> "reintentar" AndAlso accionNorm <> "eliminar" Then
+            Return "Unknown action"
+        End If
+
+        Dim paquete As Paquete = Nothing
+        Dim fichero As Fichero = Nothing
+        SyncLock Mutex.ListaDescargas
+            For Each paq As Paquete In Me.ListaPaquetes
+                If System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(paq) = objetivoId Then
+                    paquete = paq
+                    Exit For
+                End If
+                If paq.ListaFicheros IsNot Nothing Then
+                    For Each fic As Fichero In paq.ListaFicheros
+                        If System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(fic) = objetivoId Then
+                            fichero = fic
+                            paquete = paq
+                            Exit For
+                        End If
+                    Next
+                End If
+                If fichero IsNot Nothing Then Exit For
+            Next
+        End SyncLock
+        If paquete Is Nothing Then Return "Task not found"
+
+        Dim ficheros As New Generic.List(Of Fichero)
+        If fichero IsNot Nothing Then
+            ficheros.Add(fichero)
+        Else
+            ficheros.AddRange(paquete.SnapshotFicheros())
+        End If
+
+        Select Case accionNorm
+            Case "pausar"
+                Dim afectados As Integer = 0
+                For Each fic As Fichero In ficheros
+                    If fic.DescargaEstado = Estado.Descargando Then
+                        PonerFicheroEnPausa(fic)
+                        afectados += 1
+                    End If
+                Next
+                If afectados = 0 Then Return "Nothing to pause"
+            Case "reanudar"
+                ' 与「强制下载」同一道闸:计划窗口/配置锁/队列恢复期都不允许越过。
+                Dim bloqueo As String = Nothing
+                If Config Is Nothing OrElse System.Threading.Volatile.Read(_startupQueueLoading) Then
+                    bloqueo = Language.GetText("Loading please wait")
+                ElseIf Config.LoadTransientError Then
+                    bloqueo = Language.GetText("Config_LoadLockedWarning")
+                ElseIf Paquete.HasTransientLoadError Then
+                    bloqueo = Language.GetText("Queue_LoadFailed")
+                ElseIf Not Config.DownloadSchedule.AllowsDownload(DateTime.Now) Then
+                    bloqueo = Language.GetText("Schedule_Outside")
+                End If
+                If bloqueo IsNot Nothing Then Return bloqueo
+                Dim afectados As Integer = 0
+                For Each fic As Fichero In ficheros
+                    If fic.DescargaEstado = Estado.Pausado OrElse
+                       (fic.DescargaEstado = Estado.EnCola AndAlso fic.DescargaProcesada) OrElse
+                       (fic.DescargaEstado = Estado.Erroneo AndAlso Not fic.EsErrorPermanente) Then
+                        ForzarDescarga(fic)
+                        afectados += 1
+                    End If
+                Next
+                If afectados = 0 Then Return "Nothing to resume"
+            Case "reintentar"
+                Dim afectados As Integer = 0
+                SyncLock Mutex.ListaDescargas
+                    For Each fic As Fichero In ficheros
+                        If fic.DescargaEstado = Estado.Erroneo AndAlso Not fic.EsErrorPermanente Then
+                            ResetFailedFile(fic)
+                            afectados += 1
+                        End If
+                    Next
+                End SyncLock
+                If afectados = 0 Then Return "Nothing to retry"
+                ControlRemotoRefrescarLista()
+            Case "eliminar"
+                Dim objetivo As IDescarga = If(fichero IsNot Nothing, CType(fichero, IDescarga), CType(paquete, IDescarga))
+                Eliminar(objetivo, False, False)
+                ControlRemotoRefrescarLista()
+        End Select
+        Return ""
+    End Function
+
+    ''' <summary>队列级批量动作,不针对单个任务:
+    ''' reintentarfallidos 与桌面「重试全部失败」同语义(只重置非永久失败,失败项留在原包);
+    ''' limpiarcompletados 与「清理已完成」同语义(仅移出列表,不删除磁盘文件)。</summary>
+    Private Function ControlRemotoAccionGlobal(ByVal accion As String) As String
+        If accion = "reintentarfallidos" Then
+            Dim pendientes As New Generic.List(Of Fichero)
+            SyncLock Mutex.ListaDescargas
+                For Each paq As Paquete In Me.ListaPaquetes
+                    If paq.ListaFicheros Is Nothing Then Continue For
+                    For Each fic As Fichero In paq.ListaFicheros
+                        If fic.DescargaEstado = Estado.Erroneo AndAlso Not fic.EsErrorPermanente Then
+                            pendientes.Add(fic)
+                        End If
+                    Next
+                Next
+                If pendientes.Count = 0 Then Return "Nothing to retry"
+                For Each fic As Fichero In pendientes
+                    ResetFailedFile(fic)
+                Next
+            End SyncLock
+            ControlRemotoRefrescarLista()
+            Return ""
+        End If
+        ' limpiarcompletados
+        Dim completados As New Generic.List(Of Fichero)
+        SyncLock Mutex.ListaDescargas
+            For Each paq As Paquete In Me.ListaPaquetes
+                If paq.ListaFicheros Is Nothing Then Continue For
+                For Each fic As Fichero In paq.ListaFicheros
+                    If fic.DescargaEstado = Estado.Completado Then completados.Add(fic)
+                Next
+            Next
+        End SyncLock
+        If completados.Count = 0 Then Return "Nothing to clean"
+        For Each fic As Fichero In completados
+            Eliminar(fic, False, False)
+        Next
+        ControlRemotoRefrescarLista()
+        Return ""
+    End Function
+
+    ''' <summary>Web 线程触发的列表刷新:窗口句柄未建/正在关闭时静默跳过,
+    ''' 避免远程请求在启动或退出窗口期抛 InvalidOperationException。</summary>
+    Private Sub ControlRemotoRefrescarLista()
+        Try
+            If Not Me.IsDisposed AndAlso Me.IsHandleCreated Then RefreshListaDescargas(True)
+        Catch ex As Exception
+            Log.WriteDebug("ControlRemotoRefrescarLista skipped: " & Log.SafeException(ex))
+        End Try
+    End Sub
 
 
 #End Region
@@ -5128,7 +5451,14 @@ Public Class Main
                     ResetToolStripMenuItem.Visible = True
                     ' "强制下载"与 Reset 都跳过永久错误(死链/坏 key),对单文件直接隐藏;
                     ' 包分支里含可重试成员时仍显示,执行时逐个跳过永久错误。
-                    Dim esPermanente As Boolean = TypeOf (o) Is Fichero AndAlso CType(o, Fichero).EsErrorPermanente
+                    Dim esPermanente As Boolean = True
+                    If TypeOf (o) Is Fichero Then
+                        esPermanente = CType(o, Fichero).EsErrorPermanente
+                    ElseIf TypeOf (o) Is Paquete Then
+                        esPermanente = Not CType(o, Paquete).SnapshotFicheros().Any(Function(fic) fic.DescargaEstado = Estado.Erroneo AndAlso Not fic.EsErrorPermanente)
+                    Else
+                        esPermanente = False
+                    End If
                     If Not esPermanente Then
                         ForceDownloadStripMenuItem.Visible = True
                     End If
@@ -5441,10 +5771,18 @@ Public Class Main
     End Sub
 
     Public Sub StartDownload()
-        If Not ScheduleAllowsStart(True) Then Return
+        TryStartDownload(True)
+    End Sub
+
+    Private Function TryStartDownload(showMessage As Boolean) As String
+        Dim blocked = ScheduleStartBlockReason()
+        If blocked IsNot Nothing Then
+            If showMessage Then ToastForm.ShowToast(Me, blocked)
+            Return blocked
+        End If
         If MegaQuotaManager.IsQuarantined() AndAlso Not HasPendingMegaAccountDownload() Then
-            ShowQuotaBlockedToast()
-            Return
+            If showMessage Then ShowQuotaBlockedToast()
+            Return Language.GetText("Advice_Quota")
         End If
         SyncLock scheduleActionLock
             scheduleController.MarkManualStart()
@@ -5452,7 +5790,8 @@ Public Class Main
             Me.EstadoAplicacion = TipoEstadoAplicacion.Descargando
             ThrottledStreamController.GetController.Continuar()
         End SyncLock
-    End Sub
+        Return ""
+    End Function
     Public Sub PauseDownload()
         If System.Threading.Volatile.Read(_startupQueueLoading) Then Return
         SyncLock scheduleActionLock
@@ -5751,16 +6090,36 @@ Public Class Main
     End Sub
 
     Private Sub ForceDownloadStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles ForceDownloadStripMenuItem.Click
-        For Each o As Object In ListaDescargas.SelectedObjects
-            ' ⑧:红字(Erroneo)此前被拦,点 Force 零反馈。放行并由 ForzarDescarga 重置后强制起。
-            If TypeOf (o) Is Fichero _
-                AndAlso (CType(o, Fichero).DescargaEstado = Estado.Pausado _
-                         Or CType(o, Fichero).DescargaEstado = Estado.EnCola _
-                         Or CType(o, Fichero).DescargaEstado = Estado.Erroneo) Then
-                ForzarDescarga(CType(o, Fichero))
-            End If
+        For Each file As Fichero In CollectForceDownloadTargets(ListaDescargas.SelectedObjects)
+            ForzarDescarga(file)
         Next
     End Sub
+
+    ' Expand selected packages into retryable files; permanent failures are skipped.
+    Friend Shared Function CollectForceDownloadTargets(selected As System.Collections.IEnumerable) As Generic.List(Of Fichero)
+        Dim targets As New Generic.List(Of Fichero)()
+        If selected Is Nothing Then Return targets
+        For Each o As Object In selected
+            Dim file As Fichero = TryCast(o, Fichero)
+            If file IsNot Nothing Then
+                If Not file.EsErrorPermanente AndAlso
+                   (file.DescargaEstado = Estado.Pausado OrElse file.DescargaEstado = Estado.EnCola OrElse file.DescargaEstado = Estado.Erroneo) Then
+                    targets.Add(file)
+                End If
+            Else
+                Dim package As Paquete = TryCast(o, Paquete)
+                If package IsNot Nothing Then
+                    For Each child As Fichero In package.SnapshotFicheros()
+                        If child.EsErrorPermanente Then Continue For
+                        If child.DescargaEstado = Estado.Pausado OrElse child.DescargaEstado = Estado.EnCola OrElse child.DescargaEstado = Estado.Erroneo Then
+                            targets.Add(child)
+                        End If
+                    Next
+                End If
+            End If
+        Next
+        Return targets
+    End Function
 
 #End Region
 

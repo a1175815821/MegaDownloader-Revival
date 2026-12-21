@@ -239,6 +239,8 @@ Public Class Configuration
             chkUltimaConfig.Checked = Config.MantenerUltimaConfiguracion
             chkComenzarPlay.Checked = Config.ComenzarDescargando
             chkStartWindows.Checked = Config.IniciarConWindows
+            chkMegaProtocol.Checked = MegaURIProtocol.IsRegisteredForCurrentExe()
+            initialMegaProtocolRegistered = chkMegaProtocol.Checked
             comboLog.SelectedValue = Config.NivelLog.ToString
             comboPrioridad.SelectedValue = Config.PrioridadDescompresion.ToString
             comboIdiomas.SelectedValue = Language.NormalizeLanguagePreference(Config.Idioma)
@@ -265,9 +267,7 @@ Public Class Configuration
 
             chkReintentarError.Checked = Config.ResetearErrores
             chkQuotaBreak.Checked = Config.QuotaBreakthroughMode
-            If Config.ResetearErrores Then
-                txtPeriodoReintento.Text = Config.ResetearErroresPeriodoMinutos.ToString
-            End If
+            txtPeriodoReintento.Text = Config.ResetearErroresPeriodoMinutos.ToString
 
 
             If Config.TamanoPaqueteKB > 0 Then
@@ -287,10 +287,8 @@ Public Class Configuration
 
             chkLimitarVelocidad.Checked = (Config.LimiteVelocidadKBs > 0)
             txtLimiteVelocidadKBs.Enabled = chkLimitarVelocidad.Checked
-            If (Config.LimiteVelocidadKBs > 0) Then
-                ' ⑪:限长小数(1500KB→1.46484375)。4 位小数约 0.1KB 精度,回乘 Round 后误差 <1KB。
-                txtLimiteVelocidadKBs.Text = Utils.FormatSpeedLimit(Config.LimiteVelocidadKBs)
-            End If
+            ' 取消过的编辑也不能在复用重开时残留:未限速时明确清空文本框。
+            txtLimiteVelocidadKBs.Text = If(Config.LimiteVelocidadKBs > 0, Utils.FormatSpeedLimit(Config.LimiteVelocidadKBs), String.Empty)
 
             chkProxy.Checked = Config.UsarProxy
             txtProxyIP.Text = Config.ProxyIP
@@ -478,6 +476,7 @@ Public Class Configuration
         Me.GroupBox4.Text = Language.GetText("General options")
         Me.chkUltimaConfig.Text = Language.GetText("Save / use last used configuration")
         Me.chkStartWindows.Text = Language.GetText("Start with Windows")
+        Me.chkMegaProtocol.Text = Language.GetText("MegaProtocol_SettingsLabel")
         Me.TabPage1.Text = Language.GetText("General")
         subscriptionPage.Text = Language.GetText("DriveSubscription_Title")
         Me.TabPage2.Text = Language.GetText("Advanced")
@@ -708,6 +707,11 @@ Public Class Configuration
         If settingsPagesBuilt.Contains(subscriptionPage) Then SaveSubscriptionSettings()
         Config.MantenerUltimaConfiguracion = chkUltimaConfig.Checked
         Config.IniciarConWindows = chkStartWindows.Checked
+        ' F5:注册表才是"是否已注册"的真值,NoMostrarAvisoURI 只是"不要再问"。
+        ' 保存前快照旧值:GuardXML 失败时回滚;成功后按注册表实际结果回算
+        ' (见下方注册表操作块),不能拿勾选框反推——勾选但注册失败时把失败写成
+        ' "不再提示"会让启动弹窗永远不再出现。
+        Dim previousNoMostrarAvisoURI As Boolean = Config.NoMostrarAvisoURI
         Config.ResetearErroresPeriodoMinutos = PeriodoReintentosError
         Config.UsarProxy = chkProxy.Checked
         Config.ProxyPassword = txtProxyPassword.Text
@@ -779,6 +783,10 @@ Public Class Configuration
 
         Config.GuardarXML(True)
         If Config.ErrorConfig <> Configuracion.ErrorConfigClass.SinErrores Then
+            ' 保存失败:恢复保存前的"是否再问"快照,避免内存里的半成品选择被
+            ' 后续周期保存(5s 磁盘 worker)静默落盘。控件值保留在窗体内,
+            ' 用户可直接重试保存。
+            Config.NoMostrarAvisoURI = previousNoMostrarAvisoURI
             If Config.ErrorConfig = Configuracion.ErrorConfigClass.Fichero_Bloqueado Then
                 ' B1: 真因是文件被其它进程占用,不是磁盘空间/权限不足。
                 MessageBox.Show(Language.GetText("Config_LockedByAnotherProcess"), _
@@ -796,6 +804,46 @@ Public Class Configuration
                 Me.Close()
             End If
             Exit Sub
+        End If
+
+        ' F5:mega:// 协议只在用户显式勾选/取消时写注册表;随后按注册表实际结果
+        ' 回算"是否不再询问"并补一次落盘:
+        '  - 已注册(或勾选且注册已落地)→ 不再询问;
+        '  - 未注册且未勾选 → 不再询问(等价于启动弹窗选"不再提示");
+        '  - 未注册但已勾选且注册失败 → 仍询问,下次启动再问,不把失败写成沉默。
+        Dim avisoMegaProtocolo As String = ""
+        If chkMegaProtocol.Checked <> initialMegaProtocolRegistered Then
+            If chkMegaProtocol.Checked Then
+                If Not MegaURIProtocol.IsRegisteredForCurrentExe() Then
+                    Dim megaProtocolError As Exception = MegaURIProtocol.RegisterUrlProtocol()
+                    If megaProtocolError IsNot Nothing Then
+                        Log.WriteWarning("mega:// protocol registration failed: " & Log.SafeException(megaProtocolError))
+                        avisoMegaProtocolo = vbNewLine & vbNewLine & Language.GetText("MegaProtocol_RegisterFailed")
+                    End If
+                End If
+            Else
+                If MegaURIProtocol.IsRegisteredForCurrentExe() Then
+                    Dim megaProtocolError As Exception = MegaURIProtocol.UnregisterUrlProtocol()
+                    If megaProtocolError IsNot Nothing Then
+                        Log.WriteWarning("mega:// protocol removal failed: " & Log.SafeException(megaProtocolError))
+                        avisoMegaProtocolo = vbNewLine & vbNewLine & Language.GetText("MegaProtocol_UnregisterFailed")
+                    End If
+                End If
+            End If
+        End If
+
+        Dim resolvedNoMostrarAvisoURI As Boolean = MegaURIProtocol.ResolveNoMostrarAfterSave(
+            MegaURIProtocol.IsRegisteredForCurrentExe(), chkMegaProtocol.Checked)
+        If resolvedNoMostrarAvisoURI <> Config.NoMostrarAvisoURI Then
+            Config.NoMostrarAvisoURI = resolvedNoMostrarAvisoURI
+            Config.GuardarXML(True)
+            If Config.ErrorConfig <> Configuracion.ErrorConfigClass.SinErrores Then
+                ' 第二次落盘失败:恢复快照并提示。下次启动会按磁盘上的旧值再问一次;
+                ' 本次会话内控件保持勾选原样,用户可重开设置重试。
+                Config.NoMostrarAvisoURI = previousNoMostrarAvisoURI
+                Log.WriteWarning("mega:// prompt preference could not be persisted: " & Config.ErrorConfig.ToString())
+                avisoMegaProtocolo &= vbNewLine & vbNewLine & Language.GetText("MegaProtocol_RegisterFailed")
+            End If
         End If
 
         Conexion.SetProxy(Config)
@@ -840,8 +888,8 @@ Public Class Configuration
             avisos = vbNewLine & vbNewLine & Language.GetText("Please take into consideration the following") & ": " & avisos
         End If
 
-        Dim iconoAviso As MessageBoxIcon = If(String.IsNullOrEmpty(avisoServidorWeb), MessageBoxIcon.Information, MessageBoxIcon.Warning)
-        MessageBox.Show(Language.GetText("Data saved successfully") & avisos & avisoServidorWeb, Language.GetText("Save"), MessageBoxButtons.OK, iconoAviso)
+        Dim iconoAviso As MessageBoxIcon = If(String.IsNullOrEmpty(avisoServidorWeb) AndAlso String.IsNullOrEmpty(avisoMegaProtocolo), MessageBoxIcon.Information, MessageBoxIcon.Warning)
+        MessageBox.Show(Language.GetText("Data saved successfully") & avisos & avisoServidorWeb & avisoMegaProtocolo, Language.GetText("Save"), MessageBoxButtons.OK, iconoAviso)
 
 
         StartupConfigurationSaved = True

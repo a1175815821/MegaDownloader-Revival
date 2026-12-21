@@ -31,13 +31,27 @@ Public Class StreamingLibraryManager
 	''' 状态反而创建出一个从未被用户打开的媒体库实例。</summary>
 	Public Shared Function HasPendingRecovery() As Boolean
         Dim existing As StreamingLibrary = System.Threading.Volatile.Read(_StreamingLibrary)
-        Return existing IsNot Nothing AndAlso existing.LoadTransientError
+        Return existing IsNot Nothing AndAlso (existing.LoadTransientError OrElse existing.SavePending)
 	End Function
 
 	Public Shared Function TryRecoverPending() As Boolean
         Dim existing As StreamingLibrary = System.Threading.Volatile.Read(_StreamingLibrary)
-        Return existing IsNot Nothing AndAlso existing.TryRecoverFromTransientLock()
+        If existing Is Nothing Then Return False
+        If existing.LoadTransientError Then Return existing.TryRecoverFromTransientLock()
+        ' respectSuspended=True:连续失败达上限后,恢复心跳不再每秒重试落盘;
+        ' 新的编辑会经 MarkChanged 清除该状态并重新尝试。
+        Return existing.SavePending AndAlso existing.SaveXML(True)
 	End Function
+
+    ''' <summary>媒体库保存自动重试是否已因连续失败暂停(状态栏文案区分用)。</summary>
+    Public Shared Function HasSuspendedSave() As Boolean
+        Dim existing As StreamingLibrary = System.Threading.Volatile.Read(_StreamingLibrary)
+        Return existing IsNot Nothing AndAlso existing.SaveSuspended
+    End Function
+
+    Private Shared Sub SaveChanges()
+        If Not StreamingLibrary.SaveXML() Then Throw New StreamingLibrarySaveException()
+    End Sub
 
     Public Shared Function ProcessByNameAndAddElement(Name As String, Description As String, Comments As String, Poster As String, Link As String, LinkVisible As Boolean, IMDB As String, Allocine As String, Filmaffinity As String) As LibraryElement
         ' Movie info services (IMDB/Allocine/Filmaffinity) have been removed because of API changes.
@@ -64,7 +78,7 @@ Public Class StreamingLibraryManager
 		End If
 		
 		StreamingLibrary.AddNewElement(e)
-		StreamingLibrary.SaveXML()
+		SaveChanges()
 		Return e
 	End Function
 	
@@ -85,9 +99,10 @@ Public Class StreamingLibraryManager
 				e.Link = Criptografia.ToSecureString(Link)
 				e.LinkVisible = LinkVisible
 			End If
-			
-			StreamingLibrary.SaveXML()
-			
+
+			StreamingLibrary.MarkChanged()
+			SaveChanges()
+
 			Return e
 		Else
 			Return Nothing
@@ -99,7 +114,7 @@ Public Class StreamingLibraryManager
 		Dim l As IEnumerable(Of LibraryElement) = From e As LibraryElement In StreamingLibrary.Elements Where e.ID = ID
 		If l.Count > 0 Then
 			StreamingLibrary.RemoveElement(l.ToArray(0))
-			StreamingLibrary.SaveXML()
+			SaveChanges()
 		End If
 	End Sub
 	
@@ -176,7 +191,9 @@ Public Class StreamingLibraryManager
 					StreamingLibrary.AddNewElement(ele)
 					Imported += 1
 				Next
-				StreamingLibrary.SaveXML()
+				SaveChanges()
+			Catch ex As StreamingLibrarySaveException
+				Throw
 			Catch ex As Exception
 				Log.WriteError("Error trying to import library [ImportLibrary] - " & Log.SafeException(ex))
 			End Try

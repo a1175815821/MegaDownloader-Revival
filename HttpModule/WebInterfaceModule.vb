@@ -24,6 +24,10 @@ Public Class WebInterfaceModule
     Public Const PaginaAjaxStop As String = "/ajax_stopdownload"
     Public Const PaginaAjaxPlay As String = "/ajax_resumedownload"
     Public Const PaginaAjaxAddLink As String = "/ajax_addlink"
+    ' Web 远控 2.0: 队列 JSON 快照与单任务动作(POST + CSRF)。
+    Public Const PaginaAjaxQueue As String = "/ajax_queue"
+    Public Const PaginaAjaxAction As String = "/ajax_action"
+    Public Const PaginaAjaxLimit As String = "/ajax_limit"
 
     Public Const CONST_CONTENT As String = "%CONTENT%"
     Public Const CONST_HEAD As String = "%HEAD%"
@@ -87,6 +91,9 @@ Public Class WebInterfaceModule
     Private _TitlePersonalizado As String
     Private _TimeoutSesion As Integer
     Private _Language As String
+    ' 用户自带模板可能仍引用外部 CDN 脚本;严格的 CSP 只用于内置自包含页面,
+    ' 避免把既有的自定义模板一刀切拦掉。
+    Private _PlantillaPersonalizada As Boolean
 
     Public Sub New(ByVal Downloader As IDownloaderService, _
                    ByVal TemplatePath As String, _
@@ -94,6 +101,7 @@ Public Class WebInterfaceModule
                    ByVal TituloVentana As String, _
                    ByVal TimeOutSesion As Integer, _
                    ByVal LanguageCode As String)
+        _PlantillaPersonalizada = Not String.IsNullOrEmpty(TemplatePath) AndAlso File.Exists(TemplatePath)
         If String.IsNullOrEmpty(TemplatePath) OrElse Not File.Exists(TemplatePath) Then
 
             For Each resname As String In Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames
@@ -164,7 +172,7 @@ Public Class WebInterfaceModule
 
     Public Overrides Function Process(request As HttpServer.IHttpRequest, response As HttpServer.IHttpResponse, session As HttpServer.Sessions.IHttpSession) As Boolean
 
-        SetHeaders(response)
+        SetHeaders(request, response)
 
         ResetRequestVar(request)
 
@@ -189,8 +197,23 @@ Public Class WebInterfaceModule
         End If
     End Sub
 
-    Private Sub SetHeaders(ByRef response As HttpServer.IHttpResponse)
+    Private Sub SetHeaders(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse)
         response.AddHeader("Server", "Internal")
+        ' Web 远控 2.0 加固:页面自包含,只允许同源资源与内联脚本/样式。
+        ' 禁止被嵌入(点击劫持)、禁止 MIME 嗅探、不泄漏 Referer。
+        response.AddHeader("X-Content-Type-Options", "nosniff")
+        response.AddHeader("X-Frame-Options", "DENY")
+        response.AddHeader("Referrer-Policy", "no-referrer")
+        If Not _PlantillaPersonalizada Then
+            response.AddHeader("Content-Security-Policy",
+                "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; " &
+                "connect-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+        End If
+        ' 动态页面/JSON 不允许缓存(队列快照含任务名与错误文本);CSS 与图标仍走长期缓存。
+        Dim ruta As String = request.Uri.LocalPath
+        If ruta <> PaginaCSS AndAlso ruta <> PaginaFavIcon Then
+            response.AddHeader("Cache-Control", "no-store")
+        End If
     End Sub
     Private Sub SetCSSControlCache(ByRef response As HttpServer.IHttpResponse)
         response.AddHeader("Cache-Control", "public, max-age=604800") ' Una semana, 3600*24*7
@@ -199,8 +222,35 @@ Public Class WebInterfaceModule
 
     Private Function UsuarioLogueado(ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
         Dim resultado As Boolean = (session("Logueado") IsNot Nothing AndAlso CStr(session("Logueado")) = "1")
-        If resultado And Me._TimeoutSesion > 0 And session("LoginDate") IsNot Nothing AndAlso TypeOf (session("LoginDate")) Is Date Then
-            resultado = CDate(session("LoginDate")).AddSeconds(Me._TimeoutSesion) > Now
+        If resultado And Me._TimeoutSesion > 0 Then
+            ' 登录时记双时钟:LoginDate=本次登录时刻(绝对上限基准),IdleSince=最近一次
+            ' 已认证活动时刻。远程主页面每 2.5s 自动轮询,若每次轮询都续期同一个
+            ' LoginDate,绝对上限会被无限滑动——页面开着会话永不过期,设置的「超时
+            ' 会话」等于没生效。改为 idle 滑动 + absolute 封顶:主页面轮询仍能保持
+            ' 活跃会话不被踢,但从登录起超过上限时长必须重新登录。
+            Dim loginDate As Date? = Nothing
+            If session("LoginDate") IsNot Nothing AndAlso TypeOf (session("LoginDate")) Is Date Then
+                loginDate = CDate(session("LoginDate"))
+            End If
+            Dim idleSince As Date = loginDate.GetValueOrDefault(Now)
+            If session("IdleSince") IsNot Nothing AndAlso TypeOf (session("IdleSince")) Is Date Then
+                idleSince = CDate(session("IdleSince"))
+            End If
+            Dim absoluteExpired As Boolean = loginDate.HasValue AndAlso
+                loginDate.Value.AddSeconds(Me._TimeoutSesion) <= Now
+            Dim idleExpired As Boolean = idleSince.AddSeconds(Me._TimeoutSesion) <= Now
+            If absoluteExpired OrElse idleExpired Then
+                session("Logueado") = Nothing
+                session("LoginDate") = Nothing
+                session("IdleSince") = Nothing
+                resultado = False
+            Else
+                ' 活动续期只刷 idle 时钟(绝对上限那只钟不动)。
+                session("IdleSince") = Now
+                ' 旧会话兼容:没有 IdleSince 时先种上;LoginDate 缺失时不当场判定过期,
+                ' 本次活动即成为它的起点(下一次验证起双时钟齐备)。
+                If Not loginDate.HasValue Then session("LoginDate") = Now
+            End If
         End If
         Return resultado
     End Function
@@ -225,7 +275,7 @@ Public Class WebInterfaceModule
         Select Case request.Uri.LocalPath
             Case PaginaMain
                 PaginaRequiereLogueo = True
-            Case PaginaAjaxStatus, PaginaAjaxStop, PaginaAjaxPlay, PaginaAjaxAddLink
+            Case PaginaAjaxStatus, PaginaAjaxStop, PaginaAjaxPlay, PaginaAjaxAddLink, PaginaAjaxQueue, PaginaAjaxAction, PaginaAjaxLimit
                 PaginaRequiereLogueo = True
                 PaginaAjax = True
         End Select
@@ -237,7 +287,14 @@ Public Class WebInterfaceModule
                 ' Encoding.UTF8 静态实例带 preamble,会把 EF BB BF 写进响应体开头,
                 ' 严格 JSON 解析的前端逻辑会失败。
                 Using writer As New StreamWriter(response.Body, New System.Text.UTF8Encoding(False), 1024, leaveOpen:=True)
-                    writer.Write(ErrorAjax(Language.GetText("Error, session expired")))
+                    If request.Uri.LocalPath = PaginaAjaxQueue OrElse request.Uri.LocalPath = PaginaAjaxAction _
+                       OrElse request.Uri.LocalPath = PaginaAjaxLimit Then
+                        ' JSON 端点始终回 JSON,前端按 ok 字段处理 401。
+                        response.Status = Net.HttpStatusCode.Unauthorized
+                        writer.Write("{""ok"":false,""error"":""Error, session expired""}")
+                    Else
+                        writer.Write(ErrorAjax(Language.GetText("Error, session expired")))
+                    End If
                     writer.Flush()
                 End Using
                 Return False
@@ -251,7 +308,8 @@ Public Class WebInterfaceModule
             ' Comprobamos que la página sea válida, sino lo enviamos a main
             Select Case request.Uri.LocalPath
                 Case PaginaLogin, PaginaLogout, PaginaMain, PaginaCSS, PaginaFavIcon, _
-                     PaginaAjaxStatus, PaginaAjaxPlay, PaginaAjaxStop, PaginaAjaxAddLink
+                     PaginaAjaxStatus, PaginaAjaxPlay, PaginaAjaxStop, PaginaAjaxAddLink, _
+                     PaginaAjaxQueue, PaginaAjaxAction, PaginaAjaxLimit
                     Return True
                 Case Else
                     response.Redirect(PaginaMain)
@@ -275,6 +333,12 @@ Public Class WebInterfaceModule
                 Return ProcesoPlay(request, response, session)
             Case PaginaAjaxStatus
                 Return ProcesoStatus(request, response, session)
+            Case PaginaAjaxQueue
+                Return ProcesoQueue(request, response, session)
+            Case PaginaAjaxAction
+                Return ProcesoAction(request, response, session)
+            Case PaginaAjaxLimit
+                Return ProcesoLimit(request, response, session)
         End Select
         Return True
     End Function
@@ -303,6 +367,9 @@ Public Class WebInterfaceModule
             Case PaginaAjaxStop
                 responseBody.Append(CargarAjax)
             Case PaginaAjaxAddLink
+                responseBody.Append(CargarAjax)
+            Case PaginaAjaxQueue, PaginaAjaxAction, PaginaAjaxLimit
+                response.AddHeader("Content-Type", "application/json; charset=utf-8")
                 responseBody.Append(CargarAjax)
             Case PaginaCSS
                 response.AddHeader("Content-Type", "text/css")
@@ -403,6 +470,76 @@ Public Class WebInterfaceModule
         Return True
     End Function
 
+    ' Web 远控 2.0: 队列快照(JSON)。Downloader 实现返回完整 JSON 文本;
+    ' 任何异常都转成 JSON 错误而不是让请求悬空(HttpServer 在异常逃逸时不写响应)。
+    Private Function ProcesoQueue(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
+        Try
+            _RespuestaAjaxLocal.Value = Downloader.ControlRemotoObtenerCola()
+        Catch ex As Exception
+            Log.WriteError("Remote queue snapshot failed: " & Log.SafeException(ex))
+            response.Status = Net.HttpStatusCode.InternalServerError
+            _RespuestaAjaxLocal.Value = "{""ok"":false,""error"":""Queue unavailable""}"
+        End Try
+        Return True
+    End Function
+
+    ' Web 远控 2.0: 单任务动作(POST + CSRF)。成功 {"ok":true},失败 {"ok":false,"error":...}。
+    Private Function ProcesoAction(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
+        If Not IsPostBack(request) OrElse Not ValidateCsrf(request, session) Then
+            _RespuestaAjaxLocal.Value = "{""ok"":false,""error"":""Forbidden""}"
+            Return True
+        End If
+        Dim id As String = ""
+        Dim accion As String = ""
+        If request.Param IsNot Nothing Then
+            If request.Param.Item("id") IsNot Nothing Then id = request.Param.Item("id").Value
+            If request.Param.Item("action") IsNot Nothing Then accion = request.Param.Item("action").Value
+        End If
+        Dim errorTexto As String = ""
+        Try
+            errorTexto = Downloader.ControlRemotoAccionCola(id, accion)
+        Catch ex As Exception
+            Log.WriteError("Remote queue action failed: " & Log.SafeException(ex))
+            errorTexto = "Action failed"
+        End Try
+        If String.IsNullOrEmpty(errorTexto) Then
+            _RespuestaAjaxLocal.Value = "{""ok"":true}"
+        Else
+            _RespuestaAjaxLocal.Value = Newtonsoft.Json.JsonConvert.SerializeObject(New With {.ok = False, .error = errorTexto})
+        End If
+        Return True
+    End Function
+
+    ' Web 远控 2.0: 远程调整全局限速(POST + CSRF)。成功 {"ok":true},失败 {"ok":false,"error":...}。
+    Private Function ProcesoLimit(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
+        If Not IsPostBack(request) OrElse Not ValidateCsrf(request, session) Then
+            _RespuestaAjaxLocal.Value = "{""ok"":false,""error"":""Forbidden""}"
+            Return True
+        End If
+        Dim texto As String = ""
+        If request.Param IsNot Nothing AndAlso request.Param.Item("limit") IsNot Nothing Then
+            texto = request.Param.Item("limit").Value
+        End If
+        Dim kbs As Integer
+        If Not Integer.TryParse(If(texto, "").Trim(), kbs) OrElse kbs < 0 Then
+            _RespuestaAjaxLocal.Value = Newtonsoft.Json.JsonConvert.SerializeObject(New With {.ok = False, .error = Language.GetText("Invalid speed limit")})
+            Return True
+        End If
+        Dim errorTexto As String = ""
+        Try
+            errorTexto = Downloader.ControlRemotoFijarLimite(kbs)
+        Catch ex As Exception
+            Log.WriteError("Remote speed limit failed: " & Log.SafeException(ex))
+            errorTexto = "Action failed"
+        End Try
+        If String.IsNullOrEmpty(errorTexto) Then
+            _RespuestaAjaxLocal.Value = "{""ok"":true}"
+        Else
+            _RespuestaAjaxLocal.Value = Newtonsoft.Json.JsonConvert.SerializeObject(New With {.ok = False, .error = errorTexto})
+        End If
+        Return True
+    End Function
+
     Private Shared Function PintarVelocidadDescarga(vel As Decimal) As String
         Dim Dato As String = "KB/s"
         If vel > 1024 Then
@@ -441,9 +578,9 @@ Public Class WebInterfaceModule
             _RespuestaAjaxLocal.Value = "<span class='error'>Forbidden</span>"
             Return True
         End If
-        Downloader.ControlRemotoDescargar()
-        System.Threading.Thread.Sleep(400)
-        _RespuestaAjaxLocal.Value = Language.GetText("Download started")
+        Dim blocked As String = Downloader.ControlRemotoDescargar()
+        _RespuestaAjaxLocal.Value = If(String.IsNullOrEmpty(blocked), Language.GetText("Download started"),
+                                      "<span class='error'>" & System.Web.HttpUtility.HtmlEncode(blocked) & "</span>")
         Return True
     End Function
 
@@ -465,7 +602,9 @@ Public Class WebInterfaceModule
                     If FixedTimeEquals(DeriveLoginHash(submittedPassword, Me._PasswordSalt), Me._PasswordHash) Then
                         session("Logueado") = "1"
                         session("LoginDate") = Now
-                        EnsureCsrf(session)
+                        session("IdleSince") = Now
+                        ' 每次登录轮换 CSRF token,避免登录前拿到的旧 token 被沿用(固定攻击)。
+                        session("csrf") = Guid.NewGuid().ToString("N")
                         response.Redirect(PaginaMain)
                         Return False
                     Else
@@ -481,8 +620,21 @@ Public Class WebInterfaceModule
     End Function
 
     Private Function ProcesoLogout(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
-        session("Logueado") = "0"
-        response.Redirect(PaginaLogin)
+        ' 登出是状态变更:必须 POST + CSRF,否则第三方页面可用 <img src="/logout"> 把用户踢下线。
+        ' GET /logout 不再登出,只按当前登录状态跳转。
+        If IsPostBack(request) AndAlso ValidateCsrf(request, session) Then
+            session("Logueado") = Nothing
+            session("LoginDate") = Nothing
+            session("IdleSince") = Nothing
+            session("csrf") = Nothing
+            response.Redirect(PaginaLogin)
+            Return False
+        End If
+        If UsuarioLogueado(session) Then
+            response.Redirect(PaginaMain)
+        Else
+            response.Redirect(PaginaLogin)
+        End If
         Return False
     End Function
 

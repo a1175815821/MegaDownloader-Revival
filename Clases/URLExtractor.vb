@@ -29,8 +29,8 @@ Public Class URLExtractor
     ' 主机左边界必须显式写出:否则 "notmega.nz/folder/" 之类的仿冒域名会从 "mega.nz" 处
     ' 起匹配成功,被当成官方文件夹链接送去解密。前一字符是字母/数字/点/连字符时不算主机开头。
     Private Shared ReadOnly patternHTTPURI() As String = _
-        {"(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.co\.nz/(?<MODE2>#|#F|#N)!(?<FileID>[^\!\s]+)(!(?<FileKey>[A-Za-z0-9_\-#=]+))?", _
-         "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/(?<MODE2>#|#F|#N)!(?<FileID>[^\!\s]+)(!(?<FileKey>[A-Za-z0-9_\-#=]+))?", _
+        {"(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.co\.nz/(?<MODE2>#|#F|#N)!(?<FileID>[^\!\s]+)(!(?<FileKey>[A-Za-z0-9_\-#=]+))?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?", _
+         "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/(?<MODE2>#|#F|#N)!(?<FileID>[^\!\s]+)(!(?<FileKey>[A-Za-z0-9_\-#=]+))?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?", _
          "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/file/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+))?", _
          "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/folder/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+))?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?", _
          "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.co\.nz/file/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+))?", _

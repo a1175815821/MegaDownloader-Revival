@@ -345,6 +345,7 @@ Public Class FileDownloader
         Private _file As FileInfo
         Private _ChunkDownloadFailed As Boolean
         Public ReadOnly Generation As Long
+        Public ReadStream As ThrottledStream
 
         Public Sub New(ChunkIndex As Int32, file As FileInfo, generation As Long)
             Me.Generation = generation
@@ -489,6 +490,12 @@ Public Class FileDownloader
     Private Function GetMemoryProgress() As Long
         SyncLock Mutex
             Return m_currentFileProgress
+        End SyncLock
+    End Function
+
+    Private Function IsWaitingForSpeedLimit() As Boolean
+        SyncLock Mutex
+            Return listDownloaders.Any(Function(worker) worker.ReadStream IsNot Nothing AndAlso worker.ReadStream.IsThrottling)
         End SyncLock
     End Function
 
@@ -981,9 +988,11 @@ Public Class FileDownloader
 
                     ' P1-1:内存进度(每 ~50KB 推进一次)为主判据,落盘进度为兜底。
                     ' 任一推进即重置计时 → 慢速但持续前进的下载不再被误杀。
+                    ' 低限速可能让一次成功的 Read 在 Throttle 内停留超过空闲超时，
+                    ' 这段主动限速等待不算停滞；底层阻塞的网络读取仍然照常超时。
                     Dim curProgress As Long = GetMemoryProgress()
                     Dim curLandedProgress As Long = file.GetDataPart.GetTotalProgress()
-                    If curProgress <> lastProgress OrElse curLandedProgress <> lastLandedProgress Then
+                    If curProgress <> lastProgress OrElse curLandedProgress <> lastLandedProgress OrElse IsWaitingForSpeedLimit() Then
                         lastProgress = curProgress
                         lastLandedProgress = curLandedProgress
                         waitStartTime = Now
@@ -1515,6 +1524,9 @@ Public Class FileDownloader
                 Dim Stream As Stream = webResp.GetResponseStream()
                 Dim TStream As New ThrottledStream(Stream)
                 ThrottledStreamController.GetController.AddStream(TStream, file.FileID)
+                SyncLock Mutex
+                    worker.ReadStream = TStream
+                End SyncLock
                 speedTimer.Start()
                 Try
                     While Chunk.Index < Chunk.Size Or currentBuffersize > 0
@@ -1651,6 +1663,9 @@ Public Class FileDownloader
 
                 Finally
                     speedTimer.Stop()
+                    SyncLock Mutex
+                        worker.ReadStream = Nothing
+                    End SyncLock
                     ThrottledStreamController.GetController.RemoveStream(TStream)
                     ' 第14项:退栈路径(含报失败后的 Exit Sub)会经此处关流,关闭异常绝不能抛出,
                     ' 否则落进外层 Catch 二次发 ChunkDownloadFailedRaiser,错误数双倍计。

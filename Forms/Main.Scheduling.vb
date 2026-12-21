@@ -47,10 +47,17 @@ Partial Public Class Main
     End Sub
 
     Private Function ScheduleAllowsStart(Optional showMessage As Boolean = False) As Boolean
-        If Config Is Nothing OrElse Config.LoadTransientError OrElse Paquete.HasTransientLoadError OrElse System.Threading.Volatile.Read(_startupQueueLoading) Then Return False
-        Dim allowed As Boolean = Config.DownloadSchedule.AllowsDownload(DateTime.Now)
-        If Not allowed AndAlso showMessage Then ToastForm.ShowToast(Me, Language.GetText("Schedule_Outside"))
-        Return allowed
+        Dim blocked = ScheduleStartBlockReason()
+        If blocked IsNot Nothing AndAlso showMessage Then ToastForm.ShowToast(Me, blocked)
+        Return blocked Is Nothing
+    End Function
+
+    Private Function ScheduleStartBlockReason() As String
+        If Config Is Nothing OrElse System.Threading.Volatile.Read(_startupQueueLoading) Then Return Language.GetText("Loading please wait")
+        If Config.LoadTransientError Then Return Language.GetText("Config_LoadLockedWarning")
+        If Paquete.HasTransientLoadError Then Return Language.GetText("Queue_LoadFailed")
+        If Not Config.DownloadSchedule.AllowsDownload(DateTime.Now) Then Return Language.GetText("Schedule_Outside")
+        Return Nothing
     End Function
 
     Private Sub OpenDownloadSchedule(sender As Object, e As EventArgs)

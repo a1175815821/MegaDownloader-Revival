@@ -7,6 +7,8 @@ Partial Public Class Configuration
     ' 实测这能把首次打开的构造期从约 1.0 秒降到约 0.67 秒。
     Private connectionPage As TabPage
     Private ReadOnly subscriptionPage As New TabPage With {.Name = "SubscriptionPage"}
+    Private chkMegaProtocol As CheckBox
+    Private initialMegaProtocolRegistered As Boolean
     Private pauseSubscriptionChecks As CheckBox
     Private subscriptionDefaultSchedule As ComboBox
     Private subscriptionDefaultTime As DateTimePicker
@@ -145,10 +147,10 @@ Partial Public Class Configuration
     End Sub
 
     Private Sub BuildGeneralPage()
-        Dim options As New TableLayoutPanel With {.Dock = DockStyle.Top, .AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink, .ColumnCount = 2, .RowCount = 4, .Margin = New Padding(0)}
+        Dim options As New TableLayoutPanel With {.Dock = DockStyle.Top, .AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink, .ColumnCount = 2, .RowCount = 5, .Margin = New Padding(0)}
         options.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50))
         UiStyles.SetRole(options, UiStyles.Role.Surface)
-        For index As Integer = 0 To 3
+        For index As Integer = 0 To 4
             options.RowStyles.Add(New RowStyle(SizeType.AutoSize))
         Next
         options.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50))
@@ -186,10 +188,12 @@ Partial Public Class Configuration
         AddHandler chkUpdateManualOnly.CheckedChanged, Sub() refreshUpdateOptions()
         refreshUpdateOptions()
 
+        chkMegaProtocol = New CheckBox With {.Name = "chkMegaProtocol", .AutoSize = True,
+            .Text = Language.GetText("MegaProtocol_SettingsLabel")}
         Dim checks As Control() = {chkAnalisisPortapapeles, chkCrearDirectorio, chkComenzarPlay,
                                   InlineControls(chkApagarPC, linkApagarPC), chkStartWindows,
                                   InlineControls(chkUltimaConfig, linkUltConfig), updateOptions,
-                                  InlineControls(chkUnZip, comboPrioridad)}
+                                  InlineControls(chkUnZip, comboPrioridad), chkMegaProtocol}
         comboPrioridad.Width = 140
         For index As Integer = 0 To checks.Length - 1
             checks(index).Margin = New Padding(0, 6, 16, 6)

@@ -160,6 +160,7 @@ public partial class RegressionTests {
             new CaseDef("concurrent_library_edits","startup",RecoverConcurrentLibraryEdits),
             new CaseDef("library_xml_import","audit",LibraryXmlImport),
             new CaseDef("remote_add_links_error","audit",RemoteAddLinksError),
+            new CaseDef("remote_queue_actions","audit",RemoteQueueActions),
             new CaseDef("manager_template_post","audit",ManagerTemplatePostActions),
             new CaseDef("link_container_read","audit",LinkContainerRead),
             new CaseDef("locked_backups","core",RecoverLockedBackups),
@@ -197,6 +198,17 @@ public partial class RegressionTests {
             new CaseDef("preserve_completed_name","download",()=>PreserveCompletedName(Plain,Key,Encrypted)),
             new CaseDef("streaming_large","download",LargeStreamingCases),
             new CaseDef("review_fixes_december","audit",ReviewFixesDecemberCases),
+            new CaseDef("library_save_pending","audit",LibraryReviewSavePendingCases),
+            new CaseDef("library_http_json","audit",LibraryHttpReviewCases),
+            new CaseDef("extraction_review_fixes","archive",ExtractionReviewFixCases),
+            new CaseDef("throttle_watchdog","download",DownloadThrottleWatchdogCases),
+            new CaseDef("legacy_folder_selection","core",LegacyFolderLinkSelectionCases),
+            new CaseDef("force_download_review","queue",ForceDownloadReviewCases),
+            new CaseDef("remote_start_reasons","audit",RemoteStartReviewCases),
+            new CaseDef("settings_reopen_values","ui",SettingsReopenValueCases),
+            new CaseDef("mega_protocol_review","audit",MegaProtocolReviewCases),
+            new CaseDef("library_save_suspend","audit",LibrarySaveSuspendCases),
+            new CaseDef("web_session_absolute_cap","audit",WebSessionAbsoluteCapCases),
         };
     }
     static void ExtensionlessCollisionCases(){

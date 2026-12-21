@@ -70,6 +70,10 @@ Public Class StreamingLibraryModule
             PintarPagina(request, response, session)
 
             Return True
+        Catch ex As StreamingLibrarySaveException
+            _RespuestaAjax.Value = "{""error"":" & LibraryElement.JsonString(ex.Message) & ",""pendingSave"":true}"
+            PintarPagina(request, response, session)
+            Return True
         Catch ex As Exception
             Log.WriteError("Error in StreamingLibraryModule: " & ex.ToString)
             ' 同 StreamingModule:抛回 HttpServer 等于不发送任何响应(它未订阅 ExceptionThrown
@@ -187,6 +191,7 @@ Public Class StreamingLibraryModule
             Case PaginaMain
                 responseBody.Append(TemplateData.Replace("%CSRF_TOKEN%", EnsureCsrf(session)))
             Case PaginaAjax
+                response.ContentType = "application/json; charset=utf-8"
                 responseBody.Append(CargarAjax)
             Case PaginaLogin
                 responseBody.Append(TemplateLogin.Replace("%ERROR%", _ErrorLocal.Value))

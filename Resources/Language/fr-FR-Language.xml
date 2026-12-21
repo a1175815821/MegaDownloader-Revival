@@ -796,4 +796,14 @@ Sinon, il pourra télécharger les liens mais pas les voir.]]></Text>
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[Waiting for MEGA sign-in]]></Text>
   <Text key="Check for updates up to date"><![CDATA[Vous utilisez déjà la version la plus récente.]]></Text>
   <Text key="Check for updates failed"><![CDATA[La vérification des mises à jour n'a pas pu être terminée.]]></Text>
+  <Text key="StreamingLibrary_SavePending"><![CDATA[La bibliothèque de streaming n’a pas encore été enregistrée. Votre modification est conservée en mémoire et une nouvelle tentative sera effectuée automatiquement. Laissez l’application ouverte jusqu’à la réussite de l’enregistrement.]]></Text>
+  <Text key="StreamingLibrary_SaveSuspended"><![CDATA[The streaming library could not be saved repeatedly, so automatic retry has stopped. Your changes are kept in memory; making a new change will try saving again. Check disk space, permissions and the library folder.]]></Text>
+  <Text key="MegaProtocol_PromptTitle"><![CDATA[Ouvrir les liens mega://]]></Text>
+  <Text key="MegaProtocol_PromptText"><![CDATA[Autoriser MegaDownloader à ouvrir les liens mega:// depuis le navigateur ? Cela ajoute une entrée dans le registre de l'utilisateur actuel, sans droits administrateur.]]></Text>
+  <Text key="MegaProtocol_Yes"><![CDATA[Oui]]></Text>
+  <Text key="MegaProtocol_No"><![CDATA[Non]]></Text>
+  <Text key="MegaProtocol_DontAskAgain"><![CDATA[Ne plus demander]]></Text>
+  <Text key="MegaProtocol_SettingsLabel"><![CDATA[Ouvrir les liens mega:// depuis le navigateur]]></Text>
+  <Text key="MegaProtocol_RegisterFailed"><![CDATA[Le protocole mega:// n'a pas pu être enregistré.]]></Text>
+  <Text key="MegaProtocol_UnregisterFailed"><![CDATA[Le protocole mega:// n'a pas pu être supprimé.]]></Text>
 </Language>

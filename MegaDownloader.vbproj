@@ -256,6 +256,9 @@
     <Compile Include="Forms\DownloadScheduleForm.vb">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\MegaProtocolPromptForm.vb">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\Main.Startup.vb">
       <DependentUpon>Main.vb</DependentUpon>
     </Compile>

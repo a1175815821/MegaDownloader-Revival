@@ -810,4 +810,14 @@ ELC 生成器窗口会默认选中它。
   <Text key="QueueWait_FixedAccountSignIn"><![CDATA[等待 MEGA 账号登录]]></Text>
   <Text key="Check for updates up to date"><![CDATA[当前已是最新版本。]]></Text>
   <Text key="Check for updates failed"><![CDATA[无法完成更新检查。]]></Text>
+  <Text key="StreamingLibrary_SavePending"><![CDATA[流媒体库尚未保存成功。修改已保留在内存中，程序将自动重试；请保持程序运行，直到保存成功。]]></Text>
+  <Text key="StreamingLibrary_SaveSuspended"><![CDATA[流媒体库多次保存失败，自动重试已停止。修改仍保留在内存中，产生新修改时会再次尝试保存；请检查磁盘空间、权限及媒体库目录。]]></Text>
+  <Text key="MegaProtocol_PromptTitle"><![CDATA[打开 mega:// 链接]]></Text>
+  <Text key="MegaProtocol_PromptText"><![CDATA[是否允许 MegaDownloader 打开浏览器中的 mega:// 链接？这会在当前用户注册表中添加一项，不需要管理员权限。]]></Text>
+  <Text key="MegaProtocol_Yes"><![CDATA[是]]></Text>
+  <Text key="MegaProtocol_No"><![CDATA[否]]></Text>
+  <Text key="MegaProtocol_DontAskAgain"><![CDATA[不再提示]]></Text>
+  <Text key="MegaProtocol_SettingsLabel"><![CDATA[允许打开浏览器中的 mega:// 链接]]></Text>
+  <Text key="MegaProtocol_RegisterFailed"><![CDATA[mega:// 协议注册失败。]]></Text>
+  <Text key="MegaProtocol_UnregisterFailed"><![CDATA[mega:// 协议移除失败。]]></Text>
 </Language>

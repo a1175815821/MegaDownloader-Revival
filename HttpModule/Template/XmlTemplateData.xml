@@ -1,29 +1,23 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <Data>
   <Template>
     <HtmlTemplate comment="Template for the page body. Valid keys: %HEAD%, %ERROR% y %CONTENT%">
       <![CDATA[
 <!DOCTYPE html>
-<html>
- <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" /> 
-    
-    <title>%TITLE%</title> 
-    
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="//ajax.aspnetcdn.com/ajax/jquery.mobile/1.1.1/jquery.mobile-1.1.1.min.css" />
-    
-    <script src="//ajax.googleapis.com/ajax/libs/jquery/1.8.2/jquery.min.js"></script>
-    <script src="//ajax.aspnetcdn.com/ajax/jquery.mobile/1.1.1/jquery.mobile-1.1.1.min.js">
-        
-    %HEAD%
- <head>
- <body>
-        %CONTENT%
-        
-        %JAVASCRIPT%
- </body>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>%TITLE%</title>
+<link rel="stylesheet" href="style.css?v=2" />
+%HEAD%
+</head>
+<body>
+%ERROR%
+%CONTENT%
+%JAVASCRIPT%
+</body>
 </html>
         ]]>
     </HtmlTemplate>
@@ -37,691 +31,614 @@
   <Content>
     <CSS comment="CSS to apply in template">
       <![CDATA[
-body{
-    font: 85%/1.4 arial,sans-serif;
-}
-.error {
-    color:red;
-}
-
-/** Hay demasiado espacio entre los botones **/
-.ui-content {
-  padding-top:0px !important;
-  padding-bottom:0px !important;
-}
-
-/** Sobreescribimos colores del header **/
-.ui-bar-b {
- 	
-  /* IE10 Consumer Preview */ 
-  background-image: -ms-linear-gradient(top, #29C284 0%, #0A9D63 100%) !important;
-  /* Mozilla Firefox */ 
-  background-image: -moz-linear-gradient(top, #29C284 0%, #0A9D63 100%) !important;
-  /* Opera */ 
-  background-image: -o-linear-gradient(top, #29C284 0%, #0A9D63 100%) !important;
-  /* Webkit (Safari/Chrome 10) */ 
-  background-image: -webkit-gradient(linear, left top, left bottom, color-stop(0, #29C284), color-stop(1, #0A9D63)) !important;
-  /* Webkit (Chrome 11+) */ 
-  background-image: -webkit-linear-gradient(top, #29C284 0%, #0A9D63 100%) !important;
-  /* W3C Markup, IE10 Release Preview */ 
-  background-image: linear-gradient(to bottom, #29C284 0%, #0A9D63 100%) !important;
-
-  margin-bottom: 25px;
-}
-
-.StatusMuyImportante{
-  font-size: x-large;
-}
-.StatusImportante{
-  font-size: larger;
-}
-
-#divIniciar{
-    display:none;
-}
-#divDetener{
-    display:none;
-}
-#divAgregarLinkResult{
-    display:none;
-}
-.classAgregarLinks{
-    display:none;
-}
-#txtAgregarLinks{
-    font-family: Arial,sans-serif;
-    font-size: .7em;
-    width:100%;
-    min-height:50px;
-}
-#txtNomPaquete{
-    font-family: Arial,sans-serif;
-    font-size: .7em;
-    width:100%;    
-}
-blockquote{
-    margin:10px;
-    margin-left:15px;
-    /*max-width:400px;*/
-    padding:15px;
-    border-radius: 0.5em;
-    background-color:#DDD;
-}
-.botoneraAgregarLinks{
-    width:100%;
-    text-align:right;
-}
-
-#iconExit {
-    float: right;
-    position: absolute;
-    right: 15px;
-    top: 14px;
-    cursor: pointer;
-}
-
-#iconUpdate {
-    float: right;
-    position: absolute;
-    right: 50px;
-    top: 11px;
-    cursor: pointer;
-}
-
-.iconPause{
-      padding-right: 35px;
-      background: transparent url(data:image/png;base64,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) no-repeat center right;
-}      
-.iconPlay{    
-      padding-right: 35px;
-      background: transparent url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMC1jMDYwIDYxLjEzNDc3NywgMjAxMC8wMi8xMi0xNzozMjowMCAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNSBNYWNpbnRvc2giIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6MzI5N0I0NkM3Rjk5MTFFMTgyQURGRDYwRTUyRkE1ODgiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6MzI5N0I0NkQ3Rjk5MTFFMTgyQURGRDYwRTUyRkE1ODgiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpGRTg4Njg2QjdGOTYxMUUxODJBREZENjBFNTJGQTU4OCIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDpGRTg4Njg2QzdGOTYxMUUxODJBREZENjBFNTJGQTU4OCIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PsMUf14AAADxSURBVHjaYmQgAIyNjQWA1HogdsCh5AAQB549e/YDPnOYGAgDfJYwQOXWEzKEGIsciFED9LkCpRYRBYBB94AuFlEj6EYtGiEWMWIpCUD5ATlP7CfSLEck9gP05M6IZkkDkKqnkicmAC0rxBV0E4D4AhUsAZnRSCjoBKDBZUCBJY7ohSwjnhKbHMuwWoLTIjItw2kJXotItAyvJQQtItIygpYQZREBy4iyBGwR0JD/0PqE1GAkyhKY+UQXQVADQbl/AxQT5RMYYCGxFgUZHDg0Sm9oOUc1AIpTZDNBiWE/kS0dSsABJmiYH6ClJSA7AAIMAMAEXWDhJE1XAAAAAElFTkSuQmCC) no-repeat center right;
-}   
-
-
-.text-align-center {
-  text-align: center;
-}
-.text-align-right {
-  text-align: right;
-}
-
-/** CSS for non-standard jQuery Mobile styles or Codiqa components **/
-.split-wrapper {
-  width: 100%;
-  min-height: 200px;
-  clear: both;
-}
-@media all and (min-width: 650px) {
-  .content-secondary {
-    text-align: left;
-    float: left;
-    width: 45%;
-    background: none;
-    padding: 1.5em 6% 3em 0;
-    margin: 0;
-  }
-  .content-secondary {
-    background: none;
-    border-top: none;
-  }
-  .content-primary {
-    width: 45%;
-    float: right;
-    margin-right: 1%;
-    padding-right: 1%;
-  }
-  .content-primary ul:first-child {
-    margin-top: 0;
-  }
-  .content-secondary ul.ui-listview, .content-secondary ul.ui-listview-inset {
-    margin: 0;
-  }
-  .content-secondary ul.ui-listview .ui-li-divider, .content-secondary ul.ui-listview .ui-li {
-    border-radius: 0px;
-  }
-  .content-secondary ul.ui-listview .ui-li {
-    border-left: 0;
-    border-right: 0;
-  }
-  .content-secondary h2 {
-    position: absolute;
-    left: -9999px;
-  }
-  .content-secondary .ui-li-divider {
-    padding-top: 1em;
-    padding-bottom: 1em;
-  }
-  .content-secondary {
-    margin: 0;
-    padding: 0;
-  }
-  
-}
-@media all and (min-width: 750px){
-  .content-secondary {
-    width: 34%;
-  }
-  .content-primary {
-    width: 60%;
-    padding-right: 1%;
-  }	
-}
-
-@media all and (min-width: 1200px){
-  .content-secondary {
-    width: 30%;
-    padding-right:6%;
-    margin: 0px 0 20px 5%;
-  }
-  .content-secondary ul {
-    margin: 0;
-  }
-  .content-secondary {
-    margin: 0;
-    padding: 0;
-  }
-  .content-primary {
-    width: 50%;
-    margin-right: 5%;
-    padding-right: 3%;
-  }
-  .content-primary {
-    width: 60%;
-  }
-}
-
+:root{--bg:#f3f5f8;--card:#fff;--line:#dde3ea;--text:#1c2633;--muted:#697686;--accent:#0a9d63;--accent-press:#088454;--danger:#c9372c;--warn:#b26a00;--track:#e5eaf0;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#11161c;--card:#1a222b;--line:#2a3542;--text:#e7edf3;--muted:#94a1af;--track:#27323e;--shadow:none}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;padding:0 12px 32px;-webkit-text-size-adjust:100%}
+.error{color:var(--danger);font-weight:600;padding:8px 14px}
+.topbar{max-width:720px;margin:0 auto;padding:14px 2px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topbar h1{font-size:18px;margin:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar .actions{display:flex;gap:6px;flex:none}
+.card{max-width:720px;margin:0 auto 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px}
+.card h2{font-size:14px;margin:0 0 10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
+.empty{padding:10px 2px;text-align:center}
+.btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer;line-height:1.2;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:active{background:var(--accent-press)}
+.btn.danger{color:var(--danger)}
+.notice{max-width:720px;margin:0 auto 10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:9px 12px;font-weight:600;word-break:break-word}
+.notice.warn{border-left-color:var(--warn);color:var(--warn)}
+.summary-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--track);color:var(--text)}
+.pill-descargando{background:rgba(10,157,99,.16);color:var(--accent)}
+.pill-pausa{background:rgba(178,106,0,.16);color:var(--warn)}
+.speed{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:var(--bg);border-radius:8px;padding:8px 4px}
+.stats b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+.quota{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(178,106,0,.14);color:var(--warn);font-weight:600}
+.meta-line{margin-top:9px;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.meta-line[hidden]{display:none}
+.meta-line.warn{color:var(--warn);font-weight:600}
+.meta-line.ok{color:var(--accent)}
+.limit-line{border-top:1px solid var(--line);padding-top:9px}
+.limit-edit{display:flex;align-items:center;gap:6px}
+.limit-edit input{width:96px;padding:6px 8px;font-size:13px;text-align:right}
+.limit-edit .unit{font-size:12px}
+.limit-edit .btn{padding:5px 10px;font-size:13px}
+.controls{display:flex;align-items:center;gap:8px;margin-top:12px}
+.clock{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+textarea,input[type=text],input[type=password],input[type=search],input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit}
+textarea{resize:vertical;min-height:70px}
+.add-row{display:flex;gap:10px;align-items:center;margin:8px 0}
+.add-row input[type=text]{flex:1;min-width:0}
+.check{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);white-space:nowrap}
+.msg{margin-top:8px;font-size:14px;min-height:1.2em;word-break:break-word}
+.msg.ok{color:var(--accent)}
+.msg.error{color:var(--danger);font-weight:600}
+.queue-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.queue-head h2{margin:0}
+.queue-head input{max-width:200px;padding:6px 9px;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:4px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.bulk{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.bulk[hidden]{display:none}
+.bulk .btn{padding:5px 10px;font-size:13px}
+.queue{display:flex;flex-direction:column;gap:8px}
+.pkg{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pkg-head{display:flex;align-items:center;gap:6px;background:var(--bg);padding-right:8px}
+.pkg-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--text);font:inherit;text-align:left;padding:10px 4px 10px 12px;cursor:pointer}
+.pkg-title{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.caret{color:var(--muted);flex:none;width:12px}
+.pkg-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkg-summary{font-size:12px;color:var(--muted);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.pkg-actions{display:flex;gap:4px;flex:none}
+.pkg-actions .btn{padding:4px 8px;font-size:12px}
+.bar{height:5px;background:var(--track);border-radius:3px;overflow:hidden}
+.pkg > .bar{margin:0 12px 8px}
+.bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s ease}
+.files{border-top:1px solid var(--line);padding:4px 12px 10px}
+.file{padding:9px 0;border-bottom:1px solid var(--line)}
+.file:last-child{border-bottom:0}
+.file-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
+.file-name{font-weight:600;word-break:break-all}
+.file-pct{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.file .bar{margin-bottom:5px}
+.file-meta{font-size:12px;color:var(--muted);word-break:break-word}
+.file-error{margin-top:4px;font-size:13px;color:var(--danger);word-break:break-word}
+.file-actions{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.file-actions .btn{padding:5px 10px;font-size:13px}
+.login-wrap{max-width:380px;margin:14vh auto 0}
+.login h1{font-size:20px;margin:0 0 14px}
+.login label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.login input[type=password]{margin-bottom:12px}
+.wide{width:100%}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}.pkg-head{flex-wrap:wrap;padding-bottom:6px}.pkg-actions{padding-left:12px}.pkg-summary{white-space:normal}.queue-head{flex-wrap:wrap}.queue-head input{max-width:none;width:100%}}
         ]]>
     </CSS>
     <HeadMain comment="Header (key %HEAD%) to be used in the main page">
       <![CDATA[
-<script>
-(function($) {
-  $.widget('mobile.tabbar', $.mobile.navbar, {
-    _create: function() {
-      // Set the theme before we call the prototype, which will 
-      // ensure buttonMarkup() correctly grabs the inheritied theme.
-      // We default to the "a" swatch if none is found
-      var theme = this.element.jqmData('theme') || "a";
-      this.element.addClass('ui-footer ui-footer-fixed ui-bar-' + theme);
-
-      // Make sure the page has padding added to it to account for the fixed bar
-      this.element.closest('[data-role="page"]').addClass('ui-page-footer-fixed');
-
-
-      // Call the NavBar _create prototype
-      $.mobile.navbar.prototype._create.call(this);
-    },
-
-    // Set the active URL for the Tab Bar, and highlight that button on the bar
-    setActive: function(url) {
-      // Sometimes the active state isn't properly cleared, so we reset it ourselves
-      this.element.find('a').removeClass('ui-btn-active ui-state-persist');
-      this.element.find('a[href="' + url + '"]').addClass('ui-btn-active ui-state-persist');
-    }
-  });
-
-  $(document).bind('pagecreate create', function(e) {
-    return $(e.target).find(":jqmData(role='tabbar')").tabbar();
-  });
-  
-  $(":jqmData(role='page')").live('pageshow', function(e) {
-    // Grab the id of the page that's showing, and select it on the Tab Bar on the page
-    var tabBar, id = $(e.target).attr('id');
-
-    tabBar = $.mobile.activePage.find(':jqmData(role="tabbar")');
-    if(tabBar.length) {
-      tabBar.tabbar('setActive', '#' + id);
-    }
-  });
-
-var attachEvents = function() {
-	var hoverDelay = $.mobile.buttonMarkup.hoverDelay, hov, foc;
-
-	$( document ).bind( {
-		"vmousedown vmousecancel vmouseup vmouseover vmouseout focus blur scrollstart": function( event ) {
-			var theme,
-				$btn = $( closestEnabledButton( event.target ) ),
-				evt = event.type;
-		
-			if ( $btn.length ) {
-				theme = $btn.attr( "data-" + $.mobile.ns + "theme" );
-		
-				if ( evt === "vmousedown" ) {
-					if ( $.support.touch ) {
-						hov = setTimeout(function() {
-							$btn.removeClass( "ui-btn-up-" + theme ).addClass( "ui-btn-down-" + theme );
-						}, hoverDelay );
-					} else {
-						$btn.removeClass( "ui-btn-up-" + theme ).addClass( "ui-btn-down-" + theme );
-					}
-				} else if ( evt === "vmousecancel" || evt === "vmouseup" ) {
-					$btn.removeClass( "ui-btn-down-" + theme ).addClass( "ui-btn-up-" + theme );
-				} else if ( evt === "vmouseover" || evt === "focus" ) {
-					if ( $.support.touch ) {
-						foc = setTimeout(function() {
-							$btn.removeClass( "ui-btn-up-" + theme ).addClass( "ui-btn-hover-" + theme );
-						}, hoverDelay );
-					} else {
-						$btn.removeClass( "ui-btn-up-" + theme ).addClass( "ui-btn-hover-" + theme );
-					}
-				} else if ( evt === "vmouseout" || evt === "blur" || evt === "scrollstart" ) {
-					$btn.removeClass( "ui-btn-hover-" + theme  + " ui-btn-down-" + theme ).addClass( "ui-btn-up-" + theme );
-					if ( hov ) {
-						clearTimeout( hov );
-					}
-					if ( foc ) {
-						clearTimeout( foc );
-					}
-				}
-			}
-		},
-		"focusin focus": function( event ){
-			$( closestEnabledButton( event.target ) ).addClass( $.mobile.focusClass );
-		},
-		"focusout blur": function( event ){
-			$( closestEnabledButton( event.target ) ).removeClass( $.mobile.focusClass );
-		}
-	});
-
-	attachEvents = null;
-};
-
-$.fn.buttonMarkup = function( options ) {
-	var $workingSet = this;
-
-	// Enforce options to be of type string
-	options = ( options && ( $.type( options ) == "object" ) )? options : {};
-	for ( var i = 0; i < $workingSet.length; i++ ) {
-		var el = $workingSet.eq( i ),
-			e = el[ 0 ],
-			o = $.extend( {}, $.fn.buttonMarkup.defaults, {
-				icon:       options.icon       !== undefined ? options.icon       : el.jqmData( "icon" ),
-				iconpos:    options.iconpos    !== undefined ? options.iconpos    : el.jqmData( "iconpos" ),
-				theme:      options.theme      !== undefined ? options.theme      : el.jqmData( "theme" ) || $.mobile.getInheritedTheme( el, "c" ),
-				inline:     options.inline     !== undefined ? options.inline     : el.jqmData( "inline" ),
-				shadow:     options.shadow     !== undefined ? options.shadow     : el.jqmData( "shadow" ),
-				corners:    options.corners    !== undefined ? options.corners    : el.jqmData( "corners" ),
-				iconshadow: options.iconshadow !== undefined ? options.iconshadow : el.jqmData( "iconshadow" ),
-				iconsize:   options.iconsize   !== undefined ? options.iconsize   : el.jqmData( "iconsize" ),
-				mini:       options.mini       !== undefined ? options.mini       : el.jqmData( "mini" )
-			}, options ),
-
-			// Classes Defined
-			innerClass = "ui-btn-inner",
-			textClass = "ui-btn-text",
-			buttonClass, iconClass,
-			// Button inner markup
-			buttonInner,
-			buttonText,
-			buttonIcon,
-			buttonElements;
-
-		$.each(o, function(key, value) {
-			e.setAttribute( "data-" + $.mobile.ns + key, value );
-			el.jqmData(key, value);
-		});
-
-		// Check if this element is already enhanced
-		buttonElements = $.data(((e.tagName === "INPUT" || e.tagName === "BUTTON") ? e.parentNode : e), "buttonElements");
-
-		if (buttonElements) {
-			e = buttonElements.outer;
-			el = $(e);
-			buttonInner = buttonElements.inner;
-			buttonText = buttonElements.text;
-			// We will recreate this icon below
-			$(buttonElements.icon).remove();
-			buttonElements.icon = null;
-		}
-		else {
-			buttonInner = document.createElement( o.wrapperEls );
-			buttonText = document.createElement( o.wrapperEls );
-		}
-		buttonIcon = o.icon ? document.createElement( "span" ) : null;
-
-		if ( attachEvents && !buttonElements) {
-			attachEvents();
-		}
-		
-		// if not, try to find closest theme container	
-		if ( !o.theme ) {
-			o.theme = $.mobile.getInheritedTheme( el, "c" );	
-		}		
-
-		buttonClass = "ui-btn ui-btn-up-" + o.theme;
-		buttonClass += o.inline ? " ui-btn-inline" : "";
-		buttonClass += o.shadow ? " ui-shadow" : "";
-		buttonClass += o.corners ? " ui-btn-corner-all" : "";
-
-		if ( o.mini !== undefined ) {
-			// Used to control styling in headers/footers, where buttons default to `mini` style.
-			buttonClass += o.mini ? " ui-mini" : " ui-fullsize";
-		}
-		
-		if ( o.inline !== undefined ) {			
-			// Used to control styling in headers/footers, where buttons default to `mini` style.
-			buttonClass += o.inline === false ? " ui-btn-block" : " ui-btn-inline";
-		}
-		
-		
-		if ( o.icon ) {
-			o.icon = "ui-icon-" + o.icon;
-			o.iconpos = o.iconpos || "left";
-
-			iconClass = "ui-icon " + o.icon;
-
-			if ( o.iconshadow ) {
-				iconClass += " ui-icon-shadow";
-			}
-
-			if ( o.iconsize ) {
-				iconClass += " ui-iconsize-" + o.iconsize;
-			}
-		}
-
-		if ( o.iconpos ) {
-			buttonClass += " ui-btn-icon-" + o.iconpos;
-
-			if ( o.iconpos == "notext" && !el.attr( "title" ) ) {
-				el.attr( "title", el.getEncodedText() );
-			}
-		}
-    
-		innerClass += o.corners ? " ui-btn-corner-all" : "";
-
-		if ( o.iconpos && o.iconpos === "notext" && !el.attr( "title" ) ) {
-			el.attr( "title", el.getEncodedText() );
-		}
-
-		if ( buttonElements ) {
-			el.removeClass( buttonElements.bcls || "" );
-		}
-		el.removeClass( "ui-link" ).addClass( buttonClass );
-
-		buttonInner.className = innerClass;
-
-		buttonText.className = textClass;
-		if ( !buttonElements ) {
-			buttonInner.appendChild( buttonText );
-		}
-		if ( buttonIcon ) {
-			buttonIcon.className = iconClass;
-			if ( !(buttonElements && buttonElements.icon) ) {
-				buttonIcon.appendChild( document.createTextNode("\u00a0") );
-				buttonInner.appendChild( buttonIcon );
-			}
-		}
-
-		while ( e.firstChild && !buttonElements) {
-			buttonText.appendChild( e.firstChild );
-		}
-
-		if ( !buttonElements ) {
-			e.appendChild( buttonInner );
-		}
-
-		// Assign a structure containing the elements of this button to the elements of this button. This
-		// will allow us to recognize this as an already-enhanced button in future calls to buttonMarkup().
-		buttonElements = {
-			bcls  : buttonClass,
-			outer : e,
-			inner : buttonInner,
-			text  : buttonText,
-			icon  : buttonIcon
-		};
-
-		$.data(e,           'buttonElements', buttonElements);
-		$.data(buttonInner, 'buttonElements', buttonElements);
-		$.data(buttonText,  'buttonElements', buttonElements);
-		if (buttonIcon) {
-			$.data(buttonIcon, 'buttonElements', buttonElements);
-		}
-	}
-
-	return this;
-};
-
-$.fn.buttonMarkup.defaults = {
-	corners: true,
-	shadow: true,
-	iconshadow: true,
-	iconsize: 18,
-	wrapperEls: "span"
-};
-
-function closestEnabledButton( element ) {
-    var cname;
-
-    while ( element ) {
-		// Note that we check for typeof className below because the element we
-		// handed could be in an SVG DOM where className on SVG elements is defined to
-		// be of a different type (SVGAnimatedString). We only operate on HTML DOM
-		// elements, so we look for plain "string".
-        cname = ( typeof element.className === 'string' ) && (element.className + ' ');
-        if ( cname && cname.indexOf("ui-btn ") > -1 && cname.indexOf("ui-disabled ") < 0 ) {
-            break;
-        }
-
-        element = element.parentNode;
-    }
-
-    return element;
-}
-
-	
-})(jQuery);
-
-</script>
+<meta name="theme-color" content="#0a9d63" />
         ]]>
-    </HeadMain >
+    </HeadMain>
     <BodyJavaScript comment="Javascript code (key %JAVASCRIPT%) to be used in the main page.">
       <![CDATA[
-<script>
+(function () {
+  'use strict';
 
-    $(window).load(function () {
-      ActualizarEstado();
+  var $ = function (id) { return document.getElementById(id); };
+  var CSRF = (typeof CSRF_TOKEN === 'undefined') ? '' : CSRF_TOKEN;
+  var lastSnapshot = '';
+  var current = null;
+  var noticeTimer = null;
+  var failCount = 0;
+  var filter = 'all';
+  var search = '';
+  var expanded = loadExpanded();
+
+  var STATE_LABEL = {
+    verificando: 'Checking', creando: 'Preparing', encola: 'Queued', descargando: 'Downloading',
+    pausado: 'Paused', completado: 'Done', comprobando: 'Verifying', descomprimiendo: 'Extracting',
+    erroneo: 'Failed', esperandovolumenes: 'Waiting for volumes'
+  };
+  var APP_STATE = { descargando: 'Downloading', pausa: 'Paused', parado: 'Stopped' };
+  var GROUP = {
+    descargando: 'active', creando: 'active', verificando: 'active', comprobando: 'active',
+    descomprimiendo: 'active', esperandovolumenes: 'active',
+    encola: 'queued', erroneo: 'failed', completado: 'done'
+  };
+
+  function loadExpanded() {
+    try {
+      var raw = window.localStorage.getItem('mdweb.expanded');
+      var parsed = raw ? JSON.parse(raw) : null;
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveExpanded() {
+    try { window.localStorage.setItem('mdweb.expanded', JSON.stringify(expanded)); } catch (e) { }
+  }
+
+  function fmtBytes(n) {
+    if (n === null || n === undefined || isNaN(n)) return '-';
+    n = Number(n);
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return (i === 0 ? n.toFixed(0) : n.toFixed(n >= 100 ? 0 : 1)) + ' ' + units[i];
+  }
+
+  function fmtSpeed(kbs) {
+    if (!kbs || kbs <= 0) return '';
+    return kbs >= 1024 ? (kbs / 1024).toFixed(2) + ' MB/s' : kbs.toFixed(1) + ' KB/s';
+  }
+
+  function fmtClock(totalSeconds) {
+    var s = Math.max(0, Math.floor(totalSeconds));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    function pad(v) { return v < 10 ? '0' + v : '' + v; }
+    return (h > 0 ? h + ':' : '') + pad(m) + ':' + pad(sec);
+  }
+
+  function stripTags(text) {
+    return String(text === null || text === undefined ? '' : text).replace(/<[^>]*>/g, '').trim();
+  }
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function flash(message) {
+    var box = $('notice');
+    if (!box) return;
+    box.textContent = message || '';
+    box.hidden = !message;
+    if (noticeTimer) clearTimeout(noticeTimer);
+    if (message) noticeTimer = setTimeout(function () { box.hidden = true; }, 4000);
+  }
+
+  function postForm(url, data) {
+    var parts = [];
+    for (var key in data) {
+      if (Object.prototype.hasOwnProperty.call(data, key)) {
+        parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(data[key]));
+      }
+    }
+    parts.push('csrf=' + encodeURIComponent(CSRF));
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: parts.join('&')
+    }).then(function (res) {
+      if (res.status === 401) {
+        window.location = 'login';
+        var err = new Error('session expired');
+        err.session = true;
+        throw err;
+      }
+      return res.text();
     });
+  }
 
-    function ActualizarEstadoTimer(){
-        setTimeout(function(){ 
-            ActualizarEstado();
-        }, 3000);
-    }
-    function ActualizarEstado(){
-        $.ajax({
-            url: "ajax_status",
-            success: function(data) {
-            $('#divEstado').html(data);
-            ActualizarEstadoTimer();
-            }
-        });
-    }            
+  function postJson(url, data) {
+    return postForm(url, data).then(function (text) {
+      try { return JSON.parse(text); } catch (e) { return { ok: false, error: stripTags(text) || 'Action failed' }; }
+    });
+  }
 
-    function clickEstado(){
-        $('#divEstado').toggle('slow');
-        $('#divIniciar').hide('slow');
-        $('#divDetener').hide('slow');
-        $('.classAgregarLinks').hide('slow');
-        $('#divAgregarLinkResult').hide('slow');  
-    }
+  function runAction(action, id, button, confirmMessage) {
+    if (confirmMessage && !window.confirm(confirmMessage)) return;
+    if (button) button.disabled = true;
+    postJson('ajax_action', { id: id, action: action }).then(function (result) {
+      if (!result.ok) {
+        flash(result.error || 'Action failed');
+        if (button) button.disabled = false;
+      }
+      loadQueue(true);
+    }).catch(function () {
+      flash('Action failed');
+      if (button) button.disabled = false;
+    });
+  }
 
-    function clickIniciar(){
-        $('#divIniciar').show('slow');
-        $('#divEstado').hide('slow');
-        $('#divDetener').hide('slow');
-        $('.classAgregarLinks').hide('slow');
-        $('#divAgregarLinkResult').hide('slow');  
+  function makeButton(label, action, id, cls, confirmMessage) {
+    var button = el('button', 'btn ' + (cls || ''), label);
+    button.type = 'button';
+    button.addEventListener('click', function () { runAction(action, id, button, confirmMessage); });
+    return button;
+  }
 
-        $('#divIniciar').html('Starting...');
-        $.ajax({
-            type: "POST",
-            url: "ajax_resumedownload",
-            data: { csrf: (typeof CSRF_TOKEN !== 'undefined' ? CSRF_TOKEN : '') },
-            success: function(data) {
-                $('#divIniciar').html(data);
-            },
-            error: function(){
-                $('#divIniciar').html('<span class="error">Order could not be sent</span>');
-            }
-        });
-    }
+  function progressBar(percent) {
+    var wrap = el('div', 'bar');
+    var fill = el('div', 'bar-fill');
+    var p = Math.max(0, Math.min(100, Number(percent) || 0));
+    fill.style.width = p + '%';
+    wrap.appendChild(fill);
+    return wrap;
+  }
 
-    function clickDetener(){
-        $('#divDetener').show('slow');
-        $('#divIniciar').hide('slow');
-        $('#divEstado').hide('slow');
-        $('.classAgregarLinks').hide('slow');
-        $('#divAgregarLinkResult').hide('slow');  
+  function fileRow(file) {
+    var row = el('div', 'file');
+    var head = el('div', 'file-head');
+    head.appendChild(el('div', 'file-name', file.nombre || '(unnamed)'));
+    head.appendChild(el('div', 'file-pct', (Number(file.porcentaje) || 0).toFixed(0) + '%'));
+    row.appendChild(head);
+    row.appendChild(progressBar(file.porcentaje));
 
-        $('#divDetener').html('Stopping...');
-        $.ajax({
-            type: "POST",
-            url: "ajax_stopdownload",
-            data: { csrf: (typeof CSRF_TOKEN !== 'undefined' ? CSRF_TOKEN : '') },
-            success: function(data) {
-                $('#divDetener').html(data);
-            }, 
-            error: function(){
-                $('#divDetener').html('<span class="error">Order could not be sent</span>');
-            }
-        });
+    var meta = [];
+    var state = STATE_LABEL[file.estado] || file.estado || '';
+    if (state) meta.push(state);
+    if (file.tamano > 0) meta.push(fmtBytes(file.descargado || 0) + ' / ' + fmtBytes(file.tamano));
+    var speed = fmtSpeed(file.velocidad);
+    if (speed) meta.push(speed);
+    if (file.eta) meta.push('ETA ' + file.eta);
+    if (file.identidad && file.identidad !== 'anonymous') meta.push(file.identidad);
+    row.appendChild(el('div', 'file-meta', meta.join(' · ')));
+
+    if (file.estado === 'erroneo') {
+      var message = file.error || (file.permanente ? 'Permanent error' : 'Download failed');
+      row.appendChild(el('div', 'file-error', message));
     }
 
-    function clickAgregarLinks(){
-        $('#divAgregarLinks1').show('slow')    
-        $('#divDetener').hide('slow');
-        $('#divIniciar').hide('slow');
-        $('#divEstado').hide('slow');
-        $('#divAgregarLinkResult').hide('slow');  
-        $('#divAgregarLinks2').hide('slow'); 
- 
-        $('#txtAgregarLinks').val('');
-        $('#txtNomPaquete').val('');
-        $('#chkCrearDirectorioPaquete').attr('checked', false);
+    var actions = el('div', 'file-actions');
+    if (file.pausable) actions.appendChild(makeButton('Pause', 'pausar', file.id));
+    if (file.reanudable && file.estado !== 'erroneo') actions.appendChild(makeButton('Resume', 'reanudar', file.id));
+    if (file.reintentable) actions.appendChild(makeButton('Retry', 'reintentar', file.id));
+    actions.appendChild(makeButton('Remove', 'eliminar', file.id, 'danger',
+      'Remove this task from the list? Files on disk are kept.'));
+    row.appendChild(actions);
+    return row;
+  }
 
+  function fileVisible(file, pkg) {
+    if (filter !== 'all' && (GROUP[file.estado] || 'other') !== filter) return false;
+    if (search) {
+      var pn = String(pkg.nombre || '').toLowerCase();
+      var fn = String(file.nombre || '').toLowerCase();
+      if (pn.indexOf(search) < 0 && fn.indexOf(search) < 0) return false;
+    }
+    return true;
+  }
+
+  function defaultExpanded(pkg) {
+    var files = pkg.ficheros || [];
+    for (var i = 0; i < files.length; i++) {
+      if (files[i].estado === 'erroneo' || files[i].estado === 'descargando') return true;
+    }
+    return false;
+  }
+
+  function isExpanded(pkg) {
+    var key = String(pkg.id);
+    if (Object.prototype.hasOwnProperty.call(expanded, key)) return !!expanded[key];
+    return defaultExpanded(pkg);
+  }
+
+  function packageCard(pkg) {
+    var files = pkg.ficheros || [];
+    var filterOn = filter !== 'all' || search !== '';
+    var shown = [];
+    var i;
+    for (i = 0; i < files.length; i++) {
+      if (!filterOn || fileVisible(files[i], pkg)) shown.push(files[i]);
+    }
+    var pkgNameMatch = !search || String(pkg.nombre || '').toLowerCase().indexOf(search) >= 0;
+    if (filterOn) {
+      var keepEmpty = filter === 'all' && pkgNameMatch && files.length === 0;
+      if (shown.length === 0 && !keepEmpty) return null;
     }
 
-    function clickAgregarLink1(){
-        $('#divAgregarLinks1').show('slow');
-        $('#divAgregarLinks2').hide('slow');    
-        $('#divAgregarLinkResult').hide('slow');  
-    }
-    function clickAgregarLink2(){
-        $('#divAgregarLinks1').hide('slow');
-        $('#divAgregarLinks2').show('slow');   
-        $('#divAgregarLinkResult').hide('slow');          
-    }
-    function clickAgregarLinkFinish(){
-        $('#divAgregarLinks1').hide('slow');
-        $('#divAgregarLinks2').hide('slow');   
-        $('#divAgregarLinkResult').show('slow');   
-        $('#divAgregarLinkResult').html('Adding links...');
-        
-        $.ajax({
-            type: "POST",
-            url: "ajax_addlink",
-            data: { 
-                links: $('#txtAgregarLinks').val(), 
-                pckname: $('#txtNomPaquete').val(), 
-                createdirpck: $('#chkCrearDirectorioPaquete').is(':checked'),
-                csrf: (typeof CSRF_TOKEN !== 'undefined' ? CSRF_TOKEN : '')
-                }, 
-            success: function(data) {
-                $('#divAgregarLinkResult').html(data);
-            }, 
-            error: function(){
-                $('#divAgregarLinkResult').html('<span class="error">Order could not be sent</span>');
-            }
-        });        
-    }
-    function clickLogout(){
-      window.location = 'logout';
-    }
-    function clickUpdate(){
-      window.location = 'main';
-    }    
+    var card = el('div', 'pkg');
+    var head = el('div', 'pkg-head');
+    var open = filterOn ? true : isExpanded(pkg);
 
-</script>
+    var toggle = el('button', 'pkg-toggle');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var titleWrap = el('div', 'pkg-title');
+    titleWrap.appendChild(el('span', 'caret', open ? '▾' : '▸'));
+    titleWrap.appendChild(el('span', 'pkg-name', pkg.nombre || '(package)'));
+    toggle.appendChild(titleWrap);
+
+    var summary = [STATE_LABEL[pkg.estado] || pkg.estado || ''];
+    summary.push((Number(pkg.porcentaje) || 0).toFixed(0) + '%');
+    if (pkg.tamano > 0) summary.push(fmtBytes(pkg.tamano));
+    var pspeed = fmtSpeed(pkg.velocidad);
+    if (pspeed) summary.push(pspeed);
+    if (pkg.ficherosTotal > 0) summary.push((pkg.ficherosCompletados || 0) + '/' + pkg.ficherosTotal);
+    if (pkg.ficherosConError > 0) summary.push(pkg.ficherosConError + ' failed');
+    toggle.appendChild(el('span', 'pkg-summary', summary.join(' · ')));
+    toggle.addEventListener('click', function () {
+      expanded[String(pkg.id)] = !isExpanded(pkg);
+      saveExpanded();
+      if (current) render(current);
+    });
+    head.appendChild(toggle);
+
+    var actions = el('div', 'pkg-actions');
+    if (pkg.pausable) actions.appendChild(makeButton('Pause', 'pausar', pkg.id));
+    if (pkg.reanudable) actions.appendChild(makeButton('Resume', 'reanudar', pkg.id));
+    if (pkg.reintentable) actions.appendChild(makeButton('Retry', 'reintentar', pkg.id));
+    actions.appendChild(makeButton('Remove', 'eliminar', pkg.id, 'danger',
+      'Remove package "' + (pkg.nombre || '') + '" (' + (pkg.ficherosTotal || 0) + ' files) from the list? Files on disk are kept.'));
+    head.appendChild(actions);
+    card.appendChild(head);
+    card.appendChild(progressBar(pkg.porcentaje));
+
+    if (open) {
+      var list = el('div', 'files');
+      if (shown.length === 0) list.appendChild(el('div', 'muted', 'No files'));
+      for (i = 0; i < shown.length; i++) list.appendChild(fileRow(shown[i]));
+      card.appendChild(list);
+    }
+    return card;
+  }
+
+  function render(data) {
+    current = data;
+    $('appState').textContent = APP_STATE[data.estado] || data.estado || '-';
+    $('appState').className = 'pill pill-' + (data.estado || 'parado');
+    $('globalSpeed').textContent = fmtSpeed(data.velocidad) || '—';
+    $('cntActive').textContent = (data.activas === null || data.activas === undefined) ? '-' : data.activas;
+    $('cntQueued').textContent = (data.enCola === null || data.enCola === undefined) ? '-' : data.enCola;
+    $('cntFailed').textContent = (data.erroneas === null || data.erroneas === undefined) ? '-' : data.erroneas;
+    $('cntDone').textContent = (data.completadas === null || data.completadas === undefined) ? '-' : data.completadas;
+    $('clock').textContent = data.hora || '';
+
+    var quota = $('quotaLine');
+    if (data.cuotaSegundos !== null && data.cuotaSegundos !== undefined && data.cuotaSegundos > 0) {
+      quota.textContent = 'MEGA quota wait: ' + fmtClock(data.cuotaSegundos);
+      quota.hidden = false;
+    } else {
+      quota.hidden = true;
+    }
+
+    var planLine = $('planLine');
+    if (data.planActivo && data.planTexto) {
+      planLine.hidden = false;
+      planLine.className = 'meta-line ' + (data.planPermitido ? 'ok' : 'warn');
+      planLine.textContent = 'Schedule ' + data.planTexto + (data.planPermitido ? ' · active now' : ' · outside window, downloads wait');
+    } else {
+      planLine.hidden = true;
+    }
+
+    var limitInput = $('txtLimit');
+    if (limitInput && document.activeElement !== limitInput) {
+      limitInput.value = (data.limiteKBs === null || data.limiteKBs === undefined) ? 0 : data.limiteKBs;
+    }
+
+    var list = $('queueList');
+    while (list.firstChild) list.removeChild(list.firstChild);
+    var packages = data.paquetes || [];
+    var shownPkgs = 0;
+    var anyRetryable = false, anyDone = false;
+    for (var i = 0; i < packages.length; i++) {
+      var files = packages[i].ficheros || [];
+      for (var f = 0; f < files.length; f++) {
+        if (files[f].reintentable) anyRetryable = true;
+        if (files[f].estado === 'completado') anyDone = true;
+      }
+      var node = packageCard(packages[i]);
+      if (node) { list.appendChild(node); shownPkgs += 1; }
+    }
+    $('bulkRow').hidden = !(anyRetryable || anyDone);
+    $('btnRetryAll').hidden = !anyRetryable;
+    $('btnCleanDone').hidden = !anyDone;
+    var filterOn = filter !== 'all' || search !== '';
+    $('queueCount').textContent = packages.length
+      ? (filterOn ? '(' + shownPkgs + '/' + packages.length + ')' : '(' + packages.length + ')')
+      : '';
+    var empty = $('queueEmpty');
+    empty.hidden = shownPkgs > 0;
+    empty.textContent = packages.length > 0 ? 'No tasks match the filter' : 'No tasks';
+  }
+
+  function loadQueue(force) {
+    return fetch('ajax_queue', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (res) {
+        if (res.status === 401) {
+          window.location = 'login';
+          var err = new Error('session expired');
+          err.session = true;
+          throw err;
+        }
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !data.ok) { flash((data && data.error) || 'Queue unavailable'); return; }
+        failCount = 0;
+        $('connLost').hidden = true;
+        var hora = data.hora;
+        data.hora = '';
+        var stable = JSON.stringify(data);
+        data.hora = hora;
+        if (!force && stable === lastSnapshot) {
+          $('clock').textContent = hora || '';
+          return;
+        }
+        lastSnapshot = stable;
+        render(data);
+      })
+      .catch(function (err) {
+        if (err && err.session) return;
+        failCount += 1;
+        if (failCount >= 2) $('connLost').hidden = false;
+      });
+  }
+
+  function poll() {
+    if (!document.hidden) loadQueue(false);
+  }
+
+  $('btnRefresh').addEventListener('click', function () { loadQueue(true); });
+  $('btnLogout').addEventListener('click', function () {
+    postForm('logout', {}).catch(function () { }).then(function () { window.location = 'login'; });
+  });
+  $('btnStart').addEventListener('click', function () {
+    flash('Starting...');
+    postForm('ajax_resumedownload', {}).then(function (text) { flash(stripTags(text)); loadQueue(true); })
+      .catch(function () { flash('Order could not be sent'); });
+  });
+  $('btnStop').addEventListener('click', function () {
+    flash('Stopping...');
+    postForm('ajax_stopdownload', {}).then(function (text) { flash(stripTags(text)); loadQueue(true); })
+      .catch(function () { flash('Order could not be sent'); });
+  });
+  $('btnAdd').addEventListener('click', function () {
+    var links = $('txtLinks').value.trim();
+    var resultBox = $('addResult');
+    if (!links) { resultBox.className = 'msg error'; resultBox.textContent = 'Paste at least one link'; return; }
+    resultBox.className = 'msg';
+    resultBox.textContent = 'Adding...';
+    postForm('ajax_addlink', {
+      links: links,
+      pckname: $('txtPackage').value.trim(),
+      createdirpck: $('chkDir').checked ? 'true' : 'false'
+    }).then(function (text) {
+      var failed = /class=['"]error['"]/i.test(text);
+      resultBox.className = 'msg ' + (failed ? 'error' : 'ok');
+      resultBox.textContent = stripTags(text);
+      if (!failed) $('txtLinks').value = '';
+      loadQueue(true);
+    }).catch(function () {
+      resultBox.className = 'msg error';
+      resultBox.textContent = 'Could not add links';
+    });
+  });
+  $('btnLimit').addEventListener('click', function () {
+    var raw = String($('txtLimit').value || '').trim();
+    if (!/^\d{1,9}$/.test(raw)) { flash('Invalid speed limit'); return; }
+    var button = this;
+    button.disabled = true;
+    postJson('ajax_limit', { limit: raw }).then(function (result) {
+      button.disabled = false;
+      if (!result.ok) { flash(result.error || 'Action failed'); return; }
+      flash(raw === '0' ? 'Speed limit removed' : 'Speed limit set to ' + raw + ' KB/s');
+      loadQueue(true);
+    }).catch(function () {
+      button.disabled = false;
+      flash('Action failed');
+    });
+  });
+
+  $('btnRetryAll').addEventListener('click', function () { runAction('reintentarfallidos', 0, this); });
+  $('btnCleanDone').addEventListener('click', function () {
+    runAction('limpiarcompletados', 0, this, 'Remove completed tasks from the list? Files on disk are kept.');
+  });
+  $('txtFilter').addEventListener('input', function () {
+    search = this.value.trim().toLowerCase();
+    if (current) render(current);
+  });
+  var chips = document.querySelectorAll('.chip');
+  for (var c = 0; c < chips.length; c++) {
+    chips[c].addEventListener('click', function () {
+      filter = this.getAttribute('data-filter') || 'all';
+      for (var j = 0; j < chips.length; j++) chips[j].className = 'chip' + (chips[j] === this ? ' active' : '');
+      if (current) render(current);
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) loadQueue(true); });
+  loadQueue(true);
+  setInterval(poll, 2500);
+})();
         ]]>
     </BodyJavaScript>
     <BodyMain comment="Content (key %CONTENT%) to be used in the main page.">
       <![CDATA[
-<div data-role="page" id="page1">
-  <div data-theme="b" data-role="header">
-      <h3>
-          %TITLE%
-      </h3>
-      <img
-        src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAQCAYAAAAS7Y8mAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAIGNIUk0AAHolAACAgwAA+f8AAIDpAAB1MAAA6mAAADqYAAAXb5JfxUYAAADOSURBVHjatJThDYIwFIQ/jQN0BNgAN6ib4AZuoJvoJrBBV3AD2eD8U+JLaUpj4JJLSl97vNzlFUkk7CUNWmKINWpoPxpJQesI8WxR+CAJoAEC4PjhHTnXG1ObgLOpLxH/YDv9SPKZLnys2c6LVvSJqCtccNHrmbYxlwrboHxtOAnnpjrrsYynLet4ZPbuZn0FXlZ4BC4Vwqo48zomSW+Gk1l3lXfGzJ5Prdg1vB54Gjvagi0OuGWCDDGfafcBqRnpKfr/10hv/gix17P5HQBgn7tY8ONzigAAAABJRU5ErkJggg=="
-        alt="Logout" title="Logout and exit" id="iconExit" onclick="clickLogout(); return false;"/>
-    <img 
-        src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAATCAYAAACZZ43PAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAIGNIUk0AAHolAACAgwAA+f8AAIDpAAB1MAAA6mAAADqYAAAXb5JfxUYAAADESURBVHjapJPRDcIwDEQPxADdgLJB2KCjdDNGYISMkBHIBu0X/PH4SYUVSoPFSZbycbk4d7YAbVQCui2OGgIAExD+EVgw/iowApF1XGr+QW/0kq6SgjwoSn35q8XN84VkiBMweEwcq8udN0Zr2NBI5aN2AMWOLOkkJ/bmnB33oiQkYQVmh8C81oEn/2DnwGviYPixFWNdR+Bhh6s1SPXLT8O7LzEue5AkdVUquRgWCseaeJaU7Qt91ck3pMJ1r3NcW6jXANQXykhCDRPfAAAAAElFTkSuQmCC"
-        alt="Refresh" title="Refresh" id="iconUpdate"  onclick="clickUpdate(); return false;" />
-
-  </div>
-            
-   %ERROR%
-
-  <div data-role="content">
-      <a data-role="button" data-theme="b" link="#" onclick="clickEstado(); return false;">Status</a>
-      <blockquote id="divEstado">Loading...</blockquote>
-  </div>
-
-  <div data-role="content">
-      <a data-role="button" data-theme="b link="#" onclick="clickIniciar(); return false;">Start</a>
-      <blockquote id="divIniciar">Starting...</blockquote>
-  </div>
-
-  <div data-role="content">
-      <a data-role="button" data-theme="b link="#" onclick="clickDetener(); return false;">Stop</a>
-      <blockquote id="divDetener">Stopping...</blockquote>
-  </div>
-
-  <div data-role="content">
-      <a data-role="button" data-theme="b link="#" onclick="clickAgregarLinks(); return false;">Add links</a>
-      <blockquote id="divAgregarLinks1" class="classAgregarLinks">
-          <div>1) Links</div>
-          <textarea id="txtAgregarLinks"></textarea>
-          <div class="botoneraAgregarLinks">
-              <a link="#" onclick="clickAgregarLink2(); return false;">
-              Next</a>
-          </div>
-      </blockquote>
-      <blockquote id="divAgregarLinks2" class="classAgregarLinks">
-          <div>2) Package name</div>
-          <input type="text" id="txtNomPaquete"></input>
-          <div>
-              <input type="checkbox" id="chkCrearDirectorioPaquete" /> 
-              <label for="chkCrearDirectorioPaquete">Create directory</label>
-          </div>
-          <div class="botoneraAgregarLinks">
-              <a link="#" onclick="clickAgregarLink1(); return false;">
-              Previous</a>&nbsp;&nbsp;
-              <a link="#" onclick="clickAgregarLinkFinish(); return false;">
-              Finish</a>
-          </div>
-      </blockquote>
-      <blockquote id="divAgregarLinkResult"></blockquote>
+<div class="topbar">
+  <h1>%TITLE%</h1>
+  <div class="actions">
+    <button type="button" class="btn" id="btnRefresh">Refresh</button>
+    <button type="button" class="btn" id="btnLogout">Logout</button>
   </div>
 </div>
+
+<div id="notice" class="notice" role="status" hidden></div>
+<div id="connLost" class="notice warn" role="alert" hidden>Connection lost. Retrying…</div>
+
+<section class="card summary">
+  <div class="summary-top">
+    <span class="pill" id="appState">…</span>
+    <span class="speed" id="globalSpeed">—</span>
+  </div>
+  <div class="stats">
+    <div><b id="cntActive">-</b><span>Active</span></div>
+    <div><b id="cntQueued">-</b><span>Queued</span></div>
+    <div><b id="cntFailed">-</b><span>Failed</span></div>
+    <div><b id="cntDone">-</b><span>Done</span></div>
+  </div>
+  <div class="quota" id="quotaLine" hidden></div>
+  <div id="planLine" class="meta-line" hidden></div>
+  <div class="meta-line limit-line">
+    <label for="txtLimit">Speed limit</label>
+    <span class="limit-edit">
+      <input type="number" id="txtLimit" min="0" step="1" inputmode="numeric" aria-label="Speed limit in KB/s" title="Global speed limit in KB/s. 0 = unlimited." />
+      <span class="unit">KB/s</span>
+      <button type="button" class="btn" id="btnLimit">Apply</button>
+    </span>
+  </div>
+  <div class="controls">
+    <button type="button" class="btn primary" id="btnStart">Start</button>
+    <button type="button" class="btn" id="btnStop">Stop</button>
+    <span class="clock" id="clock"></span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Add links</h2>
+  <textarea id="txtLinks" rows="3" placeholder="https://mega.nz/file/..."></textarea>
+  <div class="add-row">
+    <input type="text" id="txtPackage" placeholder="Package name (optional)" />
+    <label class="check"><input type="checkbox" id="chkDir" /> Create directory</label>
+  </div>
+  <button type="button" class="btn primary" id="btnAdd">Add links</button>
+  <div id="addResult" class="msg" role="status"></div>
+</section>
+
+<section class="card">
+  <div class="queue-head">
+    <h2>Queue <span class="muted" id="queueCount"></span></h2>
+    <input type="search" id="txtFilter" placeholder="Filter name" aria-label="Filter tasks by name" />
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by state">
+    <button type="button" class="chip active" data-filter="all">All</button>
+    <button type="button" class="chip" data-filter="active">Active</button>
+    <button type="button" class="chip" data-filter="queued">Queued</button>
+    <button type="button" class="chip" data-filter="failed">Failed</button>
+    <button type="button" class="chip" data-filter="done">Done</button>
+  </div>
+  <div class="bulk" id="bulkRow" hidden>
+    <button type="button" class="btn" id="btnRetryAll" hidden>Retry all failed</button>
+    <button type="button" class="btn" id="btnCleanDone" hidden>Clean completed</button>
+  </div>
+  <div id="queueList" class="queue"></div>
+  <div id="queueEmpty" class="muted empty" hidden>No tasks</div>
+</section>
         ]]>
     </BodyMain>
-    <BodyLogin comment="Content (key %CONTENT%) to be used in the login page">
+    <BodyLogin comment="Content (key %CONTENT%) to be used in the login page.">
       <![CDATA[
-    <div data-role="page" id="page1">
-       <div data-role="content">
-        %ERROR%
-        <form name="input" action="login" method="post" data-ajax="false">
-        
-          <label for="Password" class="ui-hidden-accessible">Password:</label>
-          <input type="password" name="Password" id="Password" value="" placeholder="Password"/>
-             
-          <input type="submit" value="Login" data-theme="b">
-        </form>  
-       </div>
-      </div>
+<div class="login-wrap">
+  <form class="card login" method="post" action="login">
+    <h1>MegaDownloader</h1>
+    <label for="Password">Password</label>
+    <input type="password" id="Password" name="Password" autocomplete="current-password" autofocus />
+    <button type="submit" class="btn primary wide">Login</button>
+  </form>
+</div>
         ]]>
     </BodyLogin>
   </Content>
-    
 </Data>

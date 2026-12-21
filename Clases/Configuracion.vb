@@ -148,7 +148,7 @@ Public Class Configuracion
 	
 	Public IniciarConWindows As Boolean
 
-	''' <summary>P1-1:用户选择"不再提示"后,mega:// 注册失败不再弹框(仍写日志)。</summary>
+	''' <summary>P1-1/F5:用户选择"不再提示"后,启动时不再询问 mega:// 协议注册。</summary>
 	Public NoMostrarAvisoURI As Boolean
 	
 	Public NivelLog As Log.LevelLogType

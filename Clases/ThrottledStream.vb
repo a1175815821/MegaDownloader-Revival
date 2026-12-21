@@ -39,6 +39,15 @@ Public Class ThrottledStream
     ''' </summary>
     ''' <remarks></remarks>
     Private _abort As Boolean
+    Private _isThrottling As Boolean
+
+    ' A blocked network read is idle; a successful read waiting on the deliberate
+    ' speed limit is not. Read by the download idle watchdog.
+    Friend ReadOnly Property IsThrottling As Boolean
+        Get
+            Return Threading.Volatile.Read(_isThrottling)
+        End Get
+    End Property
 
 #End Region
 
@@ -280,6 +289,7 @@ Public Class ThrottledStream
                 Dim toSleep As Integer = CInt(wakeElapsed - elapsedMilliseconds)
                 If toSleep > 0 Then
                     ' New system
+                    Threading.Volatile.Write(_isThrottling, True)
                     Try
                         ' P3-4: monotonic sleep deadline. The old code slept "until
                         ' DateTime.UtcNow reached a wall-clock timestamp" — an NTP step
@@ -297,6 +307,8 @@ Public Class ThrottledStream
                             If remaining > 0 Then Thread.Sleep(remaining)
                         End If
                     Catch generatedExceptionName As ThreadAbortException
+                    Finally
+                        Threading.Volatile.Write(_isThrottling, False)
                     End Try
 
                 End If

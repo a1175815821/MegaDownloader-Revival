@@ -13,6 +13,7 @@ Public Class DescompresorController
 
     Private Class QueueItem
         Public Key As String
+        Public ArchiveKey As String
         Public Source As String
         Public Password As String
         Public CreateDirectory As Boolean
@@ -126,8 +127,7 @@ Public Class DescompresorController
             If worker.CancellationPending OrElse IsCancelRequested() Then
                 ' 关机取消：通知为"待续传"而非失败，否则任务被落盘记为 Erroneo，
                 ' 重启后显示失败、进失败横幅，与强杀/断电行为不一致。
-                NotifyDownloads(item.Codes.ToArray(), item.TaskCallbacks, True, False, "")
-                FinishCurrent(item, False, "")
+                FinishCurrent(item, False, "", deferred:=True)
                 Return
             End If
 
@@ -183,8 +183,7 @@ Public Class DescompresorController
             ElseIf wasCancelled AndAlso (worker.CancellationPending OrElse IsCancelRequested()) Then
                 ' 关机取消中断了解压：任务下载已完成、解压回滚干净，
                 ' 通知为待续传（EsperandoVolumenes），重启归一化回 EnCola 重解压。
-                NotifyDownloads(item.Codes.ToArray(), item.TaskCallbacks, True, False, "")
-                FinishCurrent(item, False, "")
+                FinishCurrent(item, False, "", deferred:=True)
             ElseIf Not wasCancelled AndAlso Not worker.CancellationPending AndAlso Not IsCancelRequested() AndAlso
                    (TypeOf extractor.Exception Is IncompleteArchiveException OrElse
                     TypeOf extractor.Exception Is SharpCompress.Common.IncompleteArchiveException OrElse
@@ -199,7 +198,8 @@ Public Class DescompresorController
         End Try
     End Sub
 
-    Private Sub FinishCurrent(item As QueueItem, success As Boolean, message As String, Optional seal As String = Nothing)
+    Private Sub FinishCurrent(item As QueueItem, success As Boolean, message As String, Optional seal As String = Nothing,
+                              Optional deferred As Boolean = False)
         Dim codes As String()
         SyncLock Mutex
             If Not Object.ReferenceEquals(_current, item) Then Return
@@ -211,7 +211,7 @@ Public Class DescompresorController
             _current = Nothing
             _currentPath = Nothing
         End SyncLock
-        NotifyDownloads(codes, item.TaskCallbacks, False, success, message)
+        NotifyDownloads(codes, item.TaskCallbacks, deferred, success, message)
     End Sub
 
     Private Sub NotifyDownloads(codes As IEnumerable(Of String), callbacks As Dictionary(Of String, Action(Of Boolean, Boolean, String)),
@@ -402,53 +402,53 @@ Public Class DescompresorController
             Dim completed As Boolean = False
             SyncLock Mutex
                 If _cancelRequested Then Return False
-                Dim item As QueueItem = Nothing
-                If _current IsNot Nothing AndAlso String.Equals(_current.Key, key, StringComparison.OrdinalIgnoreCase) Then
-                    ' 同一压缩包的用户各自带密码：密码不同就不能合并入队，
-                    ' 否则后者的密码被吞、按先入者的密码必然解错且两任务一起陪判失败。
-                    ' 合并分支不落盘后者密码，只在密码相同时合并。
-                    If Not String.Equals(_current.Password, Password, StringComparison.Ordinal) Then
-                        item = New QueueItem With {.Key = key & "#pw2", .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
-                        item.Codes.Add(Code)
-                        If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
-                        _colaElementos(item.Key) = item
-                        Return True
-                    End If
+                ' 1) 同一压缩包且密码相同的任务合并到现有项（当前/排队/等卷）。
+                If _current IsNot Nothing AndAlso
+                   String.Equals(_current.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) AndAlso
+                   String.Equals(_current.Password, Password, StringComparison.Ordinal) Then
                     _current.Codes.Add(Code)
                     If callback IsNot Nothing Then _current.TaskCallbacks(Code) = callback
                     Return True
                 End If
-                If _colaElementos.TryGetValue(key, item) Then
-                    If Not String.Equals(item.Password, Password, StringComparison.Ordinal) Then
-                        item = New QueueItem With {.Key = key & "#pw2", .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
-                        item.Codes.Add(Code)
-                        If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
-                        _colaElementos(item.Key) = item
-                        Return True
+                Dim matching As QueueItem = Nothing
+                For Each candidate As QueueItem In _colaElementos.Values
+                    If String.Equals(candidate.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) AndAlso
+                       String.Equals(candidate.Password, Password, StringComparison.Ordinal) Then
+                        matching = candidate
+                        Exit For
                     End If
-                    item.Codes.Add(Code)
-                    If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
+                Next
+                If matching IsNot Nothing Then
+                    matching.Codes.Add(Code)
+                    If callback IsNot Nothing Then matching.TaskCallbacks(Code) = callback
                     Return True
                 End If
-                If _esperandoVolumenes.TryGetValue(key, item) Then
-                    If Not String.Equals(item.Password, Password, StringComparison.Ordinal) Then
-                        ' 等卷中的同包异密码：单独立项排队，不合并、不立即通知。
-                        Dim pwItem As New QueueItem With {.Key = key & "#pw2", .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
-                        pwItem.Codes.Add(Code)
-                        If callback IsNot Nothing Then pwItem.TaskCallbacks(Code) = callback
-                        _colaElementos(pwItem.Key) = pwItem
-                        Return True
+                For Each candidate As QueueItem In _esperandoVolumenes.Values
+                    If String.Equals(candidate.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) AndAlso
+                       String.Equals(candidate.Password, Password, StringComparison.Ordinal) Then
+                        matching = candidate
+                        Exit For
                     End If
-                    If item.Codes.Add(Code) Then item.RetryUtc = Date.UtcNow
-                    If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
+                Next
+                If matching IsNot Nothing Then
+                    If matching.Codes.Add(Code) Then matching.RetryUtc = Date.UtcNow
+                    If callback IsNot Nothing Then matching.TaskCallbacks(Code) = callback
                     deferred = True
+                ElseIf HasActiveArchiveLocked(key) Then
+                    ' 同一压缩包已有异密码任务：另起唯一键排队的独立项，绝不覆盖已有项。
+                    Dim passwordKey As String = NextPasswordKeyLocked(key)
+                    Dim pwItem As New QueueItem With {.Key = passwordKey, .ArchiveKey = key, .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
+                    pwItem.Codes.Add(Code)
+                    If callback IsNot Nothing Then pwItem.TaskCallbacks(Code) = callback
+                    _colaElementos(passwordKey) = pwItem
+                    Return True
                 Else
                     Dim previousSeal As String = Nothing
                     If Not _rutasCompletadas.TryGetValue(key, previousSeal) OrElse checkedSeal Then
                         completed = seal IsNot Nothing AndAlso seal = previousSeal
                         If Not completed Then
                             _rutasCompletadas.Remove(key)
-                            item = New QueueItem With {.Key = key, .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
+                            Dim item As New QueueItem With {.Key = key, .ArchiveKey = key, .Source = original, .Password = Password, .CreateDirectory = CrearDirectorio}
                             item.Codes.Add(Code)
                             If callback IsNot Nothing Then item.TaskCallbacks(Code) = callback
                             _colaElementos(key) = item
@@ -464,6 +464,32 @@ Public Class DescompresorController
             ' Compute a complete group stamp outside the controller lock.
             seal = ArchiveSeal(PresentVolumes(original, volume))
             checkedSeal = True
+        Loop
+    End Function
+
+    ' Caller must hold Mutex.
+    Private Function HasActiveArchiveLocked(key As String) As Boolean
+        If _current IsNot Nothing AndAlso String.Equals(_current.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) Then Return True
+        For Each candidate As QueueItem In _colaElementos.Values
+            If String.Equals(candidate.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) Then Return True
+        Next
+        For Each candidate As QueueItem In _esperandoVolumenes.Values
+            If String.Equals(candidate.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) Then Return True
+        Next
+        Return False
+    End Function
+
+    ' Caller must hold Mutex. A NUL cannot occur in a Windows path, so this key
+    ' can never collide with the archive key of another real file.
+    Private Function NextPasswordKeyLocked(baseKey As String) As String
+        Dim number As Integer = 2
+        Do
+            Dim candidate As String = baseKey & vbNullChar & "pw" & number.ToString(Globalization.CultureInfo.InvariantCulture)
+            If Not _colaElementos.ContainsKey(candidate) AndAlso Not _esperandoVolumenes.ContainsKey(candidate) AndAlso
+               (_current Is Nothing OrElse Not String.Equals(_current.Key, candidate, StringComparison.OrdinalIgnoreCase)) Then
+                Return candidate
+            End If
+            number += 1
         Loop
     End Function
 

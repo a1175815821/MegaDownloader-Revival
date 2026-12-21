@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Security;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
@@ -45,11 +46,211 @@ public partial class RegressionTests {
         public int? ControlRemotoObtenerDescargasErroneas() { return null; }
         public int? ControlRemotoObtenerDescargasEnCola() { return null; }
         public DownloaderEstado ControlRemotoObtenerEstado() { return DownloaderEstado.Parado; }
-        public void ControlRemotoDescargar() { }
+        public string ControlRemotoDescargar() { return ""; }
         public void ControlRemotoParar() { }
         public string ControlRemotoAgregarLinks(string links,string package,bool directory) {
             throw new IOException("test-only directory diagnostic");
         }
+        public string ControlRemotoObtenerCola() { return "{\"ok\":true,\"paquetes\":[]}"; }
+        public string ControlRemotoAccionCola(string id,string action) { return ""; }
+        public string ControlRemotoFijarLimite(int kbs) { return ""; }
+    }
+
+    // ---------- Web remote 2.0: self-contained page, queue snapshot and task actions ----------
+    static void RemoteQueueActions() {
+        var main=(Main)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Main));
+        GC.SuppressFinalize(main);
+        main.Config=(Configuracion)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Configuracion));
+        main.Config.DownloadSchedule=new DownloadScheduleSettings();
+        var packages=new List<Paquete>();
+        typeof(Main).GetField("ListaPaquetes",hidden).SetValue(main,packages);
+        var package=new Paquete { Nombre="pkg-one", RutaLocal=root };
+        var downloading=new Fichero("https://mega.nz/file/AAAAAAAA#BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB") { NombreFichero="alpha.bin" };
+        downloading.FileID="AAAAAAAA"; downloading.FileKey="BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
+        downloading.EstadoDescarga=Estado.Descargando; downloading.Porcentaje=42.5m;
+        downloading.TamanoBytes=1048576; downloading.BytesDescargados=445644; downloading.VelocidadKBs=512m;
+        var failed=new Fichero("https://mega.nz/file/CCCCCCCC#DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD") { NombreFichero="beta.bin" };
+        failed.FileID="CCCCCCCC"; failed.FileKey="DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD";
+        failed.EstadoDescarga=Estado.Erroneo; failed.DescripcionError="boom <script>";
+        package.AgregarFichero(downloading); package.AgregarFichero(failed);
+        packages.Add(package);
+        var package2=new Paquete { Nombre="pkg-two", RutaLocal=root };
+        var downloading2=new Fichero("https://mega.nz/file/EEEEEEEE#FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF") { NombreFichero="gamma.bin" };
+        downloading2.FileID="EEEEEEEE"; downloading2.FileKey="FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF";
+        downloading2.EstadoDescarga=Estado.Descargando;
+        var failed2=new Fichero("https://mega.nz/file/GGGGGGGG#HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH") { NombreFichero="delta.bin" };
+        failed2.FileID="GGGGGGGG"; failed2.FileKey="HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH";
+        failed2.EstadoDescarga=Estado.Erroneo; failed2.DescripcionError="late";
+        package2.AgregarFichero(downloading2); package2.AgregarFichero(failed2);
+        packages.Add(package2);
+        MegaQuotaManager.ClearQuota();
+        int port=FreePort();
+        var server=new HttpServer.HttpServer();
+        server.Add(new WebInterfaceModule(main,null,"fixture","Test",5,"en-US"));
+        server.Start(IPAddress.Loopback,port);
+        try {
+            var cookies=new CookieContainer();
+            Func<string,string,HttpWebRequest> request=(path,form)=>{
+                var req=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+path);
+                req.Proxy=null;req.Timeout=5000;req.ReadWriteTimeout=5000;req.CookieContainer=cookies;
+                if(form!=null) {
+                    byte[] body=System.Text.Encoding.UTF8.GetBytes(form);
+                    req.Method="POST";req.ContentType="application/x-www-form-urlencoded";req.ContentLength=body.Length;
+                    using(var stream=req.GetRequestStream())stream.Write(body,0,body.Length);
+                }
+                return req;
+            };
+            Func<string,string,HttpWebResponse> send=(path,form)=>(HttpWebResponse)request(path,form).GetResponse();
+            Func<string,string,string> read=(path,form)=>{
+                using(var res=send(path,form))
+                using(var reader=new StreamReader(res.GetResponseStream()))return reader.ReadToEnd();
+            };
+            string page; WebHeaderCollection pageHeaders;
+            using(var res=send("/login","Password=fixture"))
+            using(var reader=new StreamReader(res.GetResponseStream())) { page=reader.ReadToEnd(); pageHeaders=res.Headers; }
+            string token=Regex.Match(page,"CSRF_TOKEN='([a-f0-9]+)'").Groups[1].Value;
+            Check(token.Length==32,"remote queue fixture logs in through the real HTTP module");
+            string csp=pageHeaders["Content-Security-Policy"] ?? "";
+            Check(pageHeaders["X-Content-Type-Options"]=="nosniff" && pageHeaders["X-Frame-Options"]=="DENY" &&
+                  csp.Contains("default-src 'none'") && csp.Contains("frame-ancestors 'none'") &&
+                  pageHeaders["Cache-Control"]=="no-store",
+                "remote control responses send hardening headers and are not cached");
+            using(var css=send("/style.css",null))
+                Check((css.Headers["Cache-Control"] ?? "").Contains("max-age=604800"),
+                    "static style sheet keeps its long-lived cache policy");
+            Check(!page.Contains("googleapis") && !page.Contains("aspnetcdn") && !page.Contains("jquery"),
+                "remote control page is self-contained (no external CDN scripts)");
+            Check(page.Contains("ajax_queue") && page.Contains("ajax_action") && page.Contains("ajax_limit") &&
+                  page.Contains("txtLimit") && page.Contains("planLine") && page.Contains("chip") &&
+                  page.Contains("btnRetryAll") && page.Contains("btnCleanDone"),
+                "remote control page exposes queue actions, filters, speed limit and schedule info");
+            string queue=read("/ajax_queue",null);
+            Check(queue.Contains("\"ok\":true") && queue.Contains("\"nombre\":\"pkg-one\"") &&
+                  queue.Contains("\"nombre\":\"alpha.bin\"") && queue.Contains("\"estado\":\"descargando\"") &&
+                  queue.Contains("\"porcentaje\":42.5") && queue.Contains("\"error\":\"boom <script>\""),
+                "queue snapshot exposes package, files, progress and error text as JSON");
+            Check(queue.Contains("\"planActivo\":false") && queue.Contains("\"planPermitido\":true") &&
+                  queue.Contains("\"limiteKBs\":0") && queue.Contains("\"ficherosTotal\":2") &&
+                  queue.Contains("\"ficherosCompletados\":0") && queue.Contains("\"ficherosConError\":1") &&
+                  queue.Contains("\"ficherosActivos\":1"),
+                "queue snapshot exposes schedule state, speed limit and per-package counters");
+            string alphaJson=Regex.Match(queue,"\\{[^{}]*\"nombre\":\"alpha\\.bin\"[^{}]*\\}").Value;
+            string betaJson=Regex.Match(queue,"\\{[^{}]*\"nombre\":\"beta\\.bin\"[^{}]*\\}").Value;
+            Check(alphaJson.Contains("\"pausable\":true") && alphaJson.Contains("\"reanudable\":false") &&
+                  betaJson.Contains("\"reintentable\":true") && betaJson.Contains("\"reanudable\":true") &&
+                  betaJson.Contains("\"pausable\":false"),
+                "queue snapshot flags match the server-side action rules per file");
+            string pkgJson=queue.Substring(0,queue.IndexOf("\"ficheros\":["));
+            Check(pkgJson.Contains("\"carpeta\":") && pkgJson.Contains("\"pausable\":true") &&
+                  pkgJson.Contains("\"reanudable\":true") && pkgJson.Contains("\"reintentable\":true"),
+                "queue snapshot aggregates package flags and folder");
+            int pkgId=int.Parse(Regex.Match(queue,"\"id\":(\\d+),\"nombre\":\"pkg-one\"").Groups[1].Value);
+            int downloadingId=int.Parse(Regex.Match(queue,"\"id\":(\\d+),\"nombre\":\"alpha.bin\"").Groups[1].Value);
+            int failedId=int.Parse(Regex.Match(queue,"\"id\":(\\d+),\"nombre\":\"beta.bin\"").Groups[1].Value);
+            int pkg2Id=int.Parse(Regex.Match(queue,"\"id\":(\\d+),\"nombre\":\"pkg-two\"").Groups[1].Value);
+            Check(pkgId!=downloadingId && downloadingId!=failedId && pkg2Id!=pkgId,"queue snapshot assigns distinct task ids");
+
+            // Schedule gate: an enabled schedule outside its window must block remote resume.
+            main.Config.DownloadSchedule=new DownloadScheduleSettings { Enabled=true, Daily=false,
+                OnceStart=DateTime.Now.AddDays(-2), OnceEnd=DateTime.Now.AddDays(-1) };
+            string scheduled=read("/ajax_queue",null);
+            Check(scheduled.Contains("\"planActivo\":true") && scheduled.Contains("\"planPermitido\":false") &&
+                  scheduled.Contains("\"planTexto\":\""),
+                "queue snapshot reports an active schedule that is outside its window");
+            string outsideResume=read("/ajax_action","id="+downloadingId+"&action=reanudar&csrf="+token);
+            Check(outsideResume.Contains("\"ok\":false") &&
+                  (outsideResume.Contains("Schedule_Outside") || outsideResume.Contains("scheduled download window")),
+                "remote resume is blocked outside the scheduled window");
+            main.Config.DownloadSchedule=new DownloadScheduleSettings();
+
+            // Remote global speed limit.
+            string limitForbidden=read("/ajax_limit","limit=512&csrf=wrong");
+            Check(limitForbidden.Contains("\"ok\":false") && main.Config.LimiteVelocidadKBs==0,
+                "remote speed limit rejects a wrong CSRF token");
+            string limitBad=read("/ajax_limit","limit=abc&csrf="+token);
+            Check(limitBad.Contains("\"ok\":false") && main.Config.LimiteVelocidadKBs==0,
+                "remote speed limit rejects a non-numeric value");
+            var controller=ThrottledStreamController.GetController();
+            var globalField=typeof(ThrottledStreamController).GetField("_globalMaxSpeed",hidden);
+            string limitSet=read("/ajax_limit","limit=512&csrf="+token);
+            Check(limitSet.Contains("\"ok\":true") && main.Config.LimiteVelocidadKBs==512 &&
+                  (long)globalField.GetValue(controller)==512*1024,
+                "remote speed limit updates the configuration and the global throttle");
+            string limitClear=read("/ajax_limit","limit=0&csrf="+token);
+            Check(limitClear.Contains("\"ok\":true") && main.Config.LimiteVelocidadKBs==0 &&
+                  (long)globalField.GetValue(controller)==0,
+                "remote speed limit 0 removes the global throttle");
+
+            // File-level actions.
+            string forbidden=read("/ajax_action","id="+downloadingId+"&action=pausar&csrf=wrong");
+            Check(forbidden.Contains("\"ok\":false") && !downloading.PausaIndividual,
+                "remote task action rejects a wrong CSRF token");
+            string paused=read("/ajax_action","id="+downloadingId+"&action=pausar&csrf="+token);
+            Check(paused.Contains("\"ok\":true") && downloading.PausaIndividual,
+                "remote pause marks the downloading file as individually paused");
+            string retried=read("/ajax_action","id="+failedId+"&action=reintentar&csrf="+token);
+            Check(retried.Contains("\"ok\":true") && failed.EstadoDescarga==Estado.EnCola && !failed.PausaIndividual,
+                "remote retry resets a failed file back to the queue");
+            string removed=read("/ajax_action","id="+failedId+"&action=eliminar&csrf="+token);
+            Check(removed.Contains("\"ok\":true") && !package.ListaFicheros.Contains(failed),
+                "remote remove drops the task from the list without touching the file");
+
+            // Package-level actions use the package id from the same snapshot.
+            string pausedPkg=read("/ajax_action","id="+pkg2Id+"&action=pausar&csrf="+token);
+            Check(pausedPkg.Contains("\"ok\":true") && downloading2.PausaIndividual,
+                "remote pause on a package id pauses its downloading files");
+            downloading2.EstadoDescarga=Estado.Pausado; // Pause() only flips this when a live downloader exists.
+            failed2.EsErrorPermanente=true; // keep the package resume from starting a real worker for the failed file in this fixture
+            string resumedPkg=read("/ajax_action","id="+pkg2Id+"&action=reanudar&csrf="+token);
+            failed2.EsErrorPermanente=false;
+            Check(resumedPkg.Contains("\"ok\":true") && !downloading2.PausaIndividual && downloading2.DescargaIndividual,
+                "remote resume on a package id resumes its paused files");
+            string retriedPkg=read("/ajax_action","id="+pkg2Id+"&action=reintentar&csrf="+token);
+            Check(retriedPkg.Contains("\"ok\":true") && failed2.EstadoDescarga==Estado.EnCola && !failed2.PausaIndividual,
+                "remote retry on a package id resets its failed files to the queue");
+            string removedPkg=read("/ajax_action","id="+pkg2Id+"&action=eliminar&csrf="+token);
+            Check(removedPkg.Contains("\"ok\":true") && !packages.Contains(package2),
+                "remote remove on a package id drops the package from the queue");
+
+            // Queue-level bulk actions (id is ignored).
+            var package3=new Paquete { Nombre="pkg-three", RutaLocal=root };
+            var done3=new Fichero("https://mega.nz/file/IIIIIIII#"+new string('J',43)) { NombreFichero="omega.bin" };
+            done3.FileID="IIIIIIII"; done3.FileKey=new string('J',43);
+            done3.EstadoDescarga=Estado.Completado;
+            var failed3=new Fichero("https://mega.nz/file/KKKKKKKK#"+new string('L',43)) { NombreFichero="sigma.bin" };
+            failed3.FileID="KKKKKKKK"; failed3.FileKey=new string('L',43);
+            failed3.EstadoDescarga=Estado.Erroneo; failed3.DescripcionError="late";
+            package3.AgregarFichero(done3); package3.AgregarFichero(failed3);
+            packages.Add(package3);
+            string retryAll=read("/ajax_action","id=0&action=reintentarfallidos&csrf="+token);
+            Check(retryAll.Contains("\"ok\":true") && failed3.EstadoDescarga==Estado.EnCola && done3.EstadoDescarga==Estado.Completado,
+                "remote retry-all resets non-permanent failures and leaves completed tasks alone");
+            string cleanDone=read("/ajax_action","id=0&action=limpiarcompletados&csrf="+token);
+            Check(cleanDone.Contains("\"ok\":true") && !package3.ListaFicheros.Contains(done3) &&
+                  package3.ListaFicheros.Contains(failed3),
+                "remote clean-completed drops completed tasks from the list without touching the files");
+
+            string missing=read("/ajax_action","id=99999999&action=pausar&csrf="+token);
+            Check(missing.Contains("\"ok\":false") && missing.Contains("Task not found"),
+                "remote action on an unknown id reports a JSON error");
+
+            // Logout is a state change: GET must not end the session, POST + CSRF must.
+            using(send("/logout",null)) { }
+            Check(read("/ajax_queue",null).Contains("\"ok\":true"),
+                "GET logout does not end the session");
+            using(send("/logout","csrf="+token)) { }
+            string afterLogout;
+            try { afterLogout=read("/ajax_queue",null); }
+            catch(WebException ex) {
+                using(var response=(HttpWebResponse)ex.Response)
+                using(var reader=new StreamReader(response.GetResponseStream())) {
+                    Check(response.StatusCode==HttpStatusCode.Unauthorized,"logged-out queue request returns HTTP 401");
+                    afterLogout=reader.ReadToEnd();
+                }
+            }
+            Check(afterLogout.Contains("\"ok\":false") && afterLogout.Contains("session expired"),
+                "POST logout with CSRF clears the session");
+        } finally { server.Stop(); MegaQuotaManager.ClearQuota(); }
     }
 
     static void RemoteAddLinksError() {
