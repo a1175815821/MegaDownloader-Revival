@@ -529,6 +529,201 @@ Public Class Configuration
         Me.Close()
     End Sub
 
+    ''' <summary>保存失败回滚用快照：对话框在调用 GuardarXML 前会把 30+ 字段直接写进共享的
+    ''' Config，一旦写盘失败必须整体还原，否则 5 秒后台存盘会把用户被告知"未保存"的
+    ''' 修改静默落盘，而代理/限速/服务器等运行时动作并未应用。</summary>
+    Private Class ConfigRollback
+        Public Password As String
+        Public VLCPath As String
+        Public Usuario As String
+        Public RutaDefecto As String
+        Public ExtraerAutomaticamente As Boolean
+        Public AnalizarPortapapeles As Boolean
+        Public CrearDirectorioPaquete As Boolean
+        Public ComenzarDescargando As Boolean
+        Public TamanoBufferKB As Integer
+        Public TamanoPaqueteKB As Integer
+        Public ConexionesPorFichero As Integer
+        Public DescargasSimultaneas As Integer
+        Public ResetearErrores As Boolean
+        Public QuotaBreakthroughMode As Boolean
+        Public ApagarPC As Boolean
+        Public CheckUpdates As Boolean
+        Public UpdateManualOnly As Boolean
+        Public UpdateCheckIntervalHours As Integer
+        Public SubscriptionChecksPaused As Boolean
+        Public NewSubscriptionCheckMinutes As Integer?
+        Public NewSubscriptionAutoQueue As Boolean?
+        Public MantenerUltimaConfiguracion As Boolean
+        Public IniciarConWindows As Boolean
+        Public ResetearErroresPeriodoMinutos As Integer
+        Public UsarProxy As Boolean
+        Public ProxyPassword As String
+        Public ProxyPasswordNeedsReentry As Boolean
+        Public ProxyUser As String
+        Public ProxyPort As Integer
+        Public ProxyIP As String
+        Public LimiteVelocidadKBs As Integer
+        Public ServidorStreamingActivo As Boolean
+        Public ServidorStreamingPuerto As Integer
+        Public ServidorStreamingPassword As String
+        Public ServidorStreamingPasswordNeedsReentry As Boolean
+        Public ServidorWebActivo As Boolean
+        Public ServidorWebPermitirLAN As Boolean
+        Public ServidorWebBindIP As String
+        Public ServidorWebNombre As String
+        Public ServidorWebPassword As String
+        Public ServidorWebRutaPlantilla As String
+        Public ServidorWebPuerto As Integer
+        Public ServidorWebTimeout As Integer
+        Public Idioma As String
+        Public NivelLog As Log.LevelLogType
+        Public PrioridadDescompresion As DescompresionPriority
+        Public Tema As ConfiguracionUI.ThemeModeType
+        Public ListaPreSharedKeys As List(Of Security.SecureString)
+        Public NoMostrarAvisoURI As Boolean
+        Public ELCAccounts As List(Of Tuple(Of String, String, String, String, Boolean))
+    End Class
+
+    Private Shared Function SafeSecretText(value As Security.SecureString) As String
+        If value Is Nothing Then Return String.Empty
+        Try
+            Return Criptografia.ToInsecureString(value)
+        Catch
+            Return String.Empty
+        End Try
+    End Function
+
+    Private Shared Function CaptureConfigRollback(c As Configuracion) As ConfigRollback
+        Dim elc As List(Of Tuple(Of String, String, String, String, Boolean)) = Nothing
+        If c.ELCAccounts IsNot Nothing Then
+            elc = New List(Of Tuple(Of String, String, String, String, Boolean))
+            SyncLock ELCAccountHelper.ELCAccountsLock
+                For Each a As ELCAccountHelper.Account In c.ELCAccounts
+                    elc.Add(Tuple.Create(a.Alias, a.URL, SafeSecretText(a.User),
+                                         SafeSecretText(a.Key), a.DefaultAccount))
+                Next
+            End SyncLock
+        End If
+        Dim oldPassword As String = ""
+        Dim oldUsuario As String = ""
+        Try
+            oldPassword = c.Password
+        Catch
+        End Try
+        Try
+            oldUsuario = c.Usuario
+        Catch
+        End Try
+        Dim oldTema As ConfiguracionUI.ThemeModeType = ConfiguracionUI.ThemeModeType.Light
+        If c.ConfigUI IsNot Nothing Then oldTema = c.ConfigUI.Tema
+        Return New ConfigRollback With {
+            .Password = oldPassword, .VLCPath = c.VLCPath, .Usuario = oldUsuario, .RutaDefecto = c.RutaDefecto,
+            .ExtraerAutomaticamente = c.ExtraerAutomaticamente, .AnalizarPortapapeles = c.AnalizarPortapapeles,
+            .CrearDirectorioPaquete = c.CrearDirectorioPaquete, .ComenzarDescargando = c.ComenzarDescargando,
+            .TamanoBufferKB = c.TamanoBufferKB, .TamanoPaqueteKB = c.TamanoPaqueteKB,
+            .ConexionesPorFichero = c.ConexionesPorFichero, .DescargasSimultaneas = c.DescargasSimultaneas,
+            .ResetearErrores = c.ResetearErrores, .QuotaBreakthroughMode = c.QuotaBreakthroughMode,
+            .ApagarPC = c.ApagarPC, .CheckUpdates = c.CheckUpdates, .UpdateManualOnly = c.UpdateManualOnly,
+            .UpdateCheckIntervalHours = c.UpdateCheckIntervalHours,
+            .SubscriptionChecksPaused = c.SubscriptionChecksPaused,
+            .NewSubscriptionCheckMinutes = c.NewSubscriptionCheckMinutes,
+            .NewSubscriptionAutoQueue = c.NewSubscriptionAutoQueue,
+            .MantenerUltimaConfiguracion = c.MantenerUltimaConfiguracion, .IniciarConWindows = c.IniciarConWindows,
+            .ResetearErroresPeriodoMinutos = c.ResetearErroresPeriodoMinutos,
+            .UsarProxy = c.UsarProxy, .ProxyPassword = c.ProxyPassword,
+            .ProxyPasswordNeedsReentry = c.ProxyPasswordNeedsReentry, .ProxyUser = c.ProxyUser,
+            .ProxyPort = c.ProxyPort, .ProxyIP = c.ProxyIP, .LimiteVelocidadKBs = c.LimiteVelocidadKBs,
+            .ServidorStreamingActivo = c.ServidorStreamingActivo, .ServidorStreamingPuerto = c.ServidorStreamingPuerto,
+            .ServidorStreamingPassword = c.ServidorStreamingPassword,
+            .ServidorStreamingPasswordNeedsReentry = c.ServidorStreamingPasswordNeedsReentry,
+            .ServidorWebActivo = c.ServidorWebActivo, .ServidorWebPermitirLAN = c.ServidorWebPermitirLAN,
+            .ServidorWebBindIP = c.ServidorWebBindIP, .ServidorWebNombre = c.ServidorWebNombre,
+            .ServidorWebPassword = c.ServidorWebPassword, .ServidorWebRutaPlantilla = c.ServidorWebRutaPlantilla,
+            .ServidorWebPuerto = c.ServidorWebPuerto, .ServidorWebTimeout = c.ServidorWebTimeout,
+            .Idioma = c.Idioma, .NivelLog = c.NivelLog, .PrioridadDescompresion = c.PrioridadDescompresion,
+            .Tema = oldTema, .ListaPreSharedKeys = c.ListaPreSharedKeys,
+            .NoMostrarAvisoURI = c.NoMostrarAvisoURI, .ELCAccounts = elc}
+    End Function
+
+    Private Shared Sub RestoreConfigAfterFailedSave(c As Configuracion, r As ConfigRollback)
+        c.Password = r.Password
+        c.VLCPath = r.VLCPath
+        c.Usuario = r.Usuario
+        c.RutaDefecto = r.RutaDefecto
+        c.ExtraerAutomaticamente = r.ExtraerAutomaticamente
+        c.AnalizarPortapapeles = r.AnalizarPortapapeles
+        c.CrearDirectorioPaquete = r.CrearDirectorioPaquete
+        c.ComenzarDescargando = r.ComenzarDescargando
+        c.TamanoBufferKB = r.TamanoBufferKB
+        c.TamanoPaqueteKB = r.TamanoPaqueteKB
+        c.ConexionesPorFichero = r.ConexionesPorFichero
+        c.DescargasSimultaneas = r.DescargasSimultaneas
+        c.ResetearErrores = r.ResetearErrores
+        c.QuotaBreakthroughMode = r.QuotaBreakthroughMode
+        c.ApagarPC = r.ApagarPC
+        c.CheckUpdates = r.CheckUpdates
+        c.UpdateManualOnly = r.UpdateManualOnly
+        c.UpdateCheckIntervalHours = r.UpdateCheckIntervalHours
+        c.SubscriptionChecksPaused = r.SubscriptionChecksPaused
+        c.NewSubscriptionCheckMinutes = r.NewSubscriptionCheckMinutes
+        c.NewSubscriptionAutoQueue = r.NewSubscriptionAutoQueue
+        c.MantenerUltimaConfiguracion = r.MantenerUltimaConfiguracion
+        c.IniciarConWindows = r.IniciarConWindows
+        c.ResetearErroresPeriodoMinutos = r.ResetearErroresPeriodoMinutos
+        c.UsarProxy = r.UsarProxy
+        c.ProxyPassword = r.ProxyPassword
+        c.ProxyPasswordNeedsReentry = r.ProxyPasswordNeedsReentry
+        c.ProxyUser = r.ProxyUser
+        c.ProxyPort = r.ProxyPort
+        c.ProxyIP = r.ProxyIP
+        c.LimiteVelocidadKBs = r.LimiteVelocidadKBs
+        c.ServidorStreamingActivo = r.ServidorStreamingActivo
+        c.ServidorStreamingPuerto = r.ServidorStreamingPuerto
+        c.ServidorStreamingPassword = r.ServidorStreamingPassword
+        c.ServidorStreamingPasswordNeedsReentry = r.ServidorStreamingPasswordNeedsReentry
+        c.ServidorWebActivo = r.ServidorWebActivo
+        c.ServidorWebPermitirLAN = r.ServidorWebPermitirLAN
+        c.ServidorWebBindIP = r.ServidorWebBindIP
+        c.ServidorWebNombre = r.ServidorWebNombre
+        c.ServidorWebPassword = r.ServidorWebPassword
+        c.ServidorWebRutaPlantilla = r.ServidorWebRutaPlantilla
+        c.ServidorWebPuerto = r.ServidorWebPuerto
+        c.ServidorWebTimeout = r.ServidorWebTimeout
+        c.Idioma = r.Idioma
+        c.NivelLog = r.NivelLog
+        c.PrioridadDescompresion = r.PrioridadDescompresion
+        If c.ConfigUI IsNot Nothing Then c.ConfigUI.Tema = r.Tema
+        c.ListaPreSharedKeys = r.ListaPreSharedKeys
+        c.NoMostrarAvisoURI = r.NoMostrarAvisoURI
+        If r.ELCAccounts IsNot Nothing Then
+            Dim list As New List(Of ELCAccountHelper.Account)
+            For Each savedAccount In r.ELCAccounts
+                Dim a As New ELCAccountHelper.Account
+                a.Alias = savedAccount.Item1
+                a.URL = savedAccount.Item2
+                a.User = Criptografia.ToSecureString(savedAccount.Item3)
+                a.Key = Criptografia.ToSecureString(savedAccount.Item4)
+                a.DefaultAccount = savedAccount.Item5
+                list.Add(a)
+            Next
+            SyncLock ELCAccountHelper.ELCAccountsLock
+                If c.ELCAccounts IsNot Nothing Then
+                    For Each oldAccount As ELCAccountHelper.Account In c.ELCAccounts
+                        Try
+                            oldAccount.User.Dispose()
+                            oldAccount.Key.Dispose()
+                        Catch
+                        End Try
+                    Next
+                End If
+                c.ELCAccounts = list
+            End SyncLock
+        End If
+        Log.SetLogLevel = c.NivelLog
+        DescompresionThrottle.DecompressionPriority = c.PrioridadDescompresion
+    End Sub
+
     Private Sub btnGuardar_Click(sender As System.Object, e As System.EventArgs) Handles btnGuardar.Click
 
         ' Final review: while a data file is locked, GuardarXML(True) is rejected
@@ -674,6 +869,8 @@ Public Class Configuration
         End If
 
 
+        ' 保存失败时要把已写入共享 Config 的全部字段还原（快照必须在任何字段赋值前取）。
+        Dim rollback As ConfigRollback = CaptureConfigRollback(Config)
         If txtPassword.Text <> PASSWORDDEFECTO Then
             Config.Password = txtPassword.Text
         End If
@@ -783,10 +980,10 @@ Public Class Configuration
 
         Config.GuardarXML(True)
         If Config.ErrorConfig <> Configuracion.ErrorConfigClass.SinErrores Then
-            ' 保存失败:恢复保存前的"是否再问"快照,避免内存里的半成品选择被
-            ' 后续周期保存(5s 磁盘 worker)静默落盘。控件值保留在窗体内,
-            ' 用户可直接重试保存。
-            Config.NoMostrarAvisoURI = previousNoMostrarAvisoURI
+            ' 保存失败:把共享 Config 整体还原到对话框打开前的状态，避免内存里的半成品
+            ' 被后续周期保存(5s 磁盘 worker)静默落盘、而代理/限速/服务器等运行时动作
+            ' 又没生效。控件值保留在窗体内,用户可直接重试保存（重试会重新覆盖全部字段）。
+            RestoreConfigAfterFailedSave(Config, rollback)
             If Config.ErrorConfig = Configuracion.ErrorConfigClass.Fichero_Bloqueado Then
                 ' B1: 真因是文件被其它进程占用,不是磁盘空间/权限不足。
                 MessageBox.Show(Language.GetText("Config_LockedByAnotherProcess"), _
@@ -809,8 +1006,10 @@ Public Class Configuration
         ' F5:mega:// 协议只在用户显式勾选/取消时写注册表;随后按注册表实际结果
         ' 回算"是否不再询问"并补一次落盘:
         '  - 已注册(或勾选且注册已落地)→ 不再询问;
-        '  - 未注册且未勾选 → 不再询问(等价于启动弹窗选"不再提示");
+        '  - 用户刚取消勾选且已成功移除 → 不再询问;
         '  - 未注册但已勾选且注册失败 → 仍询问,下次启动再问,不把失败写成沉默。
+        ' 关键:未触碰复选框(Checked 与载入初值一致)时绝不改写 NoMostrarAvisoURI ——
+        ' 否则启动弹窗里选的"否/Skip"会因为随后任何一次保存设置(含首次向导)被永久变成"不再提示"。
         Dim avisoMegaProtocolo As String = ""
         If chkMegaProtocol.Checked <> initialMegaProtocolRegistered Then
             If chkMegaProtocol.Checked Then
@@ -830,19 +1029,19 @@ Public Class Configuration
                     End If
                 End If
             End If
-        End If
 
-        Dim resolvedNoMostrarAvisoURI As Boolean = MegaURIProtocol.ResolveNoMostrarAfterSave(
-            MegaURIProtocol.IsRegisteredForCurrentExe(), chkMegaProtocol.Checked)
-        If resolvedNoMostrarAvisoURI <> Config.NoMostrarAvisoURI Then
-            Config.NoMostrarAvisoURI = resolvedNoMostrarAvisoURI
-            Config.GuardarXML(True)
-            If Config.ErrorConfig <> Configuracion.ErrorConfigClass.SinErrores Then
-                ' 第二次落盘失败:恢复快照并提示。下次启动会按磁盘上的旧值再问一次;
-                ' 本次会话内控件保持勾选原样,用户可重开设置重试。
-                Config.NoMostrarAvisoURI = previousNoMostrarAvisoURI
-                Log.WriteWarning("mega:// prompt preference could not be persisted: " & Config.ErrorConfig.ToString())
-                avisoMegaProtocolo &= vbNewLine & vbNewLine & Language.GetText("MegaProtocol_RegisterFailed")
+            Dim resolvedNoMostrarAvisoURI As Boolean = MegaURIProtocol.ResolveNoMostrarAfterSave(
+                MegaURIProtocol.IsRegisteredForCurrentExe(), chkMegaProtocol.Checked)
+            If resolvedNoMostrarAvisoURI <> Config.NoMostrarAvisoURI Then
+                Config.NoMostrarAvisoURI = resolvedNoMostrarAvisoURI
+                Config.GuardarXML(True)
+                If Config.ErrorConfig <> Configuracion.ErrorConfigClass.SinErrores Then
+                    ' 第二次落盘失败:恢复快照并提示。下次启动会按磁盘上的旧值再问一次;
+                    ' 本次会话内控件保持勾选原样,用户可重开设置重试。
+                    Config.NoMostrarAvisoURI = previousNoMostrarAvisoURI
+                    Log.WriteWarning("mega:// prompt preference could not be persisted: " & Config.ErrorConfig.ToString())
+                    avisoMegaProtocolo &= vbNewLine & vbNewLine & Language.GetText("Configuration could not be saved. Check disk space and permissions.")
+                End If
             End If
         End If
 

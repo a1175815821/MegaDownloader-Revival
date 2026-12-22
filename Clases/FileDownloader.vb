@@ -494,8 +494,17 @@ Public Class FileDownloader
     End Function
 
     Private Function IsWaitingForSpeedLimit() As Boolean
+        ' 只有所有在跑的 worker 都处于限速等待才算"限速导致的无进度"；
+        ' 任一 worker 在读网络（IsThrottling=False）或连接尚未建立时不能替它续命，
+        ' 否则多连接场景下一个连接长期停滞会被另一个连接的限速睡眠掩盖，看门狗失效。
         SyncLock Mutex
-            Return listDownloaders.Any(Function(worker) worker.ReadStream IsNot Nothing AndAlso worker.ReadStream.IsThrottling)
+            Dim busy As Integer = 0
+            For Each worker As DownloaderWorker In listDownloaders
+                If Not worker.IsBusy Then Continue For
+                busy += 1
+                If worker.ReadStream Is Nothing OrElse Not worker.ReadStream.IsThrottling Then Return False
+            Next
+            Return busy > 0
         End SyncLock
     End Function
 
@@ -1958,6 +1967,14 @@ Public Class FileDownloader
                         If w.IsBusy Then w.CancelAsync()
                     Next
                 End SyncLock
+                ' 唤醒正在限速睡眠的读线程：限速很低时一次睡眠可达数十秒，
+                ' CancelAsync 穿不透 Thread.Sleep，5 秒等待后仍会销毁仍在使用的 worker/句柄。
+                Try
+                    Dim fileId As String = If(Me.m_file IsNot Nothing, Me.m_file.FileID, Nothing)
+                    If Not String.IsNullOrEmpty(fileId) Then ThrottledStreamController.GetController.Abortar(fileId)
+                Catch ex As Exception
+                    Log.WriteDebug("FileDownloader.Dispose: throttle abort failed: " & Log.SafeException(ex))
+                End Try
                 Dim waitUntil As Date = Now.AddSeconds(5)
                 While Now < waitUntil
                     Dim busy As Boolean

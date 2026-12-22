@@ -815,6 +815,7 @@ In caso contrario, potrà scaricare i link ma non visualizzarli.]]></Text>
   <Text key="Check for updates failed"><![CDATA[Impossibile completare il controllo degli aggiornamenti.]]></Text>
   <Text key="StreamingLibrary_SavePending"><![CDATA[La libreria streaming non è ancora stata salvata. La modifica è conservata in memoria e verrà riprovata automaticamente. Lascia aperta l'applicazione finché il salvataggio non riesce.]]></Text>
   <Text key="StreamingLibrary_SaveSuspended"><![CDATA[The streaming library could not be saved repeatedly, so automatic retry has stopped. Your changes are kept in memory; making a new change will try saving again. Check disk space, permissions and the library folder.]]></Text>
+  <Text key="StreamingLibrary_LoadCorruptWarning"><![CDATA[The streaming library file is damaged (it is not locked by another program). The library is shown as empty and saving is suspended to protect the original file. Repair or remove the file and restart the application.]]></Text>
   <Text key="MegaProtocol_PromptTitle"><![CDATA[Apri link mega://]]></Text>
   <Text key="MegaProtocol_PromptText"><![CDATA[Consentire a MegaDownloader di aprire i link mega:// dal browser? Viene aggiunta una voce nel registro dell'utente corrente e non servono privilegi di amministratore.]]></Text>
   <Text key="MegaProtocol_Yes"><![CDATA[Sì]]></Text>

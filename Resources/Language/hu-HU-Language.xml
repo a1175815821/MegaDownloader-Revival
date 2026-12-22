@@ -800,6 +800,7 @@ Egyébként le tudja tölteni a linkeket, de nem látja azokat.]]></Text>
   <Text key="Check for updates failed"><![CDATA[A frissítésellenőrzést nem sikerült befejezni.]]></Text>
   <Text key="StreamingLibrary_SavePending"><![CDATA[A streamelési könyvtár mentése még nem sikerült. A módosítás a memóriában marad, és a program automatikusan újrapróbálja. Hagyja nyitva az alkalmazást, amíg a mentés sikerül.]]></Text>
   <Text key="StreamingLibrary_SaveSuspended"><![CDATA[The streaming library could not be saved repeatedly, so automatic retry has stopped. Your changes are kept in memory; making a new change will try saving again. Check disk space, permissions and the library folder.]]></Text>
+  <Text key="StreamingLibrary_LoadCorruptWarning"><![CDATA[The streaming library file is damaged (it is not locked by another program). The library is shown as empty and saving is suspended to protect the original file. Repair or remove the file and restart the application.]]></Text>
   <Text key="MegaProtocol_PromptTitle"><![CDATA[mega:// hivatkozások megnyitása]]></Text>
   <Text key="MegaProtocol_PromptText"><![CDATA[Engedélyezi, hogy a MegaDownloader megnyissa a böngészőből származó mega:// hivatkozásokat? Ez egy bejegyzést ad a felhasználói névjegyzékhez, rendszergazdai jogok nem szükségesek.]]></Text>
   <Text key="MegaProtocol_Yes"><![CDATA[Igen]]></Text>

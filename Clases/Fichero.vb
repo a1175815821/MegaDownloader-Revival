@@ -27,6 +27,7 @@ Public Class Fichero
     Public MegaAccountEmail As String = String.Empty
     Friend MegaAccountTransferEmail As String = String.Empty
     Friend MegaDriveNodeHandle As ULong?
+    Friend MegaDriveNodeModified As Long?
     Friend MegaDriveWaitingForQuota As Boolean
     Friend MegaAccountErrorCode As Integer?
     Friend PublicFolderAccountLink As String
@@ -905,7 +906,7 @@ Public Class Fichero
                     BytesDescargados = TamanoBytes
                     Porcentaje = 100D
                 End SyncLock
-                If privateNode Then MegaAccountService.Current.RecordDriveDelivery(MegaAccountEmail, MegaDriveNodeHandle.Value, cloudName, output)
+                If privateNode Then MegaAccountService.Current.RecordDriveDelivery(MegaAccountEmail, MegaDriveNodeHandle.Value, cloudName, output, MegaDriveNodeModified)
             End If
             downloader_Completed(Nothing, EventArgs.Empty)
         Catch ex As OperationCanceledException
@@ -1460,6 +1461,8 @@ Public Class Fichero
         End If
 		If Me.Downloader IsNot Nothing AndAlso Me.Downloader.CanPause Then
 			Me.Downloader.Pause()
+            ' 唤醒可能仍在限速睡眠中的读线程，让暂停立刻生效（Resume 时由 Continuar 复位）。
+            If Not String.IsNullOrEmpty(Me.FileID) Then ThrottledStreamController.GetController.Abortar(Me.FileID)
 		End If
 	End Sub
 	
@@ -1486,6 +1489,7 @@ Public Class Fichero
 			NotifyCancellationComplete()
 		ElseIf Me.Downloader.CanStop Then
 			Me.Downloader.Stop()
+            If Not String.IsNullOrEmpty(Me.FileID) Then ThrottledStreamController.GetController.Abortar(Me.FileID)
 		End If
 	End Sub
 
@@ -1727,8 +1731,15 @@ Public Class Fichero
                     ' F4: resolve the true completed name (do not re-sanitize: a 240-cap
                     ' collision suffix would truncate to a non-existent path).
                     Dim archive As String = CompletedOutputPath(archiveName)
-                    If Not DescompresorController.GetController.EnqueueArchive(_extractionCode, archive, True, Me.DescargaExtraccionPassword, AddressOf ExtractionStateChanged) Then
-                        Me.EstadoDescarga = Estado.Completado
+                    Dim controller As DescompresorController = DescompresorController.GetController
+                    If Not controller.EnqueueArchive(_extractionCode, archive, True, Me.DescargaExtraccionPassword, AddressOf ExtractionStateChanged) Then
+                        If controller.IsCancelling Then
+                            ' 关机取消导致未能入队：标成待续传（重启归一化回 EnCola 重解压），
+                            ' 不能标 Completado——那会让重启后的任务永远不再自动解压。
+                            Me.EstadoDescarga = Estado.EsperandoVolumenes
+                        Else
+                            Me.EstadoDescarga = Estado.Completado
+                        End If
                     End If
                 Catch ex As Exception
                     Log.WriteError("Could not enqueue automatic extraction: " & Log.SafeException(ex))
@@ -2118,6 +2129,9 @@ Public Class Fichero
         Dim driveHandle As ULong
         Me.MegaDriveNodeHandle = If(ULong.TryParse(LeerNodo(XML, "MegaDriveNodeHandle", ""), Globalization.NumberStyles.None,
                                                  Globalization.CultureInfo.InvariantCulture, driveHandle), CType(driveHandle, ULong?), Nothing)
+        Dim driveModified As Long
+        Me.MegaDriveNodeModified = If(Long.TryParse(LeerNodo(XML, "MegaDriveNodeModified", ""), Globalization.NumberStyles.Integer,
+                                                    Globalization.CultureInfo.InvariantCulture, driveModified), CType(driveModified, Long?), Nothing)
         If MegaDriveNodeHandle.HasValue Then Me.LinkVisible = False
         Me.MegaAccountTransferEmail = If(UsesMegaAccount AndAlso Not AccountIsBound, LeerNodo(XML, "MegaAccountTransferEmail", ""), "")
         Me.NombreFichero = LeerNodo(XML, "NombreFichero", "")
@@ -2309,6 +2323,9 @@ Public Class Fichero
             NodoFic.AppendChild(XML.CreateElement("MegaAccountEmail")).InnerText = MegaAccountEmail
             If MegaDriveNodeHandle.HasValue Then
                 NodoFic.AppendChild(XML.CreateElement("MegaDriveNodeHandle")).InnerText = MegaDriveNodeHandle.Value.ToString(Globalization.CultureInfo.InvariantCulture)
+                If MegaDriveNodeModified.HasValue Then
+                    NodoFic.AppendChild(XML.CreateElement("MegaDriveNodeModified")).InnerText = MegaDriveNodeModified.Value.ToString(Globalization.CultureInfo.InvariantCulture)
+                End If
                 If MegaDriveWaitingForQuota Then NodoFic.AppendChild(XML.CreateElement("MegaDriveWaitingForQuota")).InnerText = "true"
             ElseIf MegaAccountTransferEmail <> "" Then
                 NodoFic.AppendChild(XML.CreateElement("MegaAccountTransferEmail")).InnerText = MegaAccountTransferEmail

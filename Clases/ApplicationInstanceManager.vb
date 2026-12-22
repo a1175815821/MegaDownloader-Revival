@@ -238,7 +238,7 @@ Public NotInheritable Class ApplicationInstanceManager
         Try
             Dim d As Action = Sub()
                                   mainFrm.ProcessArgs(args.ToArray())
-                                  mainFrm.Activate()
+                                  mainFrm.ActivateExistingInstance()
                               End Sub
             If mainFrm.InvokeRequired Then
                 mainFrm.Invoke(d)

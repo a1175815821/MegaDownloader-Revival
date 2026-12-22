@@ -41,8 +41,10 @@ Public Class Log
         If String.IsNullOrEmpty(text) Then Return text
         Dim t As String = text
         Try
-            t = System.Text.RegularExpressions.Regex.Replace(t, "https?://[^\s""']+", "[url]")
-            t = System.Text.RegularExpressions.Regex.Replace(t, "mega://[^\s""']+", "[mega-link]")
+            t = System.Text.RegularExpressions.Regex.Replace(t, "(?i)https?://[^\s""']+", "[url]")
+            t = System.Text.RegularExpressions.Regex.Replace(t, "(?i)mega://[^\s""']+", "[mega-link]")
+            ' 无协议 mega.nz/mega.co.nz 链接（URLExtractor 显式支持）同样携带 #文件密钥。
+            t = System.Text.RegularExpressions.Regex.Replace(t, "(?i)(?<![A-Za-z0-9.\-])(?:www\.)?mega\.(?:co\.)?nz/[^\s""']+", "[mega-link]")
             t = System.Text.RegularExpressions.Regex.Replace(t, "(?i)(filekey|key|sid|password|token)\s*[=:]\s*[^\s,;]+", "$1=[redacted]")
         Catch
         End Try

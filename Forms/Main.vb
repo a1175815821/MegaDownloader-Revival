@@ -627,6 +627,8 @@ Public Class Main
             ' 媒体库保存暂停重试同理:非瞬时失败不会因等锁释放而变好,要直说。
             If Paquete.HasCorruptLoadError Then
                 _recoveryStatusLabel.Text = Language.GetText("Queue_LoadCorruptWarning")
+            ElseIf StreamingLibraryManager.HasCorruptLoadError() Then
+                _recoveryStatusLabel.Text = Language.GetText("StreamingLibrary_LoadCorruptWarning")
             ElseIf StreamingLibraryManager.HasSuspendedSave() Then
                 _recoveryStatusLabel.Text = Language.GetText("StreamingLibrary_SaveSuspended")
             Else
@@ -1194,7 +1196,11 @@ Public Class Main
 
     Friend Sub ActivateExistingInstance()
         If _startupNeedsAttention Then RestaurarVentana()
-        If Not IsDisposed Then Activate()
+        If Cerrando OrElse _ForzarCierre OrElse IsDisposed OrElse Disposing Then Return
+        ' 最小化到托盘时窗口是 Visible=False：单靠 Activate() 不会让它重新出现，
+        ' 再次双击程序/快捷方式看起来就像"启动没反应"。
+        If Not Visible OrElse WindowState = FormWindowState.Minimized Then RestaurarVentana()
+        If Visible Then Activate()
     End Sub
 
 
@@ -3876,31 +3882,43 @@ Public Class Main
         End SyncLock
     End Sub
 
-    Private Sub ForzarDescarga(Fichero As Fichero)
-        If Not ScheduleAllowsStart(True) Then Return
+    ''' <summary>强制恢复一个文件。返回 Nothing 表示已执行恢复;否则返回阻止原因(同时已弹提示)。</summary>
+    Private Function ForzarDescarga(Fichero As Fichero) As String
+        Dim blocked As String = ScheduleStartBlockReason()
+        If blocked IsNot Nothing Then
+            ToastForm.ShowToast(Me, blocked)
+            Return blocked
+        End If
         If CloudQuotaBlocks(Fichero) Then
-            ToastForm.ShowToast(Me, CloudQuotaText(MegaAccountService.Current.GetStatus(Fichero.MegaAccountEmail)))
-            Return
+            Dim quotaText As String = CloudQuotaText(MegaAccountService.Current.GetStatus(Fichero.MegaAccountEmail))
+            ToastForm.ShowToast(Me, quotaText)
+            Return quotaText
         End If
         Log.WriteInfo("Forcing download" & Fichero.NombreFichero)
+        Dim realizado As Boolean = False
         SyncLock Mutex.ListaDescargas
             If Fichero.DescargaEstado = Estado.Pausado Then
                 Fichero.PausaIndividual = False
                 Fichero.DescargaIndividual = True
                 Fichero.Resume()
+                realizado = True
             ElseIf Fichero.DescargaEstado = Estado.EnCola And Fichero.DescargaProcesada Then
                 Fichero.PausaIndividual = False
                 Fichero.DescargaIndividual = True
                 Fichero.Start(Me.Config, Me.Config.ConexionesPorFichero)
+                realizado = True
             ElseIf Fichero.DescargaEstado = Estado.Erroneo AndAlso Not Fichero.EsErrorPermanente Then
                 Fichero.ResetearDescarga(preserveProgress:=Fichero.FailedByQuota OrElse Fichero.MegaDriveNodeHandle.HasValue OrElse Fichero.HasDeliveredOutput)
                 Fichero.PausaIndividual = False
                 Fichero.SetDescargaEstado = Estado.EnCola
                 Fichero.DescargaIndividual = True
                 Fichero.Start(Me.Config, Me.Config.ConexionesPorFichero)
+                realizado = True
             End If
         End SyncLock
-    End Sub
+        If Not realizado Then Return "Nothing to resume"
+        Return Nothing
+    End Function
     Private Sub QuitarDescargasIndividuales()
         SyncLock Mutex.ListaDescargas
             For Each paq As Paquete In Me.ListaPaquetes
@@ -4991,15 +5009,23 @@ Public Class Main
                 End If
                 If bloqueo IsNot Nothing Then Return bloqueo
                 Dim afectados As Integer = 0
+                Dim motivo As String = Nothing
                 For Each fic As Fichero In ficheros
                     If fic.DescargaEstado = Estado.Pausado OrElse
                        (fic.DescargaEstado = Estado.EnCola AndAlso fic.DescargaProcesada) OrElse
                        (fic.DescargaEstado = Estado.Erroneo AndAlso Not fic.EsErrorPermanente) Then
-                        ForzarDescarga(fic)
-                        afectados += 1
+                        Dim rechazo As String = ForzarDescarga(fic)
+                        If rechazo Is Nothing Then
+                            afectados += 1
+                        ElseIf motivo Is Nothing Then
+                            motivo = rechazo
+                        End If
                     End If
                 Next
-                If afectados = 0 Then Return "Nothing to resume"
+                If afectados = 0 Then
+                    If motivo IsNot Nothing Then Return motivo
+                    Return "Nothing to resume"
+                End If
             Case "reintentar"
                 Dim afectados As Integer = 0
                 SyncLock Mutex.ListaDescargas

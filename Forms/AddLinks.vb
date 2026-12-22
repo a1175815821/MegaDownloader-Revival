@@ -17,6 +17,9 @@ Public Class AddLinks
 	Public Main As Main
 	Public Config As Configuracion
 	Public HiddenLinks As String = String.Empty
+    ' 与 HiddenLinks 配套的可见占位文本计数：用户删除/替换占位行后必须同步丢弃对应隐藏链接，
+    ' 否则界面已看不到的旧链接仍会被静默送去预检/下载。
+    Private _hiddenPlaceholderCount As Integer = 0
     Public ReadOnly Property LastImportedPackage As Paquete
 
 	' P0-6 UI:链接计数 debounce(300ms,避免大文本每次击键跑正则)+输入框水印
@@ -80,7 +83,10 @@ Public Class AddLinks
         End If
 
         Dim previousText As String = Me.txtLinks.Text
-        If Not limpiarContenidoAnterior Then
+        If limpiarContenidoAnterior Then
+            HiddenLinks = String.Empty
+            _hiddenPlaceholderCount = 0
+        Else
             texto = Me.txtLinks.Text & vbNewLine & texto
         End If
 
@@ -118,6 +124,7 @@ Public Class AddLinks
                 ' 正则把第二段吃掉导致静默丢失(同文件 URLstr 拼接即用 vbNewLine)。
                 If HiddenLinks.Length > 0 Then HiddenLinks &= vbNewLine
                 HiddenLinks &= "mega://elc?" & ServerEncoderLinkHelper.ServerEncode("HIDDEN", lHidden, Me.Config)
+                _hiddenPlaceholderCount = CountHiddenPlaceholders(texto)
 
             End If
 
@@ -161,10 +168,27 @@ Public Class AddLinks
         Me.Activate()
     End Sub
 
+    Private Shared Function CountHiddenPlaceholders(text As String) As Integer
+        If String.IsNullOrEmpty(text) Then Return 0
+        Dim count As Integer = 0
+        Dim index As Integer = 0
+        While True
+            index = text.IndexOf(Fichero.HIDDEN_LINK_DESC, index, StringComparison.Ordinal)
+            If index < 0 Then Exit While
+            count += 1
+            index += Fichero.HIDDEN_LINK_DESC.Length
+        End While
+        Return count
+    End Function
+
 	''' <summary>P0-6:输入变化只重启 debounce 计时,真正的正则解析在 Tick 里跑一次。</summary>
 	Private Sub txtLinks_TextChanged(sender As Object, e As System.EventArgs) Handles txtLinks.TextChanged
 		' RC:清空与 HiddenLinks 同步,不等 300ms debounce,否则窗口期内点添加仍用残留建包。
-		If String.IsNullOrWhiteSpace(txtLinks.Text) Then HiddenLinks = String.Empty
+		' 占位文本被删除/替换时同样清空（计数不再匹配），避免界面上已删掉的隐藏链接仍被导入。
+		If String.IsNullOrWhiteSpace(txtLinks.Text) OrElse CountHiddenPlaceholders(txtLinks.Text) <> _hiddenPlaceholderCount Then
+			HiddenLinks = String.Empty
+			_hiddenPlaceholderCount = 0
+		End If
 		PreflightInputChanged()
 		If _linkCountTimer IsNot Nothing Then
 			_linkCountTimer.Stop()

@@ -738,7 +738,8 @@ Friend NotInheritable Class MegaDriveForm
         Try
             Enabled = False
             Dim name = If(ids.Length = 1, snapshot.Find(ids(0)).Name, Text)
-            Dim queued = ownerMain.SnapshotCloudQueue(email).Select(Function(file) file.Handle)
+            ' 已完成的历史任务不算"已在队列"：用户可能删掉本地文件想重新下载。
+            Dim queued = ownerMain.SnapshotCloudQueue(email).Where(Function(file) Not file.Completed).Select(Function(file) file.Handle)
             Dim plan = Await Task.Run(Function() snapshot.PlanDownload(ids))
             Enabled = True
             Using dialog As New MegaDriveDownloadForm(plan, name, config.RutaDefecto, queued)

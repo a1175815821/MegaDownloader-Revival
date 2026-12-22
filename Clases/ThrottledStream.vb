@@ -40,6 +40,9 @@ Public Class ThrottledStream
     ''' <remarks></remarks>
     Private _abort As Boolean
     Private _isThrottling As Boolean
+    ' 限速值版本号：每次 MaximumBytesPerSecond 变化自增；正在限速睡眠的线程据此立刻醒来
+    ' 按新限速重算，而不是把旧限速的睡眠时长睡完（调大/取消限速后表现为"卡住"）。
+    Private _limitVersion As Long
 
     ' A blocked network read is idle; a successful read waiting on the deliberate
     ' speed limit is not. Read by the download idle watchdog.
@@ -65,6 +68,7 @@ Public Class ThrottledStream
         Set(value As Long)
             If _maximumBytesPerSecond <> value Then
                 _maximumBytesPerSecond = value
+                System.Threading.Interlocked.Increment(_limitVersion)
                 Reset()
             End If
         End Set
@@ -290,6 +294,8 @@ Public Class ThrottledStream
                 If toSleep > 0 Then
                     ' New system
                     Threading.Volatile.Write(_isThrottling, True)
+                    Dim versionAtStart As Long = System.Threading.Interlocked.Read(_limitVersion)
+                    Dim limitChanged As Boolean = False
                     Try
                         ' P3-4: monotonic sleep deadline. The old code slept "until
                         ' DateTime.UtcNow reached a wall-clock timestamp" — an NTP step
@@ -301,8 +307,12 @@ Public Class ThrottledStream
                         While toSleep - swSleep.ElapsedMilliseconds > 150
                             Thread.Sleep(20)
                             If System.Threading.Volatile.Read(_abort) Then Exit While
+                            If System.Threading.Interlocked.Read(_limitVersion) <> versionAtStart Then
+                                limitChanged = True
+                                Exit While
+                            End If
                         End While
-                        If Not System.Threading.Volatile.Read(_abort) Then
+                        If Not System.Threading.Volatile.Read(_abort) AndAlso Not limitChanged Then
                             Dim remaining As Integer = CInt(toSleep - swSleep.ElapsedMilliseconds)
                             If remaining > 0 Then Thread.Sleep(remaining)
                         End If

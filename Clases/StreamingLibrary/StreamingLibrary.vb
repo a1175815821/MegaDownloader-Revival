@@ -15,6 +15,10 @@ Public Class StreamingLibrary
     ''' 原件还会被 File.Replace 挤进 .bak,下次保存连 .bak 一起毁掉。
     ''' 置位后 SaveXML 一律拒写,保住磁盘文件(与本轮 Configuracion/Paquete 的 P0-3 同策略)。</summary>
     Private _LoadTransientError As Boolean
+    ''' <summary>磁盘上的库文件存在但主备都无法解析(真损坏,区别于全新安装和杀软占用)。
+    ''' 此时内存为空库且写盘被拒,避免用"空库+新增一条"覆盖损坏原件;修复或删除文件后
+    ''' 重启即可恢复。</summary>
+    Private _LoadCorruptError As Boolean
     Private _SavePending As Boolean
     Private _revision As Long
     ' 非瞬时失败(权限/磁盘满/路径错误)连续失败时停掉每秒重试:SavePending 仍为
@@ -95,10 +99,17 @@ Public Class StreamingLibrary
             Dim transientFailure As Boolean = False
             SyncLock Mutex.GuardarConfig
                 If Not AtomicFile.TryLoadXmlWithRecoveryInfo(filePath, document, recovered, transientFailure, _transientBlockedSource, AtomicFile.StartupAttempts, AtomicFile.StartupRetryDelayMs) Then
+                    ' 既不是瞬时占用、磁盘上又存在主或备文件,说明内容真的损坏;全新安装两者皆缺失才是正常空库。
+                    Dim corruptFailure As Boolean = Not transientFailure AndAlso (File.Exists(filePath) OrElse File.Exists(filePath & ".bak"))
                     SyncLock _sync
-                        System.Threading.Volatile.Write(_LoadTransientError, transientFailure)
+                        System.Threading.Volatile.Write(_LoadTransientError, transientFailure OrElse corruptFailure)
+                        System.Threading.Volatile.Write(_LoadCorruptError, corruptFailure)
                     End SyncLock
-                    If transientFailure Then Log.WriteError("Streaming library is locked; writes are suspended: " & filePath)
+                    If transientFailure Then
+                        Log.WriteError("Streaming library is locked; writes are suspended: " & filePath)
+                    ElseIf corruptFailure Then
+                        Log.WriteError("Streaming library could not be read as a valid library (primary and backup failed); writes are suspended: " & filePath)
+                    End If
                     Return
                 End If
             End SyncLock
@@ -115,6 +126,7 @@ Public Class StreamingLibrary
                 System.Threading.Volatile.Write(_SaveFailureStreak, 0)
                 System.Threading.Volatile.Write(_SaveSuspended, False)
                 System.Threading.Volatile.Write(_LoadTransientError, False)
+                System.Threading.Volatile.Write(_LoadCorruptError, False)
             End SyncLock
         End SyncLock
     End Sub
@@ -136,6 +148,12 @@ Public Class StreamingLibrary
     Public ReadOnly Property LoadTransientError As Boolean
         Get
             Return System.Threading.Volatile.Read(_LoadTransientError)
+        End Get
+    End Property
+
+    Public ReadOnly Property LoadCorruptError As Boolean
+        Get
+            Return System.Threading.Volatile.Read(_LoadCorruptError)
         End Get
     End Property
 
@@ -189,6 +207,7 @@ Public Class StreamingLibrary
                     MarkChanged()
                     _transientBlockedSource = Nothing
                     System.Threading.Volatile.Write(_LoadTransientError, False)
+                    System.Threading.Volatile.Write(_LoadCorruptError, False)
                 End SyncLock
             Catch ex As Exception
                 Log.WriteError("Streaming library recovery failed: " & Log.SafeException(ex))
@@ -229,7 +248,11 @@ Public Class StreamingLibrary
             Dim revision As Long
             SyncLock _sync
                 If _LoadTransientError Then
-                    Log.WriteWarning("Skipping streaming library save: the persisted library is still locked.")
+                    If _LoadCorruptError Then
+                        Log.WriteWarning("Skipping streaming library save: the on-disk library is corrupt; the original file is preserved.")
+                    Else
+                        Log.WriteWarning("Skipping streaming library save: the persisted library is still locked.")
+                    End If
                     Return False
                 End If
                 elementList.Attributes.Append(document.CreateAttribute("nextID")).Value = _NextID.ToString()

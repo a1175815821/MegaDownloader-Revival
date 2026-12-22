@@ -62,7 +62,24 @@ Public NotInheritable Class BatchLinkPreflight
         If source Is Nothing OrElse String.IsNullOrEmpty(source.URL) Then Return Nothing
         If source.PreflightIdentity IsNot Nothing AndAlso String.Equals(source.PreflightIdentityUrl, source.URL, StringComparison.Ordinal) Then Return source.PreflightIdentity
         Dim url As String = source.URL.Replace(Fichero.HIDDEN_LINK, "")
-        Dim value As String = Identity(Fichero.ExtraerFileID(url), Fichero.ExtraerFileKey(url))
+        Dim fileId As String = Fichero.ExtraerFileID(url)
+        Dim fileKey As String = Fichero.ExtraerFileKey(url)
+        If String.IsNullOrEmpty(fileKey) AndAlso Not String.IsNullOrEmpty(fileId) AndAlso Not URLExtractor.IsMegaFolder(url) Then
+            ' 编码链接 (enc?/enc2?) 的 FileID 是密文、FileKey 取不出来：本地解码后
+            ' 用真实 ID/Key 参与判重，否则永远被视为新链接（重复/已在队列检测失效）。
+            Try
+                Dim decodedId As String = fileId
+                Dim decodedKey As String = fileKey
+                URLExtractor.CheckFileIDAndFileKey(decodedId, decodedKey)
+                If Not String.Equals(decodedId, fileId, StringComparison.Ordinal) AndAlso Not String.IsNullOrEmpty(decodedKey) Then
+                    fileId = decodedId
+                    fileKey = decodedKey
+                End If
+            Catch ex As Exception
+                ' 无法解码的编码链接保持原有行为（无 identity）
+            End Try
+        End If
+        Dim value As String = Identity(fileId, fileKey)
         source.PreflightIdentity = value
         source.PreflightIdentityUrl = source.URL
         Return value

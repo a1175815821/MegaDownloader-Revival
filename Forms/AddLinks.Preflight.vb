@@ -165,6 +165,7 @@ Partial Public Class AddLinks
         Try
             If String.IsNullOrWhiteSpace(txtLinks.Text) Then
                 HiddenLinks = String.Empty
+                _hiddenPlaceholderCount = 0
                 lblLinkCount.Text = ""
                 Return
             End If
@@ -206,6 +207,7 @@ Partial Public Class AddLinks
     Private Sub RestoreDeferredInputs(clearOld As Boolean)
         If clearOld Then
             HiddenLinks = String.Empty
+            _hiddenPlaceholderCount = 0
             txtLinks.Clear()
         End If
         Dim pending As New List(Of Tuple(Of String, Boolean, Boolean, List(Of String)))(deferredInputs)

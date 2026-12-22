@@ -20,11 +20,19 @@ Public Class StreamingLibraryModule
     Public Const PaginaManagement As String = "/manage"
     Public Const PaginaAjax As String = "/ajax"
     Public Const PaginaLogin As String = "/login"
+    Public Const PaginaVendorJQuery As String = "/vendor/jquery-1.8.2.min.js"
+    Public Const PaginaVendorDataTablesJs As String = "/vendor/jquery.dataTables.min.js"
+    Public Const PaginaVendorDataTablesCss As String = "/vendor/jquery.dataTables.css"
+    Public Const PaginaVendorCookie As String = "/vendor/jquery.cookie.js"
 
 
     Public TemplateManagerData As String
     Public TemplateData As String
     Public TemplateLogin As String
+    Private _VendorJQuery As String
+    Private _VendorDataTablesJs As String
+    Private _VendorDataTablesCss As String
+    Private _VendorCookie As String
     ' AsyncLocal isolates the value per async/await execution context. The HttpServer
     ' framework dispatches each request on a thread-pool thread inside an isolated
     ' ExecutionContext, so concurrent requests no longer overwrite each other's
@@ -47,6 +55,22 @@ Public Class StreamingLibraryModule
                 Dim stream As Stream = Reflection.Assembly.GetExecutingAssembly.GetManifestResourceStream(resname)
                 Dim reader As New StreamReader(stream)
                 TemplateLogin = reader.ReadToEnd
+            ElseIf resname.EndsWith("jquery-1.8.2.min.js") Then
+                Dim stream As Stream = Reflection.Assembly.GetExecutingAssembly.GetManifestResourceStream(resname)
+                Dim reader As New StreamReader(stream)
+                _VendorJQuery = reader.ReadToEnd
+            ElseIf resname.EndsWith("jquery.dataTables.min.js") Then
+                Dim stream As Stream = Reflection.Assembly.GetExecutingAssembly.GetManifestResourceStream(resname)
+                Dim reader As New StreamReader(stream)
+                _VendorDataTablesJs = reader.ReadToEnd
+            ElseIf resname.EndsWith("jquery.dataTables.css") Then
+                Dim stream As Stream = Reflection.Assembly.GetExecutingAssembly.GetManifestResourceStream(resname)
+                Dim reader As New StreamReader(stream)
+                _VendorDataTablesCss = reader.ReadToEnd
+            ElseIf resname.EndsWith("jquery.cookie.js") Then
+                Dim stream As Stream = Reflection.Assembly.GetExecutingAssembly.GetManifestResourceStream(resname)
+                Dim reader As New StreamReader(stream)
+                _VendorCookie = reader.ReadToEnd
             End If
         Next
 
@@ -147,7 +171,7 @@ Public Class StreamingLibraryModule
         End If
 
         Select Case request.Uri.LocalPath
-            Case PaginaMain, PaginaManagement, PaginaAjax, PaginaLogin
+            Case PaginaMain, PaginaManagement, PaginaAjax, PaginaLogin, PaginaVendorJQuery, PaginaVendorDataTablesJs, PaginaVendorDataTablesCss, PaginaVendorCookie
                 Return True
             Case Else
                 response.Redirect(PaginaMain)
@@ -195,6 +219,22 @@ Public Class StreamingLibraryModule
                 responseBody.Append(CargarAjax)
             Case PaginaLogin
                 responseBody.Append(TemplateLogin.Replace("%ERROR%", _ErrorLocal.Value))
+            Case PaginaVendorJQuery
+                SetCSSControlCache(response)
+                response.ContentType = "application/javascript; charset=utf-8"
+                responseBody.Append(_VendorJQuery)
+            Case PaginaVendorDataTablesJs
+                SetCSSControlCache(response)
+                response.ContentType = "application/javascript; charset=utf-8"
+                responseBody.Append(_VendorDataTablesJs)
+            Case PaginaVendorDataTablesCss
+                SetCSSControlCache(response)
+                response.ContentType = "text/css; charset=utf-8"
+                responseBody.Append(_VendorDataTablesCss)
+            Case PaginaVendorCookie
+                SetCSSControlCache(response)
+                response.ContentType = "application/javascript; charset=utf-8"
+                responseBody.Append(_VendorCookie)
         End Select
 
         ComprimirRespuesta(request, response, responseBody.ToString)

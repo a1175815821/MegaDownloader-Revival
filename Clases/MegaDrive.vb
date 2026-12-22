@@ -259,7 +259,7 @@ Friend NotInheritable Class MegaDriveDownload
                 ct.ThrowIfCancellationRequested()
                 Dim node = item.Key
                 Dim file As New Fichero With {
-                    .MegaAccountEmail = email, .MegaDriveNodeHandle = node.Id,
+                    .MegaAccountEmail = email, .MegaDriveNodeHandle = node.Id, .MegaDriveNodeModified = node.Modified,
                     .NombreFichero = PathGuard.SanitizeFileName(node.Name), .TamanoBytes = node.Bytes,
                     .RutaLocal = paths(item.Value), .RutaRelativa = item.Value, .LinkVisible = False}
                 file.SetDescargaExtraccionAutomatica("") = extractArchives

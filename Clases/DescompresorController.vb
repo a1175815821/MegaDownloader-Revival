@@ -72,7 +72,9 @@ Public Class DescompresorController
     Private Sub New()
     End Sub
 
-    Private Shared ReadOnly rxVolumePath As New Regex("^(?<base>.+)\.(?:7z\.(?<sz>[0-9]+)|part(?<rp>[0-9]+)\.rar|(?<rar>rar)|r[0-9]+)$",
+    ' 非贪婪 base:贪婪 .+ 会把 foo.part1.rar 的 base 吃成 foo.part1 并落到 .rar 分支，
+    ' 导致 partN 组永不命中、分卷各自为政（part2+ 等 30 分钟后失败、目录名变 foo.part1）。
+    Private Shared ReadOnly rxVolumePath As New Regex("^(?<base>.+?)\.(?:7z\.(?<sz>[0-9]+)|part(?<rp>[0-9]+)\.rar|(?<rar>rar)|r[0-9]+)$",
                                                       RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant Or RegexOptions.Compiled)
 
     Private Shared Function ArchiveKey(path As String, volume As Match) As String
@@ -103,6 +105,13 @@ Public Class DescompresorController
             Return _cancelRequested
         End SyncLock
     End Function
+
+    ''' <summary>关机/退出已请求取消。调用方据此把 EnqueueArchive 的 False 区分为"已取消（待续传）"而非"无需解压"。</summary>
+    Friend ReadOnly Property IsCancelling As Boolean
+        Get
+            Return IsCancelRequested()
+        End Get
+    End Property
 
     Private Function PonerElementoAProcesar() As Boolean
         SyncLock Mutex
@@ -136,7 +145,11 @@ Public Class DescompresorController
             Dim first As String = FirstVolume(item.Source, volumes, volume)
             If first Is Nothing OrElse Not File.Exists(first) Then
                 If volume.Success Then
-                    DeferCurrentElement(item, volumes.Length, "First archive volume is missing.")
+                    If worker.CancellationPending OrElse IsCancelRequested() Then
+                        FinishCurrent(item, False, "", deferred:=True)
+                    Else
+                        DeferCurrentElement(item, volumes.Length, "First archive volume is missing.")
+                    End If
                 Else
                     FinishCurrent(item, False, "Invalid archive path (file not found): " & item.Source)
                 End If
@@ -184,7 +197,11 @@ Public Class DescompresorController
                 ' 关机取消中断了解压：任务下载已完成、解压回滚干净，
                 ' 通知为待续传（EsperandoVolumenes），重启归一化回 EnCola 重解压。
                 FinishCurrent(item, False, "", deferred:=True)
-            ElseIf Not wasCancelled AndAlso Not worker.CancellationPending AndAlso Not IsCancelRequested() AndAlso
+            ElseIf worker.CancellationPending OrElse IsCancelRequested() Then
+                ' 关机/取消在解压结束与结果分类之间到达：同样按待续传处理，
+                ' 不能把缺卷/不完整任务在这种窗口内落盘成 Erroneo。
+                FinishCurrent(item, False, "", deferred:=True)
+            ElseIf Not wasCancelled AndAlso
                    (TypeOf extractor.Exception Is IncompleteArchiveException OrElse
                     TypeOf extractor.Exception Is SharpCompress.Common.IncompleteArchiveException OrElse
                     (volume.Success AndAlso IsIncompleteVolumeError(extractor.Exception.Message))) Then
@@ -205,7 +222,8 @@ Public Class DescompresorController
             If Not Object.ReferenceEquals(_current, item) Then Return
             If success AndAlso seal IsNot Nothing Then
                 If _rutasCompletadas.Count >= MaxCompletedArchives Then _rutasCompletadas.Remove(_rutasCompletadas.Keys(0))
-                _rutasCompletadas(item.Key) = seal
+                ' 异密码项(Key=base#pwN)也必须记在共享的 ArchiveKey 上，否则完成缓存永不命中。
+                _rutasCompletadas(If(String.IsNullOrEmpty(item.ArchiveKey), item.Key, item.ArchiveKey)) = seal
             End If
             codes = item.Codes.ToArray()
             _current = Nothing
@@ -357,7 +375,10 @@ Public Class DescompresorController
                 item.VolumeCount = present
                 item.DeadlineUtc = utc.AddMinutes(VolumeWaitWindowMinutes)
             End If
-            If Not _cancelRequested AndAlso utc < item.DeadlineUtc AndAlso item.Codes.Count > 0 Then
+            If _cancelRequested Then
+                ' 关机取消期间不登记等待队列，但仍按"待续传"通知，避免任务被落盘成 Erroneo。
+                deferred = True
+            ElseIf utc < item.DeadlineUtc AndAlso item.Codes.Count > 0 Then
                 item.RetryUtc = utc.AddSeconds(VolumeRetryIntervalSeconds)
                 _esperandoVolumenes(item.Key) = item
                 deferred = True
@@ -391,6 +412,9 @@ Public Class DescompresorController
         If String.IsNullOrEmpty(Code) OrElse String.IsNullOrEmpty(Path) Then Return False
         Dim original As String = IO.Path.GetFullPath(Path)
         If Not File.Exists(original) Then Return False
+        ' 空密码统一成 Nothing：调用方有的传 ""(AddLinks/MegaDrive)有的传 Nothing(Web 远端/队列恢复)，
+        ' 不归一会把同一压缩包判成异密码拆成两个解压任务各解一遍。
+        If String.IsNullOrEmpty(Password) Then Password = Nothing
         Dim volume As Match = rxVolumePath.Match(IO.Path.GetFileName(original))
         If Not volume.Success AndAlso Not SupportedExtensions.Contains(IO.Path.GetExtension(original)) Then Return False
         Dim key As String = ArchiveKey(original, volume)
@@ -403,7 +427,9 @@ Public Class DescompresorController
             SyncLock Mutex
                 If _cancelRequested Then Return False
                 ' 1) 同一压缩包且密码相同的任务合并到现有项（当前/排队/等卷）。
-                If _current IsNot Nothing AndAlso
+                ' 正在被取消的当前项（删除任务触发）不接收新成员：它即将以取消异常收尾，
+                ' 并入的新任务会被误报 Extraction cancelled。
+                If _current IsNot Nothing AndAlso Not _currentCancelRequested AndAlso
                    String.Equals(_current.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) AndAlso
                    String.Equals(_current.Password, Password, StringComparison.Ordinal) Then
                     _current.Codes.Add(Code)
@@ -469,7 +495,8 @@ Public Class DescompresorController
 
     ' Caller must hold Mutex.
     Private Function HasActiveArchiveLocked(key As String) As Boolean
-        If _current IsNot Nothing AndAlso String.Equals(_current.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) Then Return True
+        If _current IsNot Nothing AndAlso Not _currentCancelRequested AndAlso
+           String.Equals(_current.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) Then Return True
         For Each candidate As QueueItem In _colaElementos.Values
             If String.Equals(candidate.ArchiveKey, key, StringComparison.OrdinalIgnoreCase) Then Return True
         Next

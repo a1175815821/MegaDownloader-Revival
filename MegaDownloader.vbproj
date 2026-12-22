@@ -518,6 +518,10 @@
     <EmbeddedResource Include="HttpModule\Template\StreamingLibraryTemplateLogin.htm">
       <SubType>Designer</SubType>
     </EmbeddedResource>
+    <EmbeddedResource Include="HttpModule\Template\vendor\jquery-1.8.2.min.js" />
+    <EmbeddedResource Include="HttpModule\Template\vendor\jquery.dataTables.min.js" />
+    <EmbeddedResource Include="HttpModule\Template\vendor\jquery.dataTables.css" />
+    <EmbeddedResource Include="HttpModule\Template\vendor\jquery.cookie.js" />
     <EmbeddedResource Include="Resources\Language\zh-TW-Language.xml" />
     <EmbeddedResource Include="Resources\Language\it-IT-Language.xml" />
     <EmbeddedResource Include="Resources\Language\de-DE-Language.xml">

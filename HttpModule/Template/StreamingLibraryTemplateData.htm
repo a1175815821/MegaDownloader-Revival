@@ -6,7 +6,7 @@
 
 
         <!-- jQuery -->
-        <script type="text/javascript" charset="utf8" src="//ajax.aspnetcdn.com/ajax/jQuery/jquery-1.8.2.min.js"></script>
+        <script type="text/javascript" charset="utf8" src="/vendor/jquery-1.8.2.min.js"></script>
 
         <style type="text/css">    
             body {
@@ -158,7 +158,7 @@
 
 		       var list = $('<ul>');
 		       $.each(l, function (_, item) {
-		           var poster = item.Poster || 'http://i.imgur.com/adc1iWF.png';
+		           var poster = item.Poster || 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22175%22 height=%22150%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23333%22/%3E%3C/svg%3E';
 		           var entry = $('<li>').append(
 		               $('<img class="mini" height="150" />').attr('src', poster),
 		               $('<img class="pic" height="250" />').attr('src', poster),
@@ -221,13 +221,13 @@
 		       $.ajax({
 		           type: "POST",
 		           url: "/ajax",
+		           dataType: "json",
 		           data: {
 		               Action: "OpenVLC",
 		               URL: encodeURI(link)
 		           },
-		           success: function (data) {
-		               var d = eval('[' + data + ']')[0];
-		               if (d.error != '') {
+		           success: function (d) {
+		               if (d && d.error != '') {
 		                   alert("Error trying to open VLC: \n" + d.error);
 		               }
 		           }

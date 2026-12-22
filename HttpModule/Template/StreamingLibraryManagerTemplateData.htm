@@ -5,22 +5,20 @@
 
 
 <!-- DataTables CSS -->
-<link rel="stylesheet" type="text/css" href="//ajax.aspnetcdn.com/ajax/jquery.dataTables/1.9.4/css/jquery.dataTables.css">
+<link rel="stylesheet" type="text/css" href="/vendor/jquery.dataTables.css">
  
 <!-- jQuery -->
-<script type="text/javascript" charset="utf8" src="//ajax.aspnetcdn.com/ajax/jQuery/jquery-1.8.2.min.js"></script>
+<script type="text/javascript" charset="utf8" src="/vendor/jquery-1.8.2.min.js"></script>
  
 <!-- DataTables -->
-<script type="text/javascript" charset="utf8" src="//ajax.aspnetcdn.com/ajax/jquery.dataTables/1.9.4/jquery.dataTables.min.js"></script>
+<script type="text/javascript" charset="utf8" src="/vendor/jquery.dataTables.min.js"></script>
 
-<script type="text/javascript" charset="utf8" src="//cdn.jsdelivr.net/jquery.cookie/1.3.1/jquery.cookie.js"></script>
+<script type="text/javascript" charset="utf8" src="/vendor/jquery.cookie.js"></script>
 
 
 
 
 <style type="text/css">
-            @import "//editor.datatables.net/release/DataTables/media/css/jquery.dataTables.css";
-
         
 	body{font: 12px/1.5em Verdana, Arial, Helvetica, sans-serif; background-color:#EEE}
 	div h1{text-align:center; width:100%; color:#69F}
@@ -392,7 +390,7 @@
 	    return text[0].outerHTML;
 	};
 	function RenderPlayer(data, type, full) {
-	    return '<img class="play-library-item" title="Watch with VLC" src="http://ubuntuparanovatos.files.wordpress.com/2007/06/vlc_icon.png" width="12" />';
+	    return '<img class="play-library-item" title="Watch with VLC" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22%3E%3Cpolygon points=%222,1 11,6 2,11%22 fill=%22%23ff7f00%22/%3E%3C/svg%3E" width="12" />';
 	};
    
    function AdjustWidth(){

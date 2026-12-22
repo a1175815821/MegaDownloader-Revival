@@ -338,10 +338,10 @@ Friend NotInheritable Class MegaAccountService
         Return result
     End Function
 
-    Friend Sub RecordDriveDelivery(email As String, node As ULong, cloudName As String, output As String)
+    Friend Sub RecordDriveDelivery(email As String, node As ULong, cloudName As String, output As String, Optional cloudModified As Long? = Nothing)
         SyncLock gate
             Dim entry = FindAccount(email)
-            If entry IsNot Nothing AndAlso entry.Saved Then DriveHistory.Record(email, node, cloudName, output)
+            If entry IsNot Nothing AndAlso entry.Saved Then DriveHistory.RecordWithModified(email, node, cloudName, output, cloudModified)
         End SyncLock
     End Sub
 
@@ -510,7 +510,9 @@ Friend NotInheritable Class MegaAccountService
     End Function
 
     Private Shared Function IsStorageError(ex As Exception) As Boolean
-        Return TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is CryptographicException OrElse TypeOf ex Is JsonException
+        ' InvalidDataException（可解密但结构非法的账号存储）不在 IOException 继承链上，
+        ' 不列入会被 RestoreAsync 的结构化 catch 漏掉并逃逸成未处理异常。
+        Return TypeOf ex Is IOException OrElse TypeOf ex Is InvalidDataException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is CryptographicException OrElse TypeOf ex Is JsonException
     End Function
 
     Private Shared Function IsLibraryError(ex As Exception) As Boolean

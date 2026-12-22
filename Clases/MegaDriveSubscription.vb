@@ -105,8 +105,12 @@ Friend NotInheritable Class MegaDriveSubscription
 
     Friend Shared Function MatchesExtension(name As String, extensions As HashSet(Of String)) As Boolean
         If extensions.Count = 0 Then Return True
-        Dim dot = name.LastIndexOf("."c)
-        Return dot >= 0 AndAlso extensions.Contains(name.Substring(dot + 1))
+        If String.IsNullOrEmpty(name) Then Return False
+        ' 用 ".扩展名" 后缀匹配，支持 .tar.gz 这类多点扩展名（只取最后一段永远对不上）。
+        For Each extension As String In extensions
+            If extension.Length > 0 AndAlso name.EndsWith("." & extension, StringComparison.OrdinalIgnoreCase) Then Return True
+        Next
+        Return False
     End Function
 
     Friend Function PlanSelected(selection As IEnumerable(Of MegaDriveSubscriptionFile)) As MegaDriveDownload

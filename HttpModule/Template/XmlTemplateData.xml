@@ -151,7 +151,7 @@ textarea{resize:vertical;min-height:70px}
   var GROUP = {
     descargando: 'active', creando: 'active', verificando: 'active', comprobando: 'active',
     descomprimiendo: 'active', esperandovolumenes: 'active',
-    encola: 'queued', erroneo: 'failed', completado: 'done'
+    encola: 'queued', pausado: 'queued', erroneo: 'failed', completado: 'done'
   };
 
   function loadExpanded() {
@@ -340,7 +340,7 @@ textarea{resize:vertical;min-height:70px}
 
     var card = el('div', 'pkg');
     var head = el('div', 'pkg-head');
-    var open = filterOn ? true : isExpanded(pkg);
+    var open = filterOn ? (expanded[String(pkg.id)] !== false) : isExpanded(pkg);
 
     var toggle = el('button', 'pkg-toggle');
     toggle.type = 'button';
@@ -359,7 +359,9 @@ textarea{resize:vertical;min-height:70px}
     if (pkg.ficherosConError > 0) summary.push(pkg.ficherosConError + ' failed');
     toggle.appendChild(el('span', 'pkg-summary', summary.join(' · ')));
     toggle.addEventListener('click', function () {
-      expanded[String(pkg.id)] = !isExpanded(pkg);
+      var key = String(pkg.id);
+      var openNow = filterOn ? (expanded[key] !== false) : isExpanded(pkg);
+      expanded[key] = !openNow;
       saveExpanded();
       if (current) render(current);
     });

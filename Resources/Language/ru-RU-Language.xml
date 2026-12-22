@@ -878,6 +878,7 @@
   <Text key="Check for updates failed"><![CDATA[Не удалось завершить проверку обновлений.]]></Text>
   <Text key="StreamingLibrary_SavePending"><![CDATA[Библиотека потокового вещания еще не сохранена. Изменение сохранено в памяти, и программа автоматически повторит попытку. Не закрывайте приложение, пока сохранение не завершится.]]></Text>
   <Text key="StreamingLibrary_SaveSuspended"><![CDATA[The streaming library could not be saved repeatedly, so automatic retry has stopped. Your changes are kept in memory; making a new change will try saving again. Check disk space, permissions and the library folder.]]></Text>
+  <Text key="StreamingLibrary_LoadCorruptWarning"><![CDATA[The streaming library file is damaged (it is not locked by another program). The library is shown as empty and saving is suspended to protect the original file. Repair or remove the file and restart the application.]]></Text>
   <Text key="MegaProtocol_PromptTitle"><![CDATA[Открывать ссылки mega://]]></Text>
   <Text key="MegaProtocol_PromptText"><![CDATA[Разрешить MegaDownloader открывать ссылки mega:// из браузера? Это добавит запись в реестр текущего пользователя; права администратора не требуются.]]></Text>
   <Text key="MegaProtocol_Yes"><![CDATA[Да]]></Text>

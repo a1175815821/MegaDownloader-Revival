@@ -38,6 +38,9 @@ Friend NotInheritable Class MegaDriveHistory
         Public Property Bytes As Long
         Public Property WriteUtcTicks As Long
         Public Property VersionKey As String
+        ' 云端节点的修改时间（旧记录为 Nothing，迁移期按旧规则匹配）。
+        ' 只比字节数/名字无法发现"同名同尺寸"的云端原位改写。
+        Public Property CloudModified As Long?
     End Class
 
     Private Shared ReadOnly gate As New Object()
@@ -53,18 +56,25 @@ Friend NotInheritable Class MegaDriveHistory
     End Function
 
     Friend Sub Record(email As String, handle As ULong, cloudName As String, output As String)
-        RecordDelivery(email, handle, cloudName, output, Nothing)
+        RecordDelivery(email, handle, cloudName, output, Nothing, Nothing)
+    End Sub
+
+    ''' <summary>带云端修改时间的交付记录（用于识别同尺寸同名的云端改写）。</summary>
+    Friend Sub RecordWithModified(email As String, handle As ULong, cloudName As String, output As String, cloudModified As Long?)
+        RecordDelivery(email, handle, cloudName, output, Nothing, cloudModified)
     End Sub
 
     Friend Sub RecordPublic(scope As String, handle As ULong, output As String, versionKey As String)
-        RecordDelivery(scope, handle, Nothing, output, versionKey)
+        RecordDelivery(scope, handle, Nothing, output, versionKey, Nothing)
     End Sub
 
-    Private Sub RecordDelivery(email As String, handle As ULong, cloudName As String, output As String, versionKey As String)
+    Private Sub RecordDelivery(email As String, handle As ULong, cloudName As String, output As String, versionKey As String,
+                               cloudModified As Long?)
         Try
             Dim info As New FileInfo(output)
             Dim entry As New Delivery With {.Handle = handle, .CloudName = cloudName, .LocalPath = info.FullName, .Bytes = info.Length,
-                                           .WriteUtcTicks = info.LastWriteTimeUtc.Ticks, .VersionKey = versionKey}
+                                           .WriteUtcTicks = info.LastWriteTimeUtc.Ticks, .VersionKey = versionKey,
+                                           .CloudModified = cloudModified}
             Dim line = JsonConvert.SerializeObject(entry)
             SyncLock gate
                 Directory.CreateDirectory(folder)
@@ -228,6 +238,7 @@ Friend NotInheritable Class MegaDriveHistory
                 End If
                 Dim previous = delivered(node.Id).Where(Function(item) IsInDirectory(Path.GetDirectoryName(item.LocalPath), parent)).ToArray()
                 If previous.Any(Function(item) item.Bytes = node.Bytes AndAlso
+                    (Not item.CloudModified.HasValue OrElse item.CloudModified.Value = node.Modified) AndAlso
                     If(item.CloudName Is Nothing, MatchesLegacyDeliveryName(node.Name, Path.GetFileName(item.LocalPath)),
                        String.Equals(item.CloudName, node.Name, StringComparison.Ordinal)) AndAlso
                     LocalFileMatches(item.LocalPath, item.Bytes, item.WriteUtcTicks)) Then Return False

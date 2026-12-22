@@ -807,6 +807,7 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="Check for updates failed"><![CDATA[無法完成更新檢查。]]></Text>
   <Text key="StreamingLibrary_SavePending"><![CDATA[串流媒體庫尚未成功儲存。變更已保留在記憶體中，程式會自動重試；請保持程式執行，直到儲存成功。]]></Text>
   <Text key="StreamingLibrary_SaveSuspended"><![CDATA[串流媒體庫多次儲存失敗，自動重試已停止。變更仍保留在記憶體中，產生新變更時會再次嘗試儲存；請檢查磁碟空間、權限及媒體庫目錄。]]></Text>
+  <Text key="StreamingLibrary_LoadCorruptWarning"><![CDATA[串流媒體庫檔案已損毀（並非被其他程式佔用）。目前以空庫顯示並已暫停儲存，以保護原檔案；請修復或刪除該檔案後重新啟動程式。]]></Text>
   <Text key="MegaProtocol_PromptTitle"><![CDATA[開啟 mega:// 連結]]></Text>
   <Text key="MegaProtocol_PromptText"><![CDATA[是否允許 MegaDownloader 開啟瀏覽器中的 mega:// 連結？這會在目前使用者的登錄檔中新增一項，不需要系統管理員權限。]]></Text>
   <Text key="MegaProtocol_Yes"><![CDATA[是]]></Text>

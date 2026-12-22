@@ -49,6 +49,12 @@ Public Class StreamingLibraryManager
         Return existing IsNot Nothing AndAlso existing.SaveSuspended
     End Function
 
+    ''' <summary>磁盘上的媒体库文件是否损坏(主备均无法解析)。损坏时写盘被挂起,等待用户修复或删除文件。</summary>
+    Public Shared Function HasCorruptLoadError() As Boolean
+        Dim existing As StreamingLibrary = System.Threading.Volatile.Read(_StreamingLibrary)
+        Return existing IsNot Nothing AndAlso existing.LoadCorruptError
+    End Function
+
     Private Shared Sub SaveChanges()
         If Not StreamingLibrary.SaveXML() Then Throw New StreamingLibrarySaveException()
     End Sub

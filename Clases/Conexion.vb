@@ -255,19 +255,25 @@ Public Class Conexion
             If ct.IsCancellationRequested Then
                 Throw New OperationCanceledException("Request aborted by user.", ex)
             End If
-            Try
-                If ex.Response IsNot Nothing Then
-                    Resultado.Status = CType(ex.Response, HttpWebResponse).StatusCode
-                    Using Stream = ex.Response.GetResponseStream()
+            Dim errorResponse As HttpWebResponse = TryCast(ex.Response, HttpWebResponse)
+            If errorResponse IsNot Nothing Then
+                Try
+                    Resultado.Status = errorResponse.StatusCode
+                    Using Stream = errorResponse.GetResponseStream()
                         Using reader = New StreamReader(Stream)
                             Resultado.Mensaje = reader.ReadToEnd()
                         End Using
                     End Using
-                End If
-
-            Catch exc As WebException
-                ' Oh, well, we tried
-            End Try
+                Catch exc As Exception
+                    ' 读取错误响应体失败（连接重置/截断）不得逸出 SendJSON：调用方按 Respuesta 处理错误。
+                    Log.WriteDebug("SendJSON: could not read the HTTP error response: " & Log.SafeException(exc))
+                Finally
+                    Try
+                        errorResponse.Close()
+                    Catch
+                    End Try
+                End Try
+            End If
             Log.WriteError("Error accessing the URL: " & Log.SafeException(ex) & " - Message received: " & Log.Redact(Resultado.Mensaje))
             Resultado.Excepcion = ex
         Catch ex As Exception
@@ -364,21 +370,26 @@ Public Class Conexion
             Res.Mensaje = inStream.ReadToEnd()
             Res.Status = webResp.StatusCode
         Catch ex As WebException
-            Try
-                If ex.Response IsNot Nothing Then
-                    Res.Status = CType(ex.Response, HttpWebResponse).StatusCode
-                    Using Stream = ex.Response.GetResponseStream()
+            Dim errorResponse As HttpWebResponse = TryCast(ex.Response, HttpWebResponse)
+            If errorResponse IsNot Nothing Then
+                Try
+                    Res.Status = errorResponse.StatusCode
+                    Using Stream = errorResponse.GetResponseStream()
                         Dim encode As System.Text.Encoding = encoding
                         If encode Is Nothing Then encode = System.Text.Encoding.GetEncoding("utf-8")
                         Using reader = New StreamReader(Stream, encode)
                             Res.Mensaje = reader.ReadToEnd()
                         End Using
                     End Using
-                End If
-
-            Catch exc As WebException
-                ' Oh, well, we tried
-            End Try
+                Catch exc As Exception
+                    Log.WriteDebug("LeerURL: could not read the HTTP error response: " & Log.SafeException(exc))
+                Finally
+                    Try
+                        errorResponse.Close()
+                    Catch
+                    End Try
+                End Try
+            End If
             Log.WriteError("Error accessing the URL: " & Log.SafeException(ex) & " - Message received: " & Log.Redact(Res.Mensaje))
             Res.Excepcion = ex
         Catch ex As Exception

@@ -14,10 +14,17 @@ Public Class PropiedadesDescarga
     ' 改用"用户是否动过"来判断:只有相对快照发生了变化才下发/清除限速。
     Private _limiteInicialActivo As Boolean = False
     Private _limiteInicialKB As Integer = 0
+    ' 限速控件是否被用户真正操作过；载入阶段的赋值不算。
+    ' 包内匿名文件限速不一致时载入初值就是"未勾选"，没有这个标记用户把勾选框
+    ' 勾上再取消后保存仍会被当成"没碰过"，永远清不掉限速。
+    Private _limiteTouched As Boolean = False
+    Private _limiteCargando As Boolean = False
 
 
 
     Private Sub PropiedadesDescarga_Load(sender As Object, e As System.EventArgs) Handles Me.Load
+        _limiteCargando = True
+        _limiteTouched = False
         ThemeManager.ApplyTheme(Me)
         Translate()
 
@@ -52,6 +59,11 @@ Public Class PropiedadesDescarga
             GroupBox1.Text = Language.GetText("Package properties")
             Dim p As Paquete = CType(_Descarga, Paquete)
             txtRuta.Text = p.RutaLocal
+            ' 包内只要有文件已开始下载，包根就不能再改：改了只会让包记录指向新目录而文件留在旧处。
+            If p.ListaFicheros IsNot Nothing AndAlso p.ListaFicheros.Any(Function(file) file.DescargaComenzada) Then
+                txtRuta.Enabled = False
+                btnExaminar.Enabled = False
+            End If
             txtMD5.Text = Language.GetText("Not applied")
             txtUrl.Text = Language.GetText("Not applied")
             ' ⑨:包模式初始化各文件公共限速(全一致才显示),否则保持未勾选;
@@ -70,14 +82,22 @@ Public Class PropiedadesDescarga
                     End If
                 Next
                 If commonLimit > 0 Then
+                    chkLimitarVelocidad.ThreeState = False
                     chkLimitarVelocidad.Checked = True
                     txtLimiteVelocidad.Text = Utils.FormatSpeedLimit(commonLimit)
                     limiteInicialKB = commonLimit
+                ElseIf commonLimit = -2 Then
+                    ' 包内匿名文件限速各不相同：显示三态中间态，点一次变为未勾选保存即清除全部限速。
+                    chkLimitarVelocidad.ThreeState = True
+                    chkLimitarVelocidad.CheckState = CheckState.Indeterminate
+                    txtLimiteVelocidad.Text = String.Empty
                 Else
+                    chkLimitarVelocidad.ThreeState = False
                     chkLimitarVelocidad.Checked = False
                     txtLimiteVelocidad.Text = String.Empty
                 End If
             Catch
+                chkLimitarVelocidad.ThreeState = False
                 chkLimitarVelocidad.Checked = False
                 txtLimiteVelocidad.Text = String.Empty
             End Try
@@ -98,6 +118,7 @@ Public Class PropiedadesDescarga
         chkUnZip.Checked = _Descarga.DescargaExtraccionAutomatica
         txtPassword.Text = _Descarga.DescargaExtraccionPassword
         chkUnZip_CheckedChanged(Nothing, Nothing)
+        _limiteCargando = False
 
     End Sub
 
@@ -213,7 +234,7 @@ Public Class PropiedadesDescarga
         ' 包模式下"未勾选"有两种含义:用户从没碰过(包内各文件限速不一致,载入时
         ' 就不勾),或者用户主动取消了勾选。之前只按 Checked 判断,后者被当成前者 →
         ' 取消勾选保存后限速纹丝不动,重开属性窗口复选框又变回勾选。
-        Dim limiteCambiado As Boolean = (chkLimitarVelocidad.Checked <> _limiteInicialActivo) OrElse _
+        Dim limiteCambiado As Boolean = _limiteTouched OrElse (chkLimitarVelocidad.Checked <> _limiteInicialActivo) OrElse _
                                        (chkLimitarVelocidad.Checked AndAlso LimiteVelocidad <> _limiteInicialKB)
 
 
@@ -252,6 +273,11 @@ Public Class PropiedadesDescarga
 
             Dim newRoot As String = txtRuta.Text
             Dim rootChanged As Boolean = (newRoot <> p.RutaLocal)
+            If rootChanged AndAlso p.ListaFicheros IsNot Nothing AndAlso
+               p.ListaFicheros.Any(Function(file) file.DescargaComenzada) Then
+                MessageBox.Show(Language.GetText("Can change file path if not downloaded"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                Exit Sub
+            End If
             If rootChanged Then
                 ' 无效路径直接拒收,不再把垃圾写进队列(文案沿用 AddLinks 的 Invalid directory)
                 Try
@@ -301,6 +327,11 @@ Public Class PropiedadesDescarga
 
     Private Sub chkLimitarVelocidad_CheckedChanged(sender As System.Object, e As System.EventArgs) Handles chkLimitarVelocidad.CheckedChanged
         txtLimiteVelocidad.Enabled = chkLimitarVelocidad.Checked
+        If Not _limiteCargando Then _limiteTouched = True
+    End Sub
+
+    Private Sub txtLimiteVelocidad_TextChanged(sender As Object, e As System.EventArgs) Handles txtLimiteVelocidad.TextChanged
+        If Not _limiteCargando Then _limiteTouched = True
     End Sub
 
     Private Sub chkUnZip_CheckedChanged(sender As Object, e As EventArgs) Handles chkUnZip.CheckedChanged
