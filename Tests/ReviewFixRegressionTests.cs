@@ -91,6 +91,18 @@ public partial class RegressionTests {
         var module=new StreamingLibraryModule(null,ref config);var server=new HttpServer.HttpServer();server.Add(module);
         int port=FreePort();server.Start(IPAddress.Loopback,port);
         try {
+            var loginProbe=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+"/login");
+            loginProbe.Proxy=null;loginProbe.Timeout=5000;
+            using(var probeRes=(HttpWebResponse)loginProbe.GetResponse()) {
+                string libCookie=probeRes.Headers["Set-Cookie"] ?? "";
+                string libCsp=probeRes.Headers["Content-Security-Policy"] ?? "";
+                Check(libCookie.Contains("Sd_stream_auth=") && libCookie.Contains("HttpOnly") && libCookie.Contains("SameSite=Lax") && !libCookie.Contains("Sd_session="),
+                    "review: streaming library session cookie is HttpOnly/SameSite and the framework cookie is not issued");
+                Check(probeRes.Headers["X-Content-Type-Options"]=="nosniff" && probeRes.Headers["X-Frame-Options"]=="DENY" &&
+                      libCsp.Contains("default-src 'none'") && probeRes.Headers["Cache-Control"]=="no-store",
+                    "review: streaming library pages send hardening headers and are not cached");
+                using(var reader=new StreamReader(probeRes.GetResponseStream()))reader.ReadToEnd();
+            }
             var cookies=new CookieContainer();string lastContentType="";
             Func<string,string,string> request=(url,form)=>{
                 var req=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+url);

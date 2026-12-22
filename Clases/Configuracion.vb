@@ -159,8 +159,12 @@ Public Class Configuracion
 	
 	Public ServidorStreamingPuerto As Integer
     Private Const DEFAULT_STREAMING_PORT As Integer = 54321
+    Private Const DEFAULT_STREAMING_TIMEOUT_MINUTES As Integer = 7 * 24 * 60
 
     Public ServidorStreamingPassword As String
+
+    ''' <summary>流媒体库会话超时(分钟),默认 7 天(10080)。仅在 XML 里可配置,无设置界面项。</summary>
+    Public ServidorStreamingTimeout As Integer
 	
 	Public ServidorWebActivo As Boolean
 	
@@ -361,6 +365,7 @@ Public Class Configuracion
 		
 		Xml.DocumentElement.AppendChild(Xml.CreateElement("ServidorStreamingActivo")).InnerText = ServidorStreamingActivo.ToString
         Xml.DocumentElement.AppendChild(Xml.CreateElement("ServidorStreamingPuerto")).InnerText = ServidorStreamingPuerto.ToString
+        Xml.DocumentElement.AppendChild(Xml.CreateElement("ServidorStreamingTimeout")).InnerText = ServidorStreamingTimeout.ToString
 		' P0-4:同 ProxyPassword，密文节点后移，见下。
 
 		Xml.DocumentElement.AppendChild(Xml.CreateElement("ServidorWebActivo")).InnerText = ServidorWebActivo.ToString
@@ -664,6 +669,8 @@ Public Class Configuracion
 		Boolean.TryParse(LeerNodo(Xml, "ServidorStreamingActivo", "false"), ServidorStreamingActivo)
 		ServidorStreamingPuerto = DEFAULT_STREAMING_PORT
         Integer.TryParse(LeerNodo(Xml, "ServidorStreamingPuerto", DEFAULT_STREAMING_PORT.ToString), ServidorStreamingPuerto)
+        ServidorStreamingTimeout = DEFAULT_STREAMING_TIMEOUT_MINUTES
+        Integer.TryParse(LeerNodo(Xml, "ServidorStreamingTimeout", DEFAULT_STREAMING_TIMEOUT_MINUTES.ToString), ServidorStreamingTimeout)
         ServidorStreamingPassword = DecryptPasswordField(LeerNodo(Xml, "ServidorStreamingPassword", ""), "ServidorStreamingPassword", ServidorStreamingPasswordNeedsReentry)
 
 		' Servidor web
@@ -816,6 +823,7 @@ Public Class Configuracion
 		Me.ServidorStreamingActivo = False
 		Me.ServidorWebActivo = False
 		Me.ServidorStreamingPuerto = DEFAULT_STREAMING_PORT
+		Me.ServidorStreamingTimeout = DEFAULT_STREAMING_TIMEOUT_MINUTES
 		Me.PrioridadDescompresion = DescompresionPriority.Normal
 		Me._Usuario = Criptografia.ToSecureString("")
 		Me._Password = Criptografia.ToSecureString("")
@@ -887,6 +895,13 @@ Public Class Configuracion
 		ElseIf ServidorWebTimeout > 99 Then
 			Log.WriteWarning("Web server timeout " & ServidorWebTimeout & " is out of range; clamped to 99.")
 			ServidorWebTimeout = 99
+		End If
+		' 流媒体库会话超时(分钟):1 分钟 .. 365 天,越界回默认 7 天。
+		If ServidorStreamingTimeout < 1 Then
+			ServidorStreamingTimeout = DEFAULT_STREAMING_TIMEOUT_MINUTES
+		ElseIf ServidorStreamingTimeout > 525600 Then
+			Log.WriteWarning("Streaming timeout " & ServidorStreamingTimeout & " is out of range; clamped to 525600.")
+			ServidorStreamingTimeout = 525600
 		End If
 
 		If Not String.IsNullOrWhiteSpace(VLCPath) Then

@@ -317,6 +317,7 @@
     </Compile>
     <Compile Include="HttpModule\StreamingModule.vb" />
     <Compile Include="HttpModule\StreamingLibraryModule.vb" />
+    <Compile Include="HttpModule\WebAuthSession.vb" />
     <Compile Include="HttpModule\WebInterfaceModule.vb" />
     <Compile Include="Forms\Main.Designer.vb">
       <DependentUpon>Main.vb</DependentUpon>

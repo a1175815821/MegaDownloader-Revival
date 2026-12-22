@@ -39,10 +39,13 @@ Public Class StreamingLibraryModule
     ' AJAX response (previously a shared instance field caused cross-request pollution).
     Private Shared _RespuestaAjax As System.Threading.AsyncLocal(Of String) = New System.Threading.AsyncLocal(Of String)()
     Private _TimeoutSesion As Integer
+    ' 自管会话 cookie(带 HttpOnly + SameSite=Lax),取代 HttpServer 自带的无属性会话 cookie。
+    Private Const AuthCookieName As String = "Sd_stream_auth"
+    Private ReadOnly _Sessions As WebAuthSessionStore
 
     Public Sub New(ByVal Downloader As IDownloaderService, ByRef Config As Configuracion)
 
-        For Each resname As String In Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames
+        For Each resname As String In Reflection.Assembly.GetExecutingAssembly.GetManifestResourceNames
             If resname.EndsWith("StreamingLibraryManagerTemplateData.htm") Then
                 Dim stream As Stream = Reflection.Assembly.GetExecutingAssembly.GetManifestResourceStream(resname)
                 Dim reader As New StreamReader(stream)
@@ -75,23 +78,40 @@ Public Class StreamingLibraryModule
         Next
 
 
-        Me._TimeoutSesion = 3600 * 24 * 7
+        Me._TimeoutSesion = StreamingTimeoutSeconds(Config)
+        Me._Sessions = New WebAuthSessionStore(AuthCookieName, Me._TimeoutSesion)
         Me.Downloader = Downloader
         Me.Config = Config
     End Sub
+
+    ''' <summary>流媒体库会话超时(秒)。配置项 ServidorStreamingTimeout 以分钟计,默认 7 天。</summary>
+    Private Shared Function StreamingTimeoutSeconds(ByVal config As Configuracion) As Integer
+        Dim minutes As Integer = 7 * 24 * 60
+        If config IsNot Nothing AndAlso config.ServidorStreamingTimeout > 0 Then minutes = config.ServidorStreamingTimeout
+        Dim seconds As Long = CLng(minutes) * 60L
+        If seconds > Integer.MaxValue Then seconds = Integer.MaxValue
+        Return CInt(seconds)
+    End Function
 
    
 
     Public Overrides Function Process(request As HttpServer.IHttpRequest, response As HttpServer.IHttpResponse, session As HttpServer.Sessions.IHttpSession) As Boolean
 
         Try
-            SetHeaders(response)
+            SetHeaders(request, response)
 
             ResetRequestVar(request)
 
-            If Not ComprobarAcceso(request, response, session) Then Return False
-            If Not ProcesarPagina(request, response, session) Then Return True
-            PintarPagina(request, response, session)
+            ' 静态 vendor 资源不建会话,避免每个脚本/CSS 请求都生成会话记录与多余 cookie。
+            Dim ruta As String = request.Uri.LocalPath
+            Dim authSession As HttpServer.Sessions.IHttpSession = Nothing
+            If Not EsRecursoVendor(ruta) Then
+                authSession = _Sessions.Resolve(request, response)
+            End If
+
+            If Not ComprobarAcceso(request, response, authSession) Then Return False
+            If Not ProcesarPagina(request, response, authSession) Then Return True
+            PintarPagina(request, response, authSession)
 
             Return True
         Catch ex As StreamingLibrarySaveException
@@ -143,8 +163,24 @@ Public Class StreamingLibraryModule
         End If
     End Sub
 
-    Private Sub SetHeaders(ByRef response As HttpServer.IHttpResponse)
+    Private Shared Function EsRecursoVendor(ByVal ruta As String) As Boolean
+        Return ruta = PaginaVendorJQuery OrElse ruta = PaginaVendorDataTablesJs OrElse ruta = PaginaVendorDataTablesCss OrElse ruta = PaginaVendorCookie
+    End Function
+
+    Private Sub SetHeaders(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse)
         response.AddHeader("Server", "Internal")
+        ' 与 Web 远控 2.0 对齐的安全响应头:禁止 MIME 嗅探/嵌入/Referer 泄漏。
+        response.AddHeader("X-Content-Type-Options", "nosniff")
+        response.AddHeader("X-Frame-Options", "DENY")
+        response.AddHeader("Referrer-Policy", "no-referrer")
+        response.AddHeader("Content-Security-Policy",
+            "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " &
+            "img-src 'self' data: http: https:; media-src 'self' http: https:; object-src 'self'; " &
+            "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+        ' 动态页面/JSON 不允许缓存(含影片库数据);vendor 资源保留 7 天缓存。
+        If Not EsRecursoVendor(request.Uri.LocalPath) Then
+            response.AddHeader("Cache-Control", "no-store")
+        End If
     End Sub
     Private Sub SetCSSControlCache(ByRef response As HttpServer.IHttpResponse)
         response.AddHeader("Cache-Control", "public, max-age=604800") ' Una semana, 3600*24*7
@@ -165,7 +201,7 @@ Public Class StreamingLibraryModule
     Private Function ComprobarAcceso(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
 
         ' Miramos si hace falta loguearse
-        If Not String.IsNullOrEmpty(Me.Config.ServidorStreamingPassword) And Not UsuarioLogueado(session) And request.Uri.LocalPath <> PaginaLogin Then
+        If Not String.IsNullOrEmpty(Me.Config.ServidorStreamingPassword) AndAlso Not UsuarioLogueado(session) AndAlso request.Uri.LocalPath <> PaginaLogin Then
             response.Redirect(PaginaLogin)
             Return False
         End If
@@ -181,13 +217,31 @@ Public Class StreamingLibraryModule
     End Function
 
     Private Function UsuarioLogueado(ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
+        If session Is Nothing Then Return False
         Dim resultado As Boolean = (session("Logueado") IsNot Nothing AndAlso CStr(session("Logueado")) = "1")
-        If resultado And Me._TimeoutSesion > 0 And session("LoginDate") IsNot Nothing AndAlso TypeOf (session("LoginDate")) Is Date Then
-            ' 超时则清除登录状态,避免 session 永远停留在已过期的时间戳上
-            If CDate(session("LoginDate")).AddSeconds(Me._TimeoutSesion) <= Now Then
+        Dim timeoutSeconds As Integer = StreamingTimeoutSeconds(Me.Config)
+        If resultado And timeoutSeconds > 0 Then
+            ' 双时钟:LoginDate 是绝对上限,IdleSince 是最近一次已认证活动。
+            ' 此前只有固定 7 天的 LoginDate、既不滑动也不受配置控制;现在改为可配置
+            ' (ServidorStreamingTimeout 分钟)+ idle 滑动 + 绝对封顶。
+            Dim loginDate As Date? = Nothing
+            If session("LoginDate") IsNot Nothing AndAlso TypeOf (session("LoginDate")) Is Date Then
+                loginDate = CDate(session("LoginDate"))
+            End If
+            Dim idleSince As Date = loginDate.GetValueOrDefault(Now)
+            If session("IdleSince") IsNot Nothing AndAlso TypeOf (session("IdleSince")) Is Date Then
+                idleSince = CDate(session("IdleSince"))
+            End If
+            Dim absoluteExpired As Boolean = loginDate.HasValue AndAlso loginDate.Value.AddSeconds(timeoutSeconds) <= Now
+            Dim idleExpired As Boolean = idleSince.AddSeconds(timeoutSeconds) <= Now
+            If absoluteExpired OrElse idleExpired Then
                 session("Logueado") = Nothing
                 session("LoginDate") = Nothing
+                session("IdleSince") = Nothing
                 resultado = False
+            Else
+                session("IdleSince") = Now
+                If Not loginDate.HasValue Then session("LoginDate") = Now
             End If
         End If
         Return resultado
@@ -276,34 +330,67 @@ Public Class StreamingLibraryModule
 
     ' 登录限速:与 WebInterfaceModule 对齐。此前本页密码 POST 无任何限制,
     ' 虽然服务只监听 127.0.0.1,本机任意进程仍可无限速爆破流媒体库口令。
-    ' 两道闸:并发上限(防打满线程池) + 滑动窗口内的失败锁定。
+    ' 两道闸:并发上限(防打满线程池) + 按来源 IP 分桶的滑动窗口失败锁定。
     Private Shared ReadOnly _LoginRateLock As New Object
-    Private Shared ReadOnly _LoginFailures As New List(Of Date)
+    Private Shared ReadOnly _LoginFailuresByClient As New Dictionary(Of String, List(Of Date))(StringComparer.Ordinal)
     Private Shared _ActiveLogins As Integer = 0
     Private Const MaxConcurrentLogins As Integer = 4
     Private Const MaxLoginFailuresPerWindow As Integer = 10
     Private Const LoginFailureWindowSeconds As Integer = 60
+    Private Const MaxTrackedLoginClients As Integer = 256
 
-    ''' <summary>失败锁定窗口检查:窗口内失败次数达到上限则拒绝服务</summary>
-    Private Shared Function LoginLockedOut() As Boolean
+    Private Shared Function LoginClientKey(ByRef request As HttpServer.IHttpRequest) As String
+        Try
+            If request IsNot Nothing AndAlso request.RemoteEndPoint IsNot Nothing AndAlso request.RemoteEndPoint.Address IsNot Nothing Then
+                Return request.RemoteEndPoint.Address.ToString()
+            End If
+        Catch
+        End Try
+        Return "unknown"
+    End Function
+
+    ''' <summary>失败锁定窗口检查(按来源 IP):窗口内失败次数达到上限则拒绝服务</summary>
+    Private Shared Function LoginLockedOut(ByVal clientKey As String) As Boolean
         SyncLock _LoginRateLock
             Dim cutoff As Date = Now.AddSeconds(-LoginFailureWindowSeconds)
-            _LoginFailures.RemoveAll(Function(d) d < cutoff)
-            Return _LoginFailures.Count >= MaxLoginFailuresPerWindow
+            If _LoginFailuresByClient.Count >= MaxTrackedLoginClients Then
+                Dim stale As New List(Of String)
+                For Each pair As KeyValuePair(Of String, List(Of Date)) In _LoginFailuresByClient
+                    pair.Value.RemoveAll(Function(d) d < cutoff)
+                    If pair.Value.Count = 0 Then stale.Add(pair.Key)
+                Next
+                For Each key As String In stale
+                    _LoginFailuresByClient.Remove(key)
+                Next
+            End If
+            Dim list As List(Of Date) = Nothing
+            If Not _LoginFailuresByClient.TryGetValue(clientKey, list) Then Return False
+            list.RemoveAll(Function(d) d < cutoff)
+            If list.Count = 0 Then
+                _LoginFailuresByClient.Remove(clientKey)
+                Return False
+            End If
+            Return list.Count >= MaxLoginFailuresPerWindow
         End SyncLock
     End Function
 
-    Private Shared Sub RecordLoginFailure()
+    Private Shared Sub RecordLoginFailure(ByVal clientKey As String)
         SyncLock _LoginRateLock
-            _LoginFailures.Add(Now)
+            Dim list As List(Of Date) = Nothing
+            If Not _LoginFailuresByClient.TryGetValue(clientKey, list) Then
+                list = New List(Of Date)
+                _LoginFailuresByClient(clientKey) = list
+            End If
+            list.Add(Now)
         End SyncLock
     End Sub
 
     Private Function ProcesoLogin(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
         If request.Param IsNot Nothing Then
             If request.Param.Item("Password") IsNot Nothing AndAlso IsPostBack(request) Then
+                Dim clientKey As String = LoginClientKey(request)
                 ' 限速:锁定期内或并发超限时直接拒绝,不执行口令比较
-                If LoginLockedOut() Then
+                If LoginLockedOut(clientKey) Then
                     SetError(Language.GetText("Too many login attempts, please try again later"))
                     Return True
                 End If
@@ -317,10 +404,13 @@ Public Class StreamingLibraryModule
                                                     Criptografia.Utf8BytesOrNull(Me.Config.ServidorStreamingPassword)) Then
                         session("Logueado") = "1"
                         session("LoginDate") = Now
+                        session("IdleSince") = Now
+                        ' 登录成功轮换 CSRF token,避免登录前拿到的旧 token 被沿用。
+                        session("csrf") = Guid.NewGuid().ToString("N")
                         response.Redirect(PaginaMain)
                         Return False
                     Else
-                        RecordLoginFailure()
+                        RecordLoginFailure(clientKey)
                         SetError(Language.GetText("Invalid password"))
                     End If
                 Finally

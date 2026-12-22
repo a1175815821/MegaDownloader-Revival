@@ -13,6 +13,58 @@ Public Class Log
     Private Shared _LogLevel As LevelLogType = LevelLogType.Normal
     Private Shared _Buffer As System.Text.StringBuilder = Nothing
     Private Shared _LastWrite As Date = DateTime.UtcNow
+
+    ' Web 远控 2.0: 最近日志环形缓冲(进程内,供只读接口 /ajax_log 排障用)。
+    ' 只保存已经过 Redact 的文本;输出前再把用户目录替换成 %USERPROFILE%。
+    Private Shared ReadOnly _Recent As New Generic.Queue(Of RecentLogEntry)
+    Private Shared ReadOnly _RecentLock As New Object
+    Private Const MaxRecentEntries As Integer = 200
+
+    Public NotInheritable Class RecentLogEntry
+        Public ReadOnly Property Hora As String
+        Public ReadOnly Property Nivel As String
+        Public ReadOnly Property Texto As String
+
+        Public Sub New(ByVal hora As String, ByVal nivel As String, ByVal texto As String)
+            Me.Hora = hora
+            Me.Nivel = nivel
+            Me.Texto = texto
+        End Sub
+    End Class
+
+    Private Shared Function LevelName(ByVal level As LevelLogType) As String
+        Select Case level
+            Case LevelLogType.Minimal : Return "error"
+            Case LevelLogType.Normal : Return "warn"
+            Case LevelLogType.Info : Return "info"
+            Case Else : Return "debug"
+        End Select
+    End Function
+
+    ''' <summary>返回最近的日志条目(按时间正序)。文本已脱敏,不包含分享链接密钥/口令。</summary>
+    Public Shared Function GetRecentEntries(Optional ByVal maxCount As Integer = 100) As Generic.List(Of RecentLogEntry)
+        Dim result As New Generic.List(Of RecentLogEntry)
+        SyncLock _RecentLock
+            Dim arr As RecentLogEntry() = _Recent.ToArray()
+            Dim start As Integer = Math.Max(0, arr.Length - Math.Max(1, maxCount))
+            For i As Integer = start To arr.Length - 1
+                result.Add(New RecentLogEntry(arr(i).Hora, arr(i).Nivel, SanitizeForDisplay(arr(i).Texto)))
+            Next
+        End SyncLock
+        Return result
+    End Function
+
+    Private Shared Function SanitizeForDisplay(ByVal text As String) As String
+        If String.IsNullOrEmpty(text) Then Return text
+        Try
+            Dim profile As String = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            If Not String.IsNullOrEmpty(profile) Then
+                text = System.Text.RegularExpressions.Regex.Replace(text, System.Text.RegularExpressions.Regex.Escape(profile), "%USERPROFILE%", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            End If
+        Catch
+        End Try
+        Return text
+    End Function
     ' Log retention: files older than this many days are purged. Purge runs once
     ' per process session to avoid scanning the log folder on every flush.
     Private Const RetentionDays As Integer = 30
@@ -92,6 +144,16 @@ Public Class Log
             _Buffer.Append(System.Threading.Thread.CurrentThread.ManagedThreadId)
             _Buffer.Append("] >>> ")
             _Buffer.AppendLine(Text)
+
+            Try
+                SyncLock _RecentLock
+                    _Recent.Enqueue(New RecentLogEntry(DateTime.Now.ToString("HH:mm:ss"), LevelName(Level), Redact(Text)))
+                    While _Recent.Count > MaxRecentEntries
+                        _Recent.Dequeue()
+                    End While
+                End SyncLock
+            Catch
+            End Try
 
         End SyncLock
 

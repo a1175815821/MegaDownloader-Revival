@@ -4947,7 +4947,7 @@ Public Class Main
     ''' 另有两个队列级批量动作(不看 Id):reintentarfallidos / limpiarcompletados。</summary>
     Public Function ControlRemotoAccionCola(ByVal Id As String, ByVal Accion As String) As String Implements IDownloaderService.ControlRemotoAccionCola
         Dim accionNorm As String = If(Accion, "").Trim().ToLowerInvariant()
-        If accionNorm = "reintentarfallidos" OrElse accionNorm = "limpiarcompletados" Then
+        If accionNorm = "reintentarfallidos" OrElse accionNorm = "limpiarcompletados" OrElse accionNorm = "reintentarcuota" Then
             Return ControlRemotoAccionGlobal(accionNorm)
         End If
         Dim objetivoId As Integer
@@ -5046,10 +5046,87 @@ Public Class Main
         Return ""
     End Function
 
+    ''' <summary>Web 远控:配额失败处置。与桌面「立即重试」同语义:清配额熔断并唤醒
+    ''' 配额失败项;不在 Web 线程直接改 Fichero,全部经由桌面既有方法。</summary>
+    Public Function ControlRemotoReintentarCuota() As String Implements IDownloaderService.ControlRemotoReintentarCuota
+        If Config Is Nothing OrElse System.Threading.Volatile.Read(_startupQueueLoading) Then Return Language.GetText("Loading please wait")
+        If Config.LoadTransientError Then Return Language.GetText("Config_LoadLockedWarning")
+        If Paquete.HasTransientLoadError Then Return Language.GetText("Queue_LoadFailed")
+        Try
+            MegaQuotaManager.ClearQuota()
+            WakeQuotaFailedItems()
+            UpdateQuotaUI()
+            ControlRemotoRefrescarLista()
+        Catch ex As Exception
+            Log.WriteError("ControlRemotoReintentarCuota failed: " & Log.SafeException(ex))
+            Return "Action failed"
+        End Try
+        Return ""
+    End Function
+
+    Private Shared Function ControlRemotoJsonError(ByVal message As String) As String
+        Return Newtonsoft.Json.JsonConvert.SerializeObject(New With {.ok = False, .error = If(message, "")})
+    End Function
+
+    ''' <summary>Web 远控:加链预览。只做解析/展开,不创建包或文件;文件夹链接会走
+    ''' URLProcessor 的展开(可能需要联网),由用户显式点击「预览」触发。</summary>
+    Public Function ControlRemotoPrevisualizarLinks(ByVal Links As String) As String Implements IDownloaderService.ControlRemotoPrevisualizarLinks
+        If System.Threading.Volatile.Read(_startupQueueLoading) Then Return ControlRemotoJsonError(Language.GetText("Loading please wait"))
+        If Config Is Nothing OrElse Config.LoadTransientError Then Return ControlRemotoJsonError(Language.GetText("Config_LoadLockedWarning"))
+        If Paquete.HasTransientLoadError Then Return ControlRemotoJsonError(Language.GetText("Queue_LoadFailed"))
+        Dim lineas() As String = If(Links, "").Split(New String() {vbCrLf, vbLf, vbCr}, StringSplitOptions.None)
+        Dim urls As New Generic.List(Of String)
+        Dim invalidas As New Generic.List(Of Integer)
+        For i As Integer = 0 To lineas.Length - 1
+            Dim linea As String = lineas(i).Trim()
+            If linea.Length = 0 Then Continue For
+            Dim extraidas As Generic.List(Of String) = URLExtractor.ExtraerURLs(linea)
+            If extraidas Is Nothing OrElse extraidas.Count = 0 Then
+                invalidas.Add(i + 1)
+            Else
+                urls.AddRange(extraidas)
+            End If
+        Next
+        If urls.Count = 0 Then Return ControlRemotoJsonError(Language.GetText("No valid URLs have been inserted"))
+        Dim expanded As Generic.List(Of URLProcessor.FileURL) = Nothing
+        Try
+            expanded = URLProcessor.ProcessURLs(urls, Config)
+        Catch ex As Exception
+            Log.WriteError("ControlRemotoPrevisualizarLinks: failed to resolve links: " & Log.SafeException(ex))
+            Return ControlRemotoJsonError(Log.Redact(ex.Message))
+        End Try
+        If expanded Is Nothing OrElse expanded.Count = 0 Then Return ControlRemotoJsonError(Language.GetText("No valid URLs have been inserted"))
+        Dim carpetas As New Generic.List(Of String)
+        Dim ficheros As New Generic.List(Of String)
+        For Each fu As URLProcessor.FileURL In expanded
+            If Not String.IsNullOrEmpty(fu.FolderName) AndAlso Not carpetas.Contains(fu.FolderName) Then carpetas.Add(fu.FolderName)
+            Dim nombre As String = If(fu.DisplayName, "")
+            If String.IsNullOrEmpty(nombre) Then
+                Dim u As String = If(fu.URL, "").Replace(Fichero.HIDDEN_LINK, "")
+                Dim fid As String = Fichero.ExtraerFileID(u)
+                nombre = If(String.IsNullOrEmpty(fid), "(?)", fid)
+            End If
+            ficheros.Add(nombre)
+        Next
+        Const MaxPreviewFiles As Integer = 20
+        Dim shownFiles As New Generic.List(Of String)
+        For i As Integer = 0 To Math.Min(ficheros.Count, MaxPreviewFiles) - 1
+            shownFiles.Add(ficheros(i))
+        Next
+        Return Newtonsoft.Json.JsonConvert.SerializeObject(New With {
+            .ok = True,
+            .total = expanded.Count,
+            .folders = carpetas,
+            .files = shownFiles,
+            .invalid = invalidas
+        })
+    End Function
+
     ''' <summary>队列级批量动作,不针对单个任务:
     ''' reintentarfallidos 与桌面「重试全部失败」同语义(只重置非永久失败,失败项留在原包);
     ''' limpiarcompletados 与「清理已完成」同语义(仅移出列表,不删除磁盘文件)。</summary>
     Private Function ControlRemotoAccionGlobal(ByVal accion As String) As String
+        If accion = "reintentarcuota" Then Return ControlRemotoReintentarCuota()
         If accion = "reintentarfallidos" Then
             Dim pendientes As New Generic.List(Of Fichero)
             SyncLock Mutex.ListaDescargas

@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <title>%TITLE%</title>
-<link rel="stylesheet" href="style.css?v=2" />
+<link rel="stylesheet" href="style.css?v=3" />
 %HEAD%
 </head>
 <body>
@@ -22,7 +22,7 @@
         ]]>
     </HtmlTemplate>
     <FavIcon comment="Favicon in base64">
-      <![CDATA[AAABAAEAEBAAAAEACABoBQAAFgAAACgAAAAQAAAAIAAAAAEACAAAAAAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAzv9aAL29vQD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8AAgICAgIAAAAAAAAAAgICAgICAgAAAAMDAwABAQACAgICAgABAQADAwMAAAEBAAICAgABAAAAAwMDAAMAAQACAgIAAAMDAAMDAwADAwABAAIAAQADAwADAwMAAwMAAQEAAAEAAwMAAwMDAAAAAAABAAABAAAAAAAAAAMDAwMDAAAAAAAAAAMDAwADAwMDAwMAAAAAAAADAwMAAwMAAAMDAAADAAAAAwMDAAMDAAADAwAAAwMDAwMDAwMAAwMDAwAAAgADAwMDAwMAAQAAAAAAAgICAAMDAwMDAAEBAQEAAgICAgIAAAMDAAEBAQEAAgICAgICAgIAAAAAAAAAAgICAvgPAADgBwAAwAMAAIADAACAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIABAADAAwAA4AcAAPgPAAA=]]>
+      <![CDATA[AAABAAEAEBAAAAEACABoBQAAFgAAACgAAAAQAAAAIAAAAAEACAAAAAAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAzv9aAL29vQD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8AAgICAgIAAAAAAAAAAgICAgICAgAAAAMDAwABAQACAgICAgABAQADAwMAAAEBAAICAgABAAAAAwMDAAMAAQACAgIAAAMDAAMDAwADAwABAAIAAQADAwADAwMAAwMAAQEAAAEAAwMAAwMDAAAAAAABAAABAAAAAAAAAAMDAwMDAAAAAAAAAAMDAwADAwMDAwMAAAAAAAADAwMAAwMAAAMDAAADAAAAAwMDAAMDAAADAwAAAwMDAwMDAwMAAwMDAwAAAgADAwMDAwMAAQAAAAAAAgICAAMDAwMDAAEBAQEAAgICAgIAAAMDAAEBAQEAAgICAgICAgIAAAAAAAAAAgICAvgPAADgBwAAwAMAAIADAACAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIABAADAAwAA4AcAAPgPAAA=]]>
     </FavIcon>
     <FavIconMimeType comment="Mime type for favicon">
       <![CDATA[image/x-icon]]>
@@ -36,10 +36,12 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;padding:0 12px 32px;-webkit-text-size-adjust:100%}
+@supports (padding: max(0px)){body{padding:env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .error{color:var(--danger);font-weight:600;padding:8px 14px}
 .topbar{max-width:720px;margin:0 auto;padding:14px 2px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .topbar h1{font-size:18px;margin:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.topbar .actions{display:flex;gap:6px;flex:none}
+.topbar .actions{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .card{max-width:720px;margin:0 auto 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px}
 .card h2{font-size:14px;margin:0 0 10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .muted{color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
@@ -52,11 +54,12 @@ body{background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMa
 .btn.danger{color:var(--danger)}
 .notice{max-width:720px;margin:0 auto 10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:9px 12px;font-weight:600;word-break:break-word}
 .notice.warn{border-left-color:var(--warn);color:var(--warn)}
-.summary-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.summary-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--track);color:var(--text)}
 .pill-descargando{background:rgba(10,157,99,.16);color:var(--accent)}
 .pill-pausa{background:rgba(178,106,0,.16);color:var(--warn)}
-.speed{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.limit-pill{background:rgba(10,157,99,.16);color:var(--accent);font-size:12px}
+.speed{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:auto}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
 .stats div{background:var(--bg);border-radius:8px;padding:8px 4px}
 .stats b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
@@ -71,6 +74,7 @@ body{background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMa
 .limit-edit input{width:96px;padding:6px 8px;font-size:13px;text-align:right}
 .limit-edit .unit{font-size:12px}
 .limit-edit .btn{padding:5px 10px;font-size:13px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .controls{display:flex;align-items:center;gap:8px;margin-top:12px}
 .clock{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
 textarea,input[type=text],input[type=password],input[type=search],input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit}
@@ -81,6 +85,8 @@ textarea{resize:vertical;min-height:70px}
 .msg{margin-top:8px;font-size:14px;min-height:1.2em;word-break:break-word}
 .msg.ok{color:var(--accent)}
 .msg.error{color:var(--danger);font-weight:600}
+.msg.preview{white-space:pre-line;color:var(--muted);background:var(--bg);border-radius:8px;padding:8px 10px}
+.msg.preview.ok{color:var(--text)}
 .queue-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .queue-head h2{margin:0}
 .queue-head input{max-width:200px;padding:6px 9px;font-size:13px}
@@ -104,6 +110,7 @@ textarea{resize:vertical;min-height:70px}
 .pkg > .bar{margin:0 12px 8px}
 .bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s ease}
 .files{border-top:1px solid var(--line);padding:4px 12px 10px}
+.files[hidden]{display:none}
 .file{padding:9px 0;border-bottom:1px solid var(--line)}
 .file:last-child{border-bottom:0}
 .file-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
@@ -111,14 +118,25 @@ textarea{resize:vertical;min-height:70px}
 .file-pct{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
 .file .bar{margin-bottom:5px}
 .file-meta{font-size:12px;color:var(--muted);word-break:break-word}
+.file-badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(178,106,0,.16);color:var(--warn)}
+.file-badge[hidden]{display:none}
 .file-error{margin-top:4px;font-size:13px;color:var(--danger);word-break:break-word}
+.file-error[hidden]{display:none}
 .file-actions{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
 .file-actions .btn{padding:5px 10px;font-size:13px}
+.log-card summary{cursor:pointer;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-size:14px}
+.log-actions{margin:8px 0}
+.log-box{max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--bg);border-radius:8px;padding:8px;word-break:break-word;color:var(--muted)}
+.log-entry{display:flex;gap:8px;padding:2px 0}
+.log-time{flex:none;color:var(--muted)}
+.log-error .log-text{color:var(--danger)}
+.log-warn .log-text{color:var(--warn)}
 .login-wrap{max-width:380px;margin:14vh auto 0}
 .login h1{font-size:20px;margin:0 0 14px}
 .login label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
 .login input[type=password]{margin-bottom:12px}
 .wide{width:100%}
+@media (max-width:600px){textarea,input[type=text],input[type=password],input[type=search],input[type=number]{font-size:16px}}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}.pkg-head{flex-wrap:wrap;padding-bottom:6px}.pkg-actions{padding-left:12px}.pkg-summary{white-space:normal}.queue-head{flex-wrap:wrap}.queue-head input{max-width:none;width:100%}}
         ]]>
     </CSS>
@@ -134,6 +152,7 @@ textarea{resize:vertical;min-height:70px}
 
   var $ = function (id) { return document.getElementById(id); };
   var CSRF = (typeof CSRF_TOKEN === 'undefined') ? '' : CSRF_TOKEN;
+  var L10N = window.L10N || {};
   var lastSnapshot = '';
   var current = null;
   var noticeTimer = null;
@@ -141,18 +160,53 @@ textarea{resize:vertical;min-height:70px}
   var filter = 'all';
   var search = '';
   var expanded = loadExpanded();
+  var actionInFlight = false;
+  var prevStats = null;
+  var pkgNodes = {};
+  var logLoaded = false;
+
+  function L(key, fallback) {
+    var s = Object.prototype.hasOwnProperty.call(L10N, key) ? L10N[key] : fallback;
+    if (s === undefined || s === null) s = key;
+    return String(s);
+  }
+
+  function fmt(str, value) {
+    return String(str).replace(/%[DNTCSP]%/g, String(value));
+  }
 
   var STATE_LABEL = {
-    verificando: 'Checking', creando: 'Preparing', encola: 'Queued', descargando: 'Downloading',
-    pausado: 'Paused', completado: 'Done', comprobando: 'Verifying', descomprimiendo: 'Extracting',
-    erroneo: 'Failed', esperandovolumenes: 'Waiting for volumes'
+    verificando: ['WebRemote_StateVerifying', 'Checking'],
+    creando: ['WebRemote_StatePreparing', 'Preparing'],
+    encola: ['WebRemote_Queued', 'Queued'],
+    descargando: ['WebRemote_StateDownloading', 'Downloading'],
+    pausado: ['WebRemote_StatePaused', 'Paused'],
+    completado: ['WebRemote_StateDone', 'Done'],
+    comprobando: ['WebRemote_StateVerifyingMd5', 'Verifying'],
+    descomprimiendo: ['WebRemote_StateExtracting', 'Extracting'],
+    erroneo: ['WebRemote_StateFailed', 'Failed'],
+    esperandovolumenes: ['WebRemote_StateWaitingVolumes', 'Waiting for volumes']
   };
-  var APP_STATE = { descargando: 'Downloading', pausa: 'Paused', parado: 'Stopped' };
+  var APP_STATE = {
+    descargando: ['WebRemote_StateDownloading', 'Downloading'],
+    pausa: ['WebRemote_StatePaused', 'Paused'],
+    parado: ['WebRemote_StateStopped', 'Stopped']
+  };
   var GROUP = {
     descargando: 'active', creando: 'active', verificando: 'active', comprobando: 'active',
     descomprimiendo: 'active', esperandovolumenes: 'active',
     encola: 'queued', pausado: 'queued', erroneo: 'failed', completado: 'done'
   };
+
+  function stateLabel(code) {
+    var m = STATE_LABEL[code];
+    return m ? L(m[0], m[1]) : (code || '');
+  }
+
+  function appStateLabel(code) {
+    var m = APP_STATE[code];
+    return m ? L(m[0], m[1]) : (code || '-');
+  }
 
   function loadExpanded() {
     try {
@@ -197,6 +251,21 @@ textarea{resize:vertical;min-height:70px}
     return node;
   }
 
+  function setText(node, text) {
+    if (node && node.textContent !== text) node.textContent = text;
+  }
+
+  function clearChildren(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function setFill(fill, pct) {
+    if (!fill) return;
+    var p = Math.max(0, Math.min(100, Number(pct) || 0));
+    var w = p + '%';
+    if (fill.style.width !== w) fill.style.width = w;
+  }
+
   function flash(message) {
     var box = $('notice');
     if (!box) return;
@@ -204,6 +273,60 @@ textarea{resize:vertical;min-height:70px}
     box.hidden = !message;
     if (noticeTimer) clearTimeout(noticeTimer);
     if (message) noticeTimer = setTimeout(function () { box.hidden = true; }, 4000);
+  }
+
+  function announce(text) {
+    var box = $('srAnnounce');
+    if (!box) return;
+    box.textContent = '';
+    window.setTimeout(function () { box.textContent = text; }, 30);
+  }
+
+  function notifySupported() {
+    return typeof window.Notification === 'function';
+  }
+
+  function notificationsEnabled() {
+    try {
+      return notifySupported() && window.Notification.permission === 'granted' && window.localStorage.getItem('mdweb.notify') === '1';
+    } catch (e) { return false; }
+  }
+
+  function notify(title, body) {
+    if (!notificationsEnabled()) return;
+    try {
+      new window.Notification(title, { body: body, tag: 'mdweb' });
+    } catch (e) { }
+  }
+
+  function initNotifyButton() {
+    var btn = $('btnNotify');
+    if (!btn) return;
+    if (!notifySupported()) { btn.hidden = true; return; }
+    btn.hidden = false;
+    function refresh() {
+      if (notificationsEnabled()) {
+        setText(btn, L('WebRemote_NotificationsOn', 'Notifications on'));
+        btn.disabled = true;
+      } else {
+        setText(btn, L('WebRemote_EnableNotifications', 'Enable notifications'));
+        btn.disabled = false;
+      }
+    }
+    btn.addEventListener('click', function () {
+      if (!notifySupported()) return;
+      var done = function () {
+        try {
+          if (window.Notification.permission === 'granted') window.localStorage.setItem('mdweb.notify', '1');
+        } catch (e) { }
+        refresh();
+      };
+      try {
+        var result = window.Notification.requestPermission(done);
+        if (result && typeof result.then === 'function') result.then(done, refresh);
+      } catch (e) { refresh(); }
+    });
+    refresh();
   }
 
   function postForm(url, data) {
@@ -217,7 +340,7 @@ textarea{resize:vertical;min-height:70px}
     return fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
       body: parts.join('&')
     }).then(function (res) {
       if (res.status === 401) {
@@ -232,22 +355,42 @@ textarea{resize:vertical;min-height:70px}
 
   function postJson(url, data) {
     return postForm(url, data).then(function (text) {
-      try { return JSON.parse(text); } catch (e) { return { ok: false, error: stripTags(text) || 'Action failed' }; }
+      try { return JSON.parse(text); } catch (e) { return { ok: false, error: stripTags(text) || L('WebRemote_ActionFailed', 'Action failed') }; }
     });
   }
 
-  function runAction(action, id, button, confirmMessage) {
-    if (confirmMessage && !window.confirm(confirmMessage)) return;
-    if (button) button.disabled = true;
-    postJson('ajax_action', { id: id, action: action }).then(function (result) {
-      if (!result.ok) {
-        flash(result.error || 'Action failed');
-        if (button) button.disabled = false;
+  function setBusy(button, busy) {
+    if (!button) return;
+    if (busy) {
+      if (!button.getAttribute('data-label')) button.setAttribute('data-label', button.textContent);
+      button.disabled = true;
+      setText(button, L('WebRemote_Working', 'Working…'));
+    } else {
+      button.disabled = false;
+      var label = button.getAttribute('data-label');
+      if (label !== null) {
+        setText(button, label);
+        button.removeAttribute('data-label');
       }
+    }
+  }
+
+  function runAction(action, id, button, confirmMessage) {
+    if (actionInFlight) return;
+    var message = typeof confirmMessage === 'function' ? confirmMessage() : confirmMessage;
+    if (message && !window.confirm(message)) return;
+    actionInFlight = true;
+    setBusy(button, true);
+    postJson('ajax_action', { id: id, action: action }).then(function (result) {
+      actionInFlight = false;
+      setBusy(button, false);
+      if (!result.ok) { flash(result.error || L('WebRemote_ActionFailed', 'Action failed')); return; }
       loadQueue(true);
-    }).catch(function () {
-      flash('Action failed');
-      if (button) button.disabled = false;
+    }).catch(function (err) {
+      actionInFlight = false;
+      setBusy(button, false);
+      if (err && err.session) return;
+      flash(L('WebRemote_ActionFailed', 'Action failed'));
     });
   }
 
@@ -256,48 +399,6 @@ textarea{resize:vertical;min-height:70px}
     button.type = 'button';
     button.addEventListener('click', function () { runAction(action, id, button, confirmMessage); });
     return button;
-  }
-
-  function progressBar(percent) {
-    var wrap = el('div', 'bar');
-    var fill = el('div', 'bar-fill');
-    var p = Math.max(0, Math.min(100, Number(percent) || 0));
-    fill.style.width = p + '%';
-    wrap.appendChild(fill);
-    return wrap;
-  }
-
-  function fileRow(file) {
-    var row = el('div', 'file');
-    var head = el('div', 'file-head');
-    head.appendChild(el('div', 'file-name', file.nombre || '(unnamed)'));
-    head.appendChild(el('div', 'file-pct', (Number(file.porcentaje) || 0).toFixed(0) + '%'));
-    row.appendChild(head);
-    row.appendChild(progressBar(file.porcentaje));
-
-    var meta = [];
-    var state = STATE_LABEL[file.estado] || file.estado || '';
-    if (state) meta.push(state);
-    if (file.tamano > 0) meta.push(fmtBytes(file.descargado || 0) + ' / ' + fmtBytes(file.tamano));
-    var speed = fmtSpeed(file.velocidad);
-    if (speed) meta.push(speed);
-    if (file.eta) meta.push('ETA ' + file.eta);
-    if (file.identidad && file.identidad !== 'anonymous') meta.push(file.identidad);
-    row.appendChild(el('div', 'file-meta', meta.join(' · ')));
-
-    if (file.estado === 'erroneo') {
-      var message = file.error || (file.permanente ? 'Permanent error' : 'Download failed');
-      row.appendChild(el('div', 'file-error', message));
-    }
-
-    var actions = el('div', 'file-actions');
-    if (file.pausable) actions.appendChild(makeButton('Pause', 'pausar', file.id));
-    if (file.reanudable && file.estado !== 'erroneo') actions.appendChild(makeButton('Resume', 'reanudar', file.id));
-    if (file.reintentable) actions.appendChild(makeButton('Retry', 'reintentar', file.id));
-    actions.appendChild(makeButton('Remove', 'eliminar', file.id, 'danger',
-      'Remove this task from the list? Files on disk are kept.'));
-    row.appendChild(actions);
-    return row;
   }
 
   function fileVisible(file, pkg) {
@@ -324,71 +425,233 @@ textarea{resize:vertical;min-height:70px}
     return defaultExpanded(pkg);
   }
 
-  function packageCard(pkg) {
-    var files = pkg.ficheros || [];
+  function isOpenFor(pkg, filterOn) {
+    if (filterOn) return expanded[String(pkg.id)] !== false;
+    return isExpanded(pkg);
+  }
+
+  function findPkg(id) {
+    if (!current) return null;
+    var packages = current.paquetes || [];
+    for (var i = 0; i < packages.length; i++) {
+      if (String(packages[i].id) === String(id)) return packages[i];
+    }
+    return null;
+  }
+
+  function togglePkg(id) {
+    var pkg = findPkg(id);
+    if (!pkg) return;
     var filterOn = filter !== 'all' || search !== '';
+    var openNow = isOpenFor(pkg, filterOn);
+    expanded[String(id)] = !openNow;
+    saveExpanded();
+    if (current) render(current);
+  }
+
+  function createFileNode(file) {
+    var row = el('div', 'file');
+    var head = el('div', 'file-head');
+    var name = el('div', 'file-name');
+    var pct = el('div', 'file-pct');
+    head.appendChild(name);
+    head.appendChild(pct);
+    row.appendChild(head);
+    var bar = el('div', 'bar');
+    var fill = el('div', 'bar-fill');
+    bar.appendChild(fill);
+    row.appendChild(bar);
+    var meta = el('div', 'file-meta');
+    row.appendChild(meta);
+    var badge = el('div', 'file-badge');
+    badge.hidden = true;
+    row.appendChild(badge);
+    var error = el('div', 'file-error');
+    error.hidden = true;
+    row.appendChild(error);
+    var actions = el('div', 'file-actions');
+    row.appendChild(actions);
+    return { root: row, name: name, pct: pct, fill: fill, meta: meta, badge: badge, error: error, actions: actions, sig: null };
+  }
+
+  function updateFileNode(node, file) {
+    setText(node.name, file.nombre || L('WebRemote_Unnamed', '(unnamed)'));
+    setText(node.pct, (Number(file.porcentaje) || 0).toFixed(0) + '%');
+    setFill(node.fill, file.porcentaje);
+
+    var meta = [];
+    var state = stateLabel(file.estado);
+    if (state) meta.push(state);
+    if (file.tamano > 0) meta.push(fmtBytes(file.descargado || 0) + ' / ' + fmtBytes(file.tamano));
+    var speed = fmtSpeed(file.velocidad);
+    if (speed) meta.push(speed);
+    if (file.eta) meta.push(fmt(L('WebRemote_ETA', 'ETA %T%'), file.eta));
+    if (file.identidad && file.identidad !== 'anonymous') meta.push(file.identidad);
+    setText(node.meta, meta.join(' · '));
+
+    if (file.cuota) {
+      node.badge.hidden = false;
+      setText(node.badge, L('WebRemote_QuotaFailed', 'Quota failed'));
+    } else {
+      node.badge.hidden = true;
+    }
+
+    if (file.estado === 'erroneo') {
+      node.error.hidden = false;
+      setText(node.error, file.error || (file.permanente ? L('WebRemote_PermanentError', 'Permanent error') : L('WebRemote_DownloadFailed', 'Download failed')));
+    } else {
+      node.error.hidden = true;
+    }
+
+    var sig = [!!file.pausable, !!file.reanudable, !!file.reintentable, !!file.cuota, file.estado === 'erroneo'].join('|');
+    if (node.sig !== sig) {
+      node.sig = sig;
+      clearChildren(node.actions);
+      if (file.pausable) node.actions.appendChild(makeButton(L('WebRemote_Pause', 'Pause'), 'pausar', file.id));
+      if (file.reanudable && file.estado !== 'erroneo') node.actions.appendChild(makeButton(L('WebRemote_Resume', 'Resume'), 'reanudar', file.id));
+      if (file.reintentable) node.actions.appendChild(makeButton(L('WebRemote_Retry', 'Retry'), 'reintentar', file.id));
+      if (file.cuota) node.actions.appendChild(makeButton(L('Quota_RetryNow', 'Retry now'), 'reintentarcuota', 0, 'primary'));
+      node.actions.appendChild(makeButton(L('WebRemote_Remove', 'Remove'), 'eliminar', file.id, 'danger',
+        L('WebRemote_RemoveTaskConfirm', 'Remove this task from the list? Files on disk are kept.')));
+    }
+  }
+
+  function createPkgNode(id) {
+    var root = el('div', 'pkg');
+    var head = el('div', 'pkg-head');
+    var toggle = el('button', 'pkg-toggle');
+    toggle.type = 'button';
+    var titleWrap = el('div', 'pkg-title');
+    var caret = el('span', 'caret', '▸');
+    var name = el('span', 'pkg-name', '');
+    titleWrap.appendChild(caret);
+    titleWrap.appendChild(name);
+    toggle.appendChild(titleWrap);
+    var summary = el('span', 'pkg-summary', '');
+    toggle.appendChild(summary);
+    var actions = el('div', 'pkg-actions');
+    head.appendChild(toggle);
+    head.appendChild(actions);
+    root.appendChild(head);
+    var bar = el('div', 'bar');
+    var fill = el('div', 'bar-fill');
+    bar.appendChild(fill);
+    root.appendChild(bar);
+    var filesBox = el('div', 'files');
+    filesBox.hidden = true;
+    root.appendChild(filesBox);
+    var node = {
+      root: root, toggle: toggle, caret: caret, name: name, summary: summary, actions: actions, fill: fill,
+      filesBox: filesBox, files: {}, filesEmpty: el('div', 'muted', L('WebRemote_NoFiles', 'No files')),
+      sig: null, open: null, id: String(id)
+    };
+    toggle.addEventListener('click', function () { togglePkg(node.id); });
+    return node;
+  }
+
+  function updatePkgNode(node, pkg, filterOn) {
+    setText(node.name, pkg.nombre || L('WebRemote_PackageFallback', '(package)'));
+    var summary = [stateLabel(pkg.estado), (Number(pkg.porcentaje) || 0).toFixed(0) + '%'];
+    if (pkg.tamano > 0) summary.push(fmtBytes(pkg.tamano));
+    var pspeed = fmtSpeed(pkg.velocidad);
+    if (pspeed) summary.push(pspeed);
+    if (pkg.ficherosTotal > 0) summary.push((pkg.ficherosCompletados || 0) + '/' + pkg.ficherosTotal);
+    if (pkg.ficherosConError > 0) summary.push(fmt(L('WebRemote_FailedCount', '%N% failed'), pkg.ficherosConError));
+    setText(node.summary, summary.join(' · '));
+    setFill(node.fill, pkg.porcentaje);
+
+    var sig = [!!pkg.pausable, !!pkg.reanudable, !!pkg.reintentable].join('|');
+    if (node.sig !== sig) {
+      node.sig = sig;
+      clearChildren(node.actions);
+      if (pkg.pausable) node.actions.appendChild(makeButton(L('WebRemote_Pause', 'Pause'), 'pausar', pkg.id));
+      if (pkg.reanudable) node.actions.appendChild(makeButton(L('WebRemote_Resume', 'Resume'), 'reanudar', pkg.id));
+      if (pkg.reintentable) node.actions.appendChild(makeButton(L('WebRemote_Retry', 'Retry'), 'reintentar', pkg.id));
+      node.actions.appendChild(makeButton(L('WebRemote_Remove', 'Remove'), 'eliminar', pkg.id, 'danger', function () {
+        var p = findPkg(node.id) || pkg;
+        return L('WebRemote_RemovePackageConfirm', 'Remove package "%N%" (%C% files) from the list? Files on disk are kept.')
+          .replace('%N%', p.nombre || '').replace('%C%', p.ficherosTotal || 0);
+      }));
+    }
+
+    var open = isOpenFor(pkg, filterOn);
+    if (node.open !== open) {
+      node.open = open;
+      node.filesBox.hidden = !open;
+      setText(node.caret, open ? '▾' : '▸');
+      node.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (!open) return;
+
+    var files = pkg.ficheros || [];
     var shown = [];
     var i;
     for (i = 0; i < files.length; i++) {
       if (!filterOn || fileVisible(files[i], pkg)) shown.push(files[i]);
     }
+    var seen = {};
+    for (i = 0; i < shown.length; i++) {
+      var file = shown[i];
+      var fid = String(file.id);
+      seen[fid] = true;
+      var fn = node.files[fid];
+      if (!fn) { fn = createFileNode(file); node.files[fid] = fn; }
+      updateFileNode(fn, file);
+      node.filesBox.appendChild(fn.root);
+    }
+    for (var existing in node.files) {
+      if (Object.prototype.hasOwnProperty.call(node.files, existing) && !seen[existing]) {
+        var gone = node.files[existing];
+        if (gone.root.parentNode === node.filesBox) node.filesBox.removeChild(gone.root);
+        delete node.files[existing];
+      }
+    }
+    if (shown.length === 0) {
+      node.filesBox.appendChild(node.filesEmpty);
+    } else if (node.filesEmpty.parentNode === node.filesBox) {
+      node.filesBox.removeChild(node.filesEmpty);
+    }
+  }
+
+  function pkgVisible(pkg, filterOn) {
+    if (!filterOn) return true;
+    var files = pkg.ficheros || [];
+    var shown = 0;
+    for (var i = 0; i < files.length; i++) {
+      if (fileVisible(files[i], pkg)) shown++;
+    }
     var pkgNameMatch = !search || String(pkg.nombre || '').toLowerCase().indexOf(search) >= 0;
-    if (filterOn) {
-      var keepEmpty = filter === 'all' && pkgNameMatch && files.length === 0;
-      if (shown.length === 0 && !keepEmpty) return null;
+    var keepEmpty = filter === 'all' && pkgNameMatch && files.length === 0;
+    return shown > 0 || keepEmpty;
+  }
+
+  function trackTransitions(data) {
+    var active = Number(data.activas) || 0;
+    var queued = Number(data.enCola) || 0;
+    var failed = Number(data.erroneas) || 0;
+    var done = Number(data.completadas) || 0;
+    var quota = Number(data.cuotaSegundos) || 0;
+    if (prevStats) {
+      if (failed > prevStats.failed) {
+        var newFailed = failed - prevStats.failed;
+        announce(fmt(L('WebRemote_AnnounceFailed', '%N% task(s) failed'), newFailed));
+        notify(L('WebRemote_NotifyFailed', 'New failed downloads: %N%').replace('%N%', newFailed), L('WebRemote_Failed', 'Failed'));
+      }
+      if (prevStats.active + prevStats.queued > 0 && active + queued === 0 && done > prevStats.done) {
+        announce(L('WebRemote_AnnounceDone', 'Queue finished'));
+        notify(L('WebRemote_NotifyDone', 'Download queue finished'), '');
+      }
+      if (prevStats.quota > 0 && quota === 0) {
+        announce(L('WebRemote_NotifyQuota', 'MEGA quota recovered'));
+        notify(L('WebRemote_NotifyQuota', 'MEGA quota recovered'), '');
+      }
     }
-
-    var card = el('div', 'pkg');
-    var head = el('div', 'pkg-head');
-    var open = filterOn ? (expanded[String(pkg.id)] !== false) : isExpanded(pkg);
-
-    var toggle = el('button', 'pkg-toggle');
-    toggle.type = 'button';
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    var titleWrap = el('div', 'pkg-title');
-    titleWrap.appendChild(el('span', 'caret', open ? '▾' : '▸'));
-    titleWrap.appendChild(el('span', 'pkg-name', pkg.nombre || '(package)'));
-    toggle.appendChild(titleWrap);
-
-    var summary = [STATE_LABEL[pkg.estado] || pkg.estado || ''];
-    summary.push((Number(pkg.porcentaje) || 0).toFixed(0) + '%');
-    if (pkg.tamano > 0) summary.push(fmtBytes(pkg.tamano));
-    var pspeed = fmtSpeed(pkg.velocidad);
-    if (pspeed) summary.push(pspeed);
-    if (pkg.ficherosTotal > 0) summary.push((pkg.ficherosCompletados || 0) + '/' + pkg.ficherosTotal);
-    if (pkg.ficherosConError > 0) summary.push(pkg.ficherosConError + ' failed');
-    toggle.appendChild(el('span', 'pkg-summary', summary.join(' · ')));
-    toggle.addEventListener('click', function () {
-      var key = String(pkg.id);
-      var openNow = filterOn ? (expanded[key] !== false) : isExpanded(pkg);
-      expanded[key] = !openNow;
-      saveExpanded();
-      if (current) render(current);
-    });
-    head.appendChild(toggle);
-
-    var actions = el('div', 'pkg-actions');
-    if (pkg.pausable) actions.appendChild(makeButton('Pause', 'pausar', pkg.id));
-    if (pkg.reanudable) actions.appendChild(makeButton('Resume', 'reanudar', pkg.id));
-    if (pkg.reintentable) actions.appendChild(makeButton('Retry', 'reintentar', pkg.id));
-    actions.appendChild(makeButton('Remove', 'eliminar', pkg.id, 'danger',
-      'Remove package "' + (pkg.nombre || '') + '" (' + (pkg.ficherosTotal || 0) + ' files) from the list? Files on disk are kept.'));
-    head.appendChild(actions);
-    card.appendChild(head);
-    card.appendChild(progressBar(pkg.porcentaje));
-
-    if (open) {
-      var list = el('div', 'files');
-      if (shown.length === 0) list.appendChild(el('div', 'muted', 'No files'));
-      for (i = 0; i < shown.length; i++) list.appendChild(fileRow(shown[i]));
-      card.appendChild(list);
-    }
-    return card;
+    prevStats = { active: active, queued: queued, failed: failed, done: done, quota: quota };
   }
 
   function render(data) {
     current = data;
-    $('appState').textContent = APP_STATE[data.estado] || data.estado || '-';
+    $('appState').textContent = appStateLabel(data.estado);
     $('appState').className = 'pill pill-' + (data.estado || 'parado');
     $('globalSpeed').textContent = fmtSpeed(data.velocidad) || '—';
     $('cntActive').textContent = (data.activas === null || data.activas === undefined) ? '-' : data.activas;
@@ -399,7 +662,7 @@ textarea{resize:vertical;min-height:70px}
 
     var quota = $('quotaLine');
     if (data.cuotaSegundos !== null && data.cuotaSegundos !== undefined && data.cuotaSegundos > 0) {
-      quota.textContent = 'MEGA quota wait: ' + fmtClock(data.cuotaSegundos);
+      setText(quota, fmt(L('WebRemote_QuotaWait', 'MEGA quota wait: %T%'), fmtClock(data.cuotaSegundos)));
       quota.hidden = false;
     } else {
       quota.hidden = true;
@@ -409,44 +672,73 @@ textarea{resize:vertical;min-height:70px}
     if (data.planActivo && data.planTexto) {
       planLine.hidden = false;
       planLine.className = 'meta-line ' + (data.planPermitido ? 'ok' : 'warn');
-      planLine.textContent = 'Schedule ' + data.planTexto + (data.planPermitido ? ' · active now' : ' · outside window, downloads wait');
+      var planText = fmt(L('WebRemote_Schedule', 'Schedule %T%'), data.planTexto) + ' · ' +
+        (data.planPermitido ? L('WebRemote_ScheduleActiveNow', 'active now') : L('WebRemote_ScheduleOutsideWindow', 'outside window, downloads wait'));
+      setText(planLine, planText);
     } else {
       planLine.hidden = true;
     }
 
+    var limitKBs = (data.limiteKBs === null || data.limiteKBs === undefined) ? 0 : Number(data.limiteKBs);
+    var limitPill = $('limitPill');
+    if (limitPill) {
+      if (limitKBs > 0) {
+        limitPill.hidden = false;
+        setText(limitPill, fmt(L('WebRemote_LimitPill', 'Limit %S%'), fmtSpeed(limitKBs)));
+      } else {
+        limitPill.hidden = true;
+      }
+    }
     var limitInput = $('txtLimit');
     if (limitInput && document.activeElement !== limitInput) {
-      limitInput.value = (data.limiteKBs === null || data.limiteKBs === undefined) ? 0 : data.limiteKBs;
+      limitInput.value = limitKBs;
     }
 
+    var filterOn = filter !== 'all' || search !== '';
     var list = $('queueList');
-    while (list.firstChild) list.removeChild(list.firstChild);
     var packages = data.paquetes || [];
     var shownPkgs = 0;
     var anyRetryable = false, anyDone = false;
-    for (var i = 0; i < packages.length; i++) {
+    var seenPkgs = {};
+    var i, f;
+    for (i = 0; i < packages.length; i++) {
       var files = packages[i].ficheros || [];
-      for (var f = 0; f < files.length; f++) {
+      for (f = 0; f < files.length; f++) {
         if (files[f].reintentable) anyRetryable = true;
         if (files[f].estado === 'completado') anyDone = true;
       }
-      var node = packageCard(packages[i]);
-      if (node) { list.appendChild(node); shownPkgs += 1; }
+      if (!pkgVisible(packages[i], filterOn)) continue;
+      var pid = String(packages[i].id);
+      seenPkgs[pid] = true;
+      var node = pkgNodes[pid];
+      if (!node) { node = createPkgNode(pid); pkgNodes[pid] = node; }
+      updatePkgNode(node, packages[i], filterOn);
+      list.appendChild(node.root);
+      shownPkgs += 1;
     }
+    for (var existing in pkgNodes) {
+      if (Object.prototype.hasOwnProperty.call(pkgNodes, existing) && !seenPkgs[existing]) {
+        var dead = pkgNodes[existing];
+        if (dead.root.parentNode === list) list.removeChild(dead.root);
+        delete pkgNodes[existing];
+      }
+    }
+
     $('bulkRow').hidden = !(anyRetryable || anyDone);
     $('btnRetryAll').hidden = !anyRetryable;
     $('btnCleanDone').hidden = !anyDone;
-    var filterOn = filter !== 'all' || search !== '';
     $('queueCount').textContent = packages.length
       ? (filterOn ? '(' + shownPkgs + '/' + packages.length + ')' : '(' + packages.length + ')')
       : '';
     var empty = $('queueEmpty');
     empty.hidden = shownPkgs > 0;
-    empty.textContent = packages.length > 0 ? 'No tasks match the filter' : 'No tasks';
+    empty.textContent = packages.length > 0 ? L('WebRemote_NoTasksMatch', 'No tasks match the filter') : L('WebRemote_NoTasks', 'No tasks');
+
+    trackTransitions(data);
   }
 
   function loadQueue(force) {
-    return fetch('ajax_queue', { credentials: 'same-origin', cache: 'no-store' })
+    return fetch('ajax_queue', { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
       .then(function (res) {
         if (res.status === 401) {
           window.location = 'login';
@@ -483,66 +775,202 @@ textarea{resize:vertical;min-height:70px}
     if (!document.hidden) loadQueue(false);
   }
 
+  function applyLimit(raw, button) {
+    raw = String(raw === undefined || raw === null ? '' : raw).trim();
+    if (!/^\d{1,9}$/.test(raw)) { flash(L('WebRemote_InvalidLimit', 'Invalid speed limit')); return; }
+    if (button && button.disabled) return;
+    setBusy(button, true);
+    postJson('ajax_limit', { limit: raw }).then(function (result) {
+      setBusy(button, false);
+      if (!result.ok) { flash(result.error || L('WebRemote_ActionFailed', 'Action failed')); return; }
+      flash(raw === '0'
+        ? L('WebRemote_LimitRemoved', 'Speed limit removed')
+        : fmt(L('WebRemote_LimitSet', 'Speed limit set to %D% KB/s'), raw));
+      loadQueue(true);
+    }).catch(function (err) {
+      setBusy(button, false);
+      if (err && err.session) return;
+      flash(L('WebRemote_ActionFailed', 'Action failed'));
+    });
+  }
+
+  function loadLog() {
+    var box = $('logBox');
+    if (!box) return;
+    setText(box, L('WebRemote_Working', 'Working…'));
+    fetch('ajax_log', { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
+      .then(function (res) {
+        if (res.status === 401) {
+          window.location = 'login';
+          var err = new Error('session expired');
+          err.session = true;
+          throw err;
+        }
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        logLoaded = true;
+        clearChildren(box);
+        if (!data || !data.ok) { setText(box, L('WebRemote_LogUnavailable', 'Log unavailable')); return; }
+        var entries = data.entries || [];
+        if (!entries.length) { setText(box, L('WebRemote_LogEmpty', 'No recent log entries')); return; }
+        for (var i = 0; i < entries.length; i++) {
+          var entry = entries[i];
+          var row = el('div', 'log-entry log-' + (entry.nivel || 'info'));
+          row.appendChild(el('span', 'log-time', entry.hora || ''));
+          row.appendChild(el('span', 'log-text', entry.texto || ''));
+          box.appendChild(row);
+        }
+        box.scrollTop = box.scrollHeight;
+      })
+      .catch(function (err) {
+        if (err && err.session) return;
+        setText(box, L('WebRemote_LogUnavailable', 'Log unavailable'));
+      });
+  }
+
+  function applyStaticL10n() {
+    var i;
+    var nodes = document.querySelectorAll('[data-l10n]');
+    for (i = 0; i < nodes.length; i++) {
+      nodes[i].textContent = L(nodes[i].getAttribute('data-l10n'), nodes[i].textContent);
+    }
+    var ph = document.querySelectorAll('[data-l10n-ph]');
+    for (i = 0; i < ph.length; i++) ph[i].setAttribute('placeholder', L(ph[i].getAttribute('data-l10n-ph'), ph[i].getAttribute('placeholder') || ''));
+    var aria = document.querySelectorAll('[data-l10n-aria]');
+    for (i = 0; i < aria.length; i++) aria[i].setAttribute('aria-label', L(aria[i].getAttribute('data-l10n-aria'), aria[i].getAttribute('aria-label') || ''));
+    var titles = document.querySelectorAll('[data-l10n-title]');
+    for (i = 0; i < titles.length; i++) titles[i].setAttribute('title', L(titles[i].getAttribute('data-l10n-title'), titles[i].getAttribute('title') || ''));
+  }
+
   $('btnRefresh').addEventListener('click', function () { loadQueue(true); });
   $('btnLogout').addEventListener('click', function () {
+    var button = this;
+    if (button.disabled) return;
+    setBusy(button, true);
     postForm('logout', {}).catch(function () { }).then(function () { window.location = 'login'; });
   });
   $('btnStart').addEventListener('click', function () {
-    flash('Starting...');
-    postForm('ajax_resumedownload', {}).then(function (text) { flash(stripTags(text)); loadQueue(true); })
-      .catch(function () { flash('Order could not be sent'); });
+    var button = this;
+    if (button.disabled) return;
+    flash(L('WebRemote_Starting', 'Starting...'));
+    setBusy(button, true);
+    postJson('ajax_resumedownload', {}).then(function (result) {
+      setBusy(button, false);
+      flash(result.ok ? (result.message || L('WebRemote_StateDownloading', 'Downloading')) : (result.error || L('WebRemote_ActionFailed', 'Action failed')));
+      loadQueue(true);
+    }).catch(function (err) {
+      setBusy(button, false);
+      if (err && err.session) return;
+      flash(L('WebRemote_OrderFailed', 'Order could not be sent'));
+    });
   });
   $('btnStop').addEventListener('click', function () {
-    flash('Stopping...');
-    postForm('ajax_stopdownload', {}).then(function (text) { flash(stripTags(text)); loadQueue(true); })
-      .catch(function () { flash('Order could not be sent'); });
+    var button = this;
+    if (button.disabled) return;
+    flash(L('WebRemote_Stopping', 'Stopping...'));
+    setBusy(button, true);
+    postJson('ajax_stopdownload', {}).then(function (result) {
+      setBusy(button, false);
+      flash(result.ok ? (result.message || L('WebRemote_StateStopped', 'Stopped')) : (result.error || L('WebRemote_ActionFailed', 'Action failed')));
+      loadQueue(true);
+    }).catch(function (err) {
+      setBusy(button, false);
+      if (err && err.session) return;
+      flash(L('WebRemote_OrderFailed', 'Order could not be sent'));
+    });
+  });
+  $('btnPreview').addEventListener('click', function () {
+    var box = $('previewBox');
+    var links = $('txtLinks').value.trim();
+    if (!links) {
+      box.hidden = false;
+      box.className = 'msg preview error';
+      setText(box, L('WebRemote_PasteLink', 'Paste at least one link'));
+      return;
+    }
+    var button = this;
+    if (button.disabled) return;
+    setBusy(button, true);
+    box.hidden = false;
+    box.className = 'msg preview';
+    setText(box, L('WebRemote_Working', 'Working…'));
+    postJson('ajax_preview', { links: links }).then(function (result) {
+      setBusy(button, false);
+      if (!result.ok) {
+        box.className = 'msg preview error';
+        setText(box, result.error || L('WebRemote_PreviewFailed', 'Could not preview links'));
+        return;
+      }
+      var lines = [];
+      lines.push(fmt(L('WebRemote_PreviewSummary', '%D% file(s) will be added'), result.total || 0));
+      if (result.folders && result.folders.length) lines.push(L('WebRemote_PreviewFolders', 'Folders: %TEXT%').replace('%TEXT%', result.folders.join(', ')));
+      if (result.files && result.files.length) lines.push(L('WebRemote_PreviewFiles', 'Files: %TEXT%').replace('%TEXT%', result.files.join(', ')));
+      if (result.invalid && result.invalid.length) lines.push(L('WebRemote_PreviewInvalid', 'Invalid lines: %TEXT%').replace('%TEXT%', result.invalid.join(', ')));
+      box.className = 'msg preview ok';
+      setText(box, lines.join('\n'));
+    }).catch(function (err) {
+      setBusy(button, false);
+      if (err && err.session) return;
+      box.className = 'msg preview error';
+      setText(box, L('WebRemote_PreviewFailed', 'Could not preview links'));
+    });
   });
   $('btnAdd').addEventListener('click', function () {
     var links = $('txtLinks').value.trim();
     var resultBox = $('addResult');
-    if (!links) { resultBox.className = 'msg error'; resultBox.textContent = 'Paste at least one link'; return; }
+    if (!links) {
+      resultBox.className = 'msg error';
+      setText(resultBox, L('WebRemote_PasteLink', 'Paste at least one link'));
+      return;
+    }
+    var button = this;
+    if (button.disabled) return;
+    setBusy(button, true);
     resultBox.className = 'msg';
-    resultBox.textContent = 'Adding...';
-    postForm('ajax_addlink', {
+    setText(resultBox, L('WebRemote_Adding', 'Adding...'));
+    postJson('ajax_addlink', {
       links: links,
       pckname: $('txtPackage').value.trim(),
       createdirpck: $('chkDir').checked ? 'true' : 'false'
-    }).then(function (text) {
-      var failed = /class=['"]error['"]/i.test(text);
-      resultBox.className = 'msg ' + (failed ? 'error' : 'ok');
-      resultBox.textContent = stripTags(text);
-      if (!failed) $('txtLinks').value = '';
+    }).then(function (result) {
+      setBusy(button, false);
+      if (!result.ok) {
+        resultBox.className = 'msg error';
+        setText(resultBox, result.error || L('WebRemote_CouldNotAdd', 'Could not add links'));
+        return;
+      }
+      resultBox.className = 'msg ok';
+      setText(resultBox, result.message || L('WebRemote_LinksAdded', 'Links added successfully'));
+      $('txtLinks').value = '';
+      $('previewBox').hidden = true;
       loadQueue(true);
-    }).catch(function () {
+    }).catch(function (err) {
+      setBusy(button, false);
+      if (err && err.session) return;
       resultBox.className = 'msg error';
-      resultBox.textContent = 'Could not add links';
+      setText(resultBox, L('WebRemote_CouldNotAdd', 'Could not add links'));
     });
   });
-  $('btnLimit').addEventListener('click', function () {
-    var raw = String($('txtLimit').value || '').trim();
-    if (!/^\d{1,9}$/.test(raw)) { flash('Invalid speed limit'); return; }
-    var button = this;
-    button.disabled = true;
-    postJson('ajax_limit', { limit: raw }).then(function (result) {
-      button.disabled = false;
-      if (!result.ok) { flash(result.error || 'Action failed'); return; }
-      flash(raw === '0' ? 'Speed limit removed' : 'Speed limit set to ' + raw + ' KB/s');
-      loadQueue(true);
-    }).catch(function () {
-      button.disabled = false;
-      flash('Action failed');
+  $('btnLimit').addEventListener('click', function () { applyLimit($('txtLimit').value, this); });
+  var presetButtons = document.querySelectorAll('#limitPresets .chip');
+  for (var pi = 0; pi < presetButtons.length; pi++) {
+    presetButtons[pi].addEventListener('click', function () {
+      var value = this.getAttribute('data-limit') || '0';
+      $('txtLimit').value = value;
+      applyLimit(value, $('btnLimit'));
     });
-  });
-
+  }
   $('btnRetryAll').addEventListener('click', function () { runAction('reintentarfallidos', 0, this); });
   $('btnCleanDone').addEventListener('click', function () {
-    runAction('limpiarcompletados', 0, this, 'Remove completed tasks from the list? Files on disk are kept.');
+    runAction('limpiarcompletados', 0, this, L('WebRemote_RemoveCompletedConfirm', 'Remove completed tasks from the list? Files on disk are kept.'));
   });
   $('txtFilter').addEventListener('input', function () {
     search = this.value.trim().toLowerCase();
     if (current) render(current);
   });
-  var chips = document.querySelectorAll('.chip');
+  var chips = document.querySelectorAll('.chip[data-filter]');
   for (var c = 0; c < chips.length; c++) {
     chips[c].addEventListener('click', function () {
       filter = this.getAttribute('data-filter') || 'all';
@@ -550,8 +978,16 @@ textarea{resize:vertical;min-height:70px}
       if (current) render(current);
     });
   }
+  var logDetails = $('logDetails');
+  if (logDetails) {
+    logDetails.addEventListener('toggle', function () { if (logDetails.open && !logLoaded) loadLog(); });
+  }
+  $('btnLogRefresh').addEventListener('click', function () { loadLog(); });
 
   document.addEventListener('visibilitychange', function () { if (!document.hidden) loadQueue(true); });
+
+  applyStaticL10n();
+  initNotifyButton();
   loadQueue(true);
   setInterval(poll, 2500);
 })();
@@ -562,71 +998,95 @@ textarea{resize:vertical;min-height:70px}
 <div class="topbar">
   <h1>%TITLE%</h1>
   <div class="actions">
-    <button type="button" class="btn" id="btnRefresh">Refresh</button>
-    <button type="button" class="btn" id="btnLogout">Logout</button>
+    <button type="button" class="btn" id="btnNotify" data-l10n="WebRemote_EnableNotifications" hidden>Enable notifications</button>
+    <button type="button" class="btn" id="btnRefresh" data-l10n="WebRemote_Refresh">Refresh</button>
+    <button type="button" class="btn" id="btnLogout" data-l10n="WebRemote_Logout">Logout</button>
   </div>
 </div>
 
-<div id="notice" class="notice" role="status" hidden></div>
-<div id="connLost" class="notice warn" role="alert" hidden>Connection lost. Retrying…</div>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="connLost" class="notice warn" role="alert" hidden data-l10n="WebRemote_ConnLost">Connection lost. Retrying…</div>
+<div id="srAnnounce" class="sr-only" aria-live="polite"></div>
 
 <section class="card summary">
   <div class="summary-top">
     <span class="pill" id="appState">…</span>
+    <span class="pill limit-pill" id="limitPill" hidden></span>
     <span class="speed" id="globalSpeed">—</span>
   </div>
   <div class="stats">
-    <div><b id="cntActive">-</b><span>Active</span></div>
-    <div><b id="cntQueued">-</b><span>Queued</span></div>
-    <div><b id="cntFailed">-</b><span>Failed</span></div>
-    <div><b id="cntDone">-</b><span>Done</span></div>
+    <div><b id="cntActive">-</b><span data-l10n="WebRemote_Active">Active</span></div>
+    <div><b id="cntQueued">-</b><span data-l10n="WebRemote_Queued">Queued</span></div>
+    <div><b id="cntFailed">-</b><span data-l10n="WebRemote_Failed">Failed</span></div>
+    <div><b id="cntDone">-</b><span data-l10n="WebRemote_Done">Done</span></div>
   </div>
   <div class="quota" id="quotaLine" hidden></div>
   <div id="planLine" class="meta-line" hidden></div>
   <div class="meta-line limit-line">
-    <label for="txtLimit">Speed limit</label>
+    <label for="txtLimit" data-l10n="WebRemote_SpeedLimit">Speed limit</label>
     <span class="limit-edit">
-      <input type="number" id="txtLimit" min="0" step="1" inputmode="numeric" aria-label="Speed limit in KB/s" title="Global speed limit in KB/s. 0 = unlimited." />
+      <input type="number" id="txtLimit" min="0" step="1" inputmode="numeric" data-l10n-aria="WebRemote_SpeedLimitAria" data-l10n-title="WebRemote_SpeedLimitTitle" aria-label="Speed limit in KB/s" title="Global speed limit in KB/s. 0 = unlimited." />
       <span class="unit">KB/s</span>
-      <button type="button" class="btn" id="btnLimit">Apply</button>
+      <button type="button" class="btn" id="btnLimit" data-l10n="WebRemote_Apply">Apply</button>
     </span>
   </div>
+  <div class="presets" id="limitPresets" role="group" data-l10n-aria="WebRemote_PresetAria" aria-label="Speed limit presets">
+    <button type="button" class="chip" data-limit="0">0</button>
+    <button type="button" class="chip" data-limit="256">256 KB/s</button>
+    <button type="button" class="chip" data-limit="512">512 KB/s</button>
+    <button type="button" class="chip" data-limit="1024">1 MB/s</button>
+    <button type="button" class="chip" data-limit="2048">2 MB/s</button>
+  </div>
   <div class="controls">
-    <button type="button" class="btn primary" id="btnStart">Start</button>
-    <button type="button" class="btn" id="btnStop">Stop</button>
+    <button type="button" class="btn primary" id="btnStart" data-l10n="Start">Start</button>
+    <button type="button" class="btn" id="btnStop" data-l10n="Stop">Stop</button>
     <span class="clock" id="clock"></span>
   </div>
 </section>
 
 <section class="card">
-  <h2>Add links</h2>
+  <h2 data-l10n="WebRemote_AddLinks">Add links</h2>
   <textarea id="txtLinks" rows="3" placeholder="https://mega.nz/file/..."></textarea>
   <div class="add-row">
-    <input type="text" id="txtPackage" placeholder="Package name (optional)" />
-    <label class="check"><input type="checkbox" id="chkDir" /> Create directory</label>
+    <input type="text" id="txtPackage" data-l10n-ph="WebRemote_PackageName" placeholder="Package name (optional)" />
+    <label class="check"><input type="checkbox" id="chkDir" /> <span data-l10n="WebRemote_CreateDirectory">Create directory</span></label>
   </div>
-  <button type="button" class="btn primary" id="btnAdd">Add links</button>
+  <div class="controls">
+    <button type="button" class="btn" id="btnPreview" data-l10n="WebRemote_Preview">Preview</button>
+    <button type="button" class="btn primary" id="btnAdd" data-l10n="WebRemote_AddLinks">Add links</button>
+  </div>
+  <div id="previewBox" class="msg preview" role="status" hidden></div>
   <div id="addResult" class="msg" role="status"></div>
 </section>
 
 <section class="card">
   <div class="queue-head">
-    <h2>Queue <span class="muted" id="queueCount"></span></h2>
-    <input type="search" id="txtFilter" placeholder="Filter name" aria-label="Filter tasks by name" />
+    <h2><span data-l10n="WebRemote_Queue">Queue</span> <span class="muted" id="queueCount"></span></h2>
+    <input type="search" id="txtFilter" data-l10n-ph="WebRemote_FilterName" data-l10n-aria="WebRemote_FilterAria" placeholder="Filter name" aria-label="Filter tasks by name" />
   </div>
-  <div class="chips" id="chips" role="group" aria-label="Filter by state">
-    <button type="button" class="chip active" data-filter="all">All</button>
-    <button type="button" class="chip" data-filter="active">Active</button>
-    <button type="button" class="chip" data-filter="queued">Queued</button>
-    <button type="button" class="chip" data-filter="failed">Failed</button>
-    <button type="button" class="chip" data-filter="done">Done</button>
+  <div class="chips" id="chips" role="group" data-l10n-aria="WebRemote_FilterGroup" aria-label="Filter by state">
+    <button type="button" class="chip active" data-filter="all" data-l10n="WebRemote_All">All</button>
+    <button type="button" class="chip" data-filter="active" data-l10n="WebRemote_Active">Active</button>
+    <button type="button" class="chip" data-filter="queued" data-l10n="WebRemote_Queued">Queued</button>
+    <button type="button" class="chip" data-filter="failed" data-l10n="WebRemote_Failed">Failed</button>
+    <button type="button" class="chip" data-filter="done" data-l10n="WebRemote_Done">Done</button>
   </div>
   <div class="bulk" id="bulkRow" hidden>
-    <button type="button" class="btn" id="btnRetryAll" hidden>Retry all failed</button>
-    <button type="button" class="btn" id="btnCleanDone" hidden>Clean completed</button>
+    <button type="button" class="btn" id="btnRetryAll" data-l10n="WebRemote_RetryAllFailed" hidden>Retry all failed</button>
+    <button type="button" class="btn" id="btnCleanDone" data-l10n="WebRemote_CleanCompleted" hidden>Clean completed</button>
   </div>
   <div id="queueList" class="queue"></div>
   <div id="queueEmpty" class="muted empty" hidden>No tasks</div>
+</section>
+
+<section class="card log-card">
+  <details id="logDetails">
+    <summary data-l10n="WebRemote_RecentLog">Recent log</summary>
+    <div class="log-actions">
+      <button type="button" class="btn" id="btnLogRefresh" data-l10n="WebRemote_Refresh">Refresh</button>
+    </div>
+    <div id="logBox" class="log-box"></div>
+  </details>
 </section>
         ]]>
     </BodyMain>
@@ -635,9 +1095,9 @@ textarea{resize:vertical;min-height:70px}
 <div class="login-wrap">
   <form class="card login" method="post" action="login">
     <h1>MegaDownloader</h1>
-    <label for="Password">Password</label>
+    <label for="Password">%PASSWORD_LABEL%</label>
     <input type="password" id="Password" name="Password" autocomplete="current-password" autofocus />
-    <button type="submit" class="btn primary wide">Login</button>
+    <button type="submit" class="btn primary wide">%LOGIN_BUTTON%</button>
   </form>
 </div>
         ]]>

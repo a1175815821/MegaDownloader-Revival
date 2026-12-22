@@ -54,6 +54,8 @@ public partial class RegressionTests {
         public string ControlRemotoObtenerCola() { return "{\"ok\":true,\"paquetes\":[]}"; }
         public string ControlRemotoAccionCola(string id,string action) { return ""; }
         public string ControlRemotoFijarLimite(int kbs) { return ""; }
+        public string ControlRemotoReintentarCuota() { return ""; }
+        public string ControlRemotoPrevisualizarLinks(string links) { return "{\"ok\":false,\"error\":\"No valid URLs have been inserted\"}"; }
     }
 
     // ---------- Web remote 2.0: self-contained page, queue snapshot and task actions ----------
@@ -124,6 +126,48 @@ public partial class RegressionTests {
                   page.Contains("txtLimit") && page.Contains("planLine") && page.Contains("chip") &&
                   page.Contains("btnRetryAll") && page.Contains("btnCleanDone"),
                 "remote control page exposes queue actions, filters, speed limit and schedule info");
+            string pageCss;
+            using(var css=send("/style.css",null))
+            using(var reader=new StreamReader(css.GetResponseStream()))pageCss=reader.ReadToEnd();
+            Check(page.Contains("ajax_preview") && page.Contains("ajax_log") && page.Contains("btnPreview") &&
+                  page.Contains("logDetails") && page.Contains("btnNotify") && page.Contains("limitPresets") &&
+                  page.Contains("srAnnounce") && pageCss.Contains("env(safe-area-inset") && pageCss.Contains("font-size:16px"),
+                "remote control page exposes link preview, recent log, notifications, speed presets and mobile details");
+            Check(page.Contains("var L10N=") &&
+                  page.Contains("\"WebRemote_Refresh\":\"" + Language.GetText("WebRemote_Refresh") + "\"") &&
+                  page.Contains("\"WebRemote_QuotaFailed\":\"" + Language.GetText("WebRemote_QuotaFailed") + "\"") &&
+                  page.Contains("data-l10n=\"WebRemote_Refresh\""),
+                "remote control page injects the localized string table and marks static labels");
+            var cookieProbe=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+"/login");
+            cookieProbe.Proxy=null;cookieProbe.Timeout=5000;
+            using(var cookieRes=(HttpWebResponse)cookieProbe.GetResponse()) {
+                string setCookie=cookieRes.Headers["Set-Cookie"] ?? "";
+                Check(setCookie.Contains("Sd_remote_auth=") && setCookie.Contains("HttpOnly") &&
+                      setCookie.Contains("SameSite=Lax") && !setCookie.Contains("Sd_session="),
+                    "remote session cookie is HttpOnly/SameSite and the framework session cookie is no longer issued");
+                using(var reader=new StreamReader(cookieRes.GetResponseStream()))reader.ReadToEnd();
+            }
+            {
+                var titled=new WebInterfaceModule(main,null,"fixture","<b>A&B</b>",5,"en-US");
+                string titledPage=(string)typeof(WebInterfaceModule).GetMethod("PintarPaginaMain",hidden).Invoke(titled,new object[]{new FakeWebSession()});
+                Check(titledPage.Contains("&lt;b&gt;A&amp;B&lt;/b&gt;") && !titledPage.Contains("<b>A&B</b>"),
+                    "remote page HTML-encodes the configured title in title and heading");
+                var loginModule=new WebInterfaceModule(main,null,"fixture","Test",5,"en-US");
+                string loginHtml=(string)typeof(WebInterfaceModule).GetMethod("PintarPaginaLogin",hidden).Invoke(loginModule,null);
+                Check(loginHtml.Contains(System.Net.WebUtility.HtmlEncode(Language.GetText("WebRemote_Login"))) &&
+                      loginHtml.Contains(System.Net.WebUtility.HtmlEncode(Language.GetText("Password"))),
+                    "login page labels come from the active language pack");
+            }
+            {
+                var lockedMethod=typeof(WebInterfaceModule).GetMethod("LoginLockedOut",shared);
+                var recordMethod=typeof(WebInterfaceModule).GetMethod("RecordLoginFailure",shared);
+                for(int i=0;i<10;i++) recordMethod.Invoke(null,new object[]{"198.51.100.7"});
+                Check((bool)lockedMethod.Invoke(null,new object[]{"198.51.100.7"}) &&
+                      !(bool)lockedMethod.Invoke(null,new object[]{"198.51.100.8"}),
+                    "login failure lockout is tracked per client address");
+                var failures=(System.Collections.IDictionary)typeof(WebInterfaceModule).GetField("_LoginFailuresByClient",shared).GetValue(null);
+                failures.Clear();
+            }
             string queue=read("/ajax_queue",null);
             Check(queue.Contains("\"ok\":true") && queue.Contains("\"nombre\":\"pkg-one\"") &&
                   queue.Contains("\"nombre\":\"alpha.bin\"") && queue.Contains("\"estado\":\"descargando\"") &&
@@ -234,6 +278,39 @@ public partial class RegressionTests {
             Check(missing.Contains("\"ok\":false") && missing.Contains("Task not found"),
                 "remote action on an unknown id reports a JSON error");
 
+            // Quota-failed files: flagged in the snapshot and retried via the controlled action.
+            var package4=new Paquete { Nombre="pkg-quota", RutaLocal=root };
+            var quotaFile=new Fichero("https://mega.nz/file/QQQQQQQQ#"+new string('R',43)) { NombreFichero="quota.bin" };
+            quotaFile.FileID="QQQQQQQQ"; quotaFile.FileKey=new string('R',43);
+            quotaFile.EstadoDescarga=Estado.Erroneo; quotaFile.FailedByQuota=true; quotaFile.DescripcionError="quota";
+            package4.AgregarFichero(quotaFile); packages.Add(package4);
+            string quotaSnap=read("/ajax_queue",null);
+            Check(quotaSnap.Contains("\"nombre\":\"quota.bin\"") && quotaSnap.Contains("\"cuota\":true"),
+                "queue snapshot flags quota-failed files");
+            string quotaRetry=read("/ajax_action","id=0&action=reintentarcuota&csrf="+token);
+            Check(quotaRetry.Contains("\"ok\":true") && quotaFile.EstadoDescarga==Estado.EnCola && !quotaFile.FailedByQuota,
+                "remote quota retry clears the quota failure and requeues the file");
+
+            // Add-link preview: resolves valid links and reports invalid line numbers.
+            string preview=read("/ajax_preview","links="+Uri.EscapeDataString("https://mega.nz/file/AAAAAAAA#"+new string('B',43)+"\nnot-a-link")+"&csrf="+token);
+            Check(preview.Contains("\"ok\":true") && preview.Contains("\"total\":1") && preview.Contains("\"invalid\":[2]") &&
+                  preview.Contains("AAAAAAAA"),
+                "remote link preview reports resolved files and invalid line numbers");
+            string previewForbidden=read("/ajax_preview","links=fixture&csrf=wrong");
+            Check(previewForbidden.Contains("\"ok\":false") && previewForbidden.Contains("Forbidden"),
+                "remote link preview rejects a wrong CSRF token");
+
+            // Recent log: read-only JSON with links redacted.
+            var logLevelField=typeof(Log).GetField("_LogLevel",shared);
+            object savedLevel=logLevelField.GetValue(null);
+            try {
+                logLevelField.SetValue(null,Log.LevelLogType.Normal);
+                Log.WriteWarning("remote-log-fixture https://mega.nz/file/YYYYYYYY#"+new string('Z',43));
+            } finally { logLevelField.SetValue(null,savedLevel); }
+            string logJson=read("/ajax_log",null);
+            Check(logJson.Contains("\"ok\":true") && logJson.Contains("remote-log-fixture") && !logJson.Contains(new string('Z',43)),
+                "remote log endpoint returns recent entries with links redacted");
+
             // Logout is a state change: GET must not end the session, POST + CSRF must.
             using(send("/logout",null)) { }
             Check(read("/ajax_queue",null).Contains("\"ok\":true"),
@@ -289,6 +366,39 @@ public partial class RegressionTests {
                     }
                 }
             }
+            // JSON mode: the new page sends Accept: application/json and expects JSON envelopes.
+            Func<string,string,string> postJson=(path,form)=>{
+                var req=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+path);
+                req.Proxy=null;req.Timeout=5000;req.ReadWriteTimeout=5000;req.CookieContainer=cookies;
+                req.Accept="application/json";
+                byte[] bytes=System.Text.Encoding.UTF8.GetBytes(form);
+                req.Method="POST";req.ContentType="application/x-www-form-urlencoded";req.ContentLength=bytes.Length;
+                using(var stream=req.GetRequestStream())stream.Write(bytes,0,bytes.Length);
+                try {
+                    using(var res=(HttpWebResponse)req.GetResponse())
+                    using(var reader=new StreamReader(res.GetResponseStream()))return reader.ReadToEnd();
+                } catch(WebException ex) {
+                    using(var res=(HttpWebResponse)ex.Response)
+                    using(var reader=new StreamReader(res.GetResponseStream()))return reader.ReadToEnd();
+                }
+            };
+            string jsonAdd=postJson("/ajax_addlink","links=fixture&pckname=fixture&createdirpck=true&csrf="+token);
+            Check(jsonAdd.Contains("\"ok\":false") && jsonAdd.Contains("Could not add links") && !jsonAdd.Contains("test-only directory diagnostic"),
+                "remote add failure returns a JSON error envelope when the page asks for JSON");
+            string jsonStop=postJson("/ajax_stopdownload","csrf="+token);
+            Check(jsonStop.Contains("\"ok\":true") && jsonStop.Contains("\"message\":"),
+                "legacy stop endpoint returns JSON when Accept asks for it");
+            string jsonPlay=postJson("/ajax_resumedownload","csrf="+token);
+            Check(jsonPlay.Contains("\"ok\":true") && jsonPlay.Contains("\"message\":"),
+                "legacy play endpoint returns JSON when Accept asks for it");
+            string jsonForbidden=postJson("/ajax_stopdownload","csrf=wrong");
+            Check(jsonForbidden.Contains("\"ok\":false") && jsonForbidden.Contains("Forbidden"),
+                "JSON stop endpoint rejects a wrong CSRF token");
+            string jsonPreview=postJson("/ajax_preview","links=&csrf="+token);
+            Check(jsonPreview.Contains("\"ok\":false"), "remote preview rejects empty links with a JSON error");
+            string jsonLog=postJson("/ajax_log","");
+            Check(jsonLog.Contains("\"ok\":true") && jsonLog.Contains("\"entries\":"),
+                "remote log endpoint is available to a logged-in session");
         } finally { server.Stop(); }
     }
 

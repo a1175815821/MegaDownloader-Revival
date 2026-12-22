@@ -34,4 +34,12 @@ Public Interface IDownloaderService
     ' Web 远控 2.0: 远程调整全局限速(KB/s, 0 = 不限速)。
     ' 立即生效并写入内存配置,由主窗体的周期存盘落盘;成功返回空串,失败返回原因。
     Function ControlRemotoFijarLimite(ByVal KBs As Integer) As String
+
+    ' Web 远控 2.0: 配额失败处置(清配额熔断 + 唤醒配额失败项),与桌面「立即重试」同语义。
+    Function ControlRemotoReintentarCuota() As String
+
+    ' Web 远控 2.0: 加链预览(只解析/展开,不创建包或文件)。
+    ' 返回 JSON: {"ok":true,"total":N,"folders":[...],"files":[...],"invalid":[行号...]}
+    ' 或 {"ok":false,"error":"..."}。
+    Function ControlRemotoPrevisualizarLinks(ByVal Links As String) As String
 End Interface
