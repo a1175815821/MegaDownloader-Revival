@@ -200,6 +200,10 @@ Public Class StreamingLibraryModule
     ''' <remarks></remarks>
     Private Function ComprobarAcceso(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
 
+        ' Vendor 静态脚本/CSS 不建会话(见 Process),因此也不能要求 session 登录态;
+        ' 与 WebInterfaceModule 对 style.css 的处理一致,直接按白名单精确放行。
+        If EsRecursoVendor(request.Uri.LocalPath) Then Return True
+
         ' Miramos si hace falta loguearse
         If Not String.IsNullOrEmpty(Me.Config.ServidorStreamingPassword) AndAlso Not UsuarioLogueado(session) AndAlso request.Uri.LocalPath <> PaginaLogin Then
             response.Redirect(PaginaLogin)

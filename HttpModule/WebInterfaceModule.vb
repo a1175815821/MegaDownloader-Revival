@@ -875,8 +875,22 @@ Public Class WebInterfaceModule
     End Function
     Private Function PintarPaginaMain(ByRef session As HttpServer.Sessions.IHttpSession) As String
         Dim csrf As String = EnsureCsrf(session)
-        Dim js As String = "var CSRF_TOKEN='" & csrf & "';" & vbNewLine &
-                           "var L10N=" & BuildL10nJson() & ";" & vbNewLine & BodyJavaScript()
+        Dim bodyScript As String = BodyJavaScript()
+        Dim js As String
+        If bodyScript.IndexOf("<script", StringComparison.OrdinalIgnoreCase) >= 0 Then
+            ' Legacy custom templates keep <script>...</script> inside BodyJavaScript:
+            ' put CSRF/L10N in their own script block ahead of it so neither leaks as page text.
+            js = "<script>" & vbNewLine &
+                 "var CSRF_TOKEN='" & csrf & "';" & vbNewLine &
+                 "var L10N=" & BuildL10nJson() & ";" & vbNewLine &
+                 "</script>" & vbNewLine & bodyScript
+        Else
+            js = "<script>" & vbNewLine &
+                 "var CSRF_TOKEN='" & csrf & "';" & vbNewLine &
+                 "var L10N=" & BuildL10nJson() & ";" & vbNewLine &
+                 bodyScript & vbNewLine &
+                 "</script>"
+        End If
         Dim titulo As String = System.Web.HttpUtility.HtmlEncode(If(Me._TitlePersonalizado, ""))
         Return PintarComun(Template.Replace( _
                             CONST_CONTENT, BodyMain).Replace( _

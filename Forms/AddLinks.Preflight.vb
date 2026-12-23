@@ -120,6 +120,7 @@ Partial Public Class AddLinks
     End Function
 
     Private Function CurrentPreflightRequest() As PreflightSession.Request
+        EnsureHiddenLinksSynced()
         If preflightSession Is Nothing Then
             If previewMegaAccountEmail <> "" Then
                 Dim email As String = previewMegaAccountEmail
@@ -164,8 +165,8 @@ Partial Public Class AddLinks
         Dim generation As Integer = inputGeneration
         Try
             If String.IsNullOrWhiteSpace(txtLinks.Text) Then
-                HiddenLinks = String.Empty
-                _hiddenPlaceholderCount = 0
+                SetHiddenSourceText(String.Empty)
+                ClearHiddenLinks()
                 lblLinkCount.Text = ""
                 Return
             End If
@@ -206,9 +207,8 @@ Partial Public Class AddLinks
 
     Private Sub RestoreDeferredInputs(clearOld As Boolean)
         If clearOld Then
-            HiddenLinks = String.Empty
-            _hiddenPlaceholderCount = 0
-            txtLinks.Clear()
+            SetHiddenSourceText(String.Empty)
+            ClearHiddenLinks()
         End If
         Dim pending As New List(Of Tuple(Of String, Boolean, Boolean, List(Of String)))(deferredInputs)
         deferredInputs.Clear()

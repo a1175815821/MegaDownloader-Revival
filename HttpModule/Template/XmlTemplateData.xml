@@ -507,7 +507,7 @@ textarea{resize:vertical;min-height:70px}
     if (node.sig !== sig) {
       node.sig = sig;
       clearChildren(node.actions);
-      if (file.pausable) node.actions.appendChild(makeButton(L('WebRemote_Pause', 'Pause'), 'pausar', file.id));
+      if (file.pausable) node.actions.appendChild(makeButton(L('Pause', 'Pause'), 'pausar', file.id));
       if (file.reanudable && file.estado !== 'erroneo') node.actions.appendChild(makeButton(L('WebRemote_Resume', 'Resume'), 'reanudar', file.id));
       if (file.reintentable) node.actions.appendChild(makeButton(L('WebRemote_Retry', 'Retry'), 'reintentar', file.id));
       if (file.cuota) node.actions.appendChild(makeButton(L('Quota_RetryNow', 'Retry now'), 'reintentarcuota', 0, 'primary'));
@@ -564,7 +564,7 @@ textarea{resize:vertical;min-height:70px}
     if (node.sig !== sig) {
       node.sig = sig;
       clearChildren(node.actions);
-      if (pkg.pausable) node.actions.appendChild(makeButton(L('WebRemote_Pause', 'Pause'), 'pausar', pkg.id));
+      if (pkg.pausable) node.actions.appendChild(makeButton(L('Pause', 'Pause'), 'pausar', pkg.id));
       if (pkg.reanudable) node.actions.appendChild(makeButton(L('WebRemote_Resume', 'Resume'), 'reanudar', pkg.id));
       if (pkg.reintentable) node.actions.appendChild(makeButton(L('WebRemote_Retry', 'Retry'), 'reintentar', pkg.id));
       node.actions.appendChild(makeButton(L('WebRemote_Remove', 'Remove'), 'eliminar', pkg.id, 'danger', function () {

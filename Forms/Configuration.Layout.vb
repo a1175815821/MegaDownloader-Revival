@@ -140,8 +140,10 @@ Partial Public Class Configuration
     ''' </summary>
     Private Sub ForceSettingsPageLayout(page As TabPage)
         If page Is Nothing OrElse settingsPagesLaidOut.Contains(page) Then Return
+        ' 空页面尚未构建，绝不能标记为已布局：否则 Shown 先跑一次后，
+        ' 之后切到该页就再也不 PerformLayout，内容被裁在默认 20px 高度里。
+        If Not settingsPagesBuilt.Contains(page) OrElse page.Controls.Count = 0 Then Return
         settingsPagesLaidOut.Add(page)
-        If page.Controls.Count = 0 Then Return
         page.Controls(0).PerformLayout()
         page.Invalidate(True)
     End Sub

@@ -429,6 +429,9 @@ Public Class Configuration
     End Sub
 
     Friend Sub SelectSubscriptionPage()
+        ' 窗口尚未 ShowDialog 时修改 SelectedTab 不会触发 SelectedIndexChanged；
+        ' 必须先把订阅页懒建出来，否则首开就是一张空 TabPage（Load 也只在已建时填值）。
+        EnsureSettingsPage(subscriptionPage)
         TabControl1.SelectedTab = subscriptionPage
     End Sub
 

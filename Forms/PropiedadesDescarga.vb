@@ -18,6 +18,9 @@ Public Class PropiedadesDescarga
     ' 包内匿名文件限速不一致时载入初值就是"未勾选"，没有这个标记用户把勾选框
     ' 勾上再取消后保存仍会被当成"没碰过"，永远清不掉限速。
     Private _limiteTouched As Boolean = False
+    ' 混合限速载入为 Indeterminate（WinForms 下 Checked 同时为 True）：
+    ' 必须区分"用户没碰过这个半选状态"与"用户主动勾选了限速"，否则改个密码点保存就会被空文本拦下。
+    Private _limiteIndeterminateInitial As Boolean = False
     Private _limiteCargando As Boolean = False
 
 
@@ -25,6 +28,7 @@ Public Class PropiedadesDescarga
     Private Sub PropiedadesDescarga_Load(sender As Object, e As System.EventArgs) Handles Me.Load
         _limiteCargando = True
         _limiteTouched = False
+        _limiteIndeterminateInitial = False
         ThemeManager.ApplyTheme(Me)
         Translate()
 
@@ -87,7 +91,9 @@ Public Class PropiedadesDescarga
                     txtLimiteVelocidad.Text = Utils.FormatSpeedLimit(commonLimit)
                     limiteInicialKB = commonLimit
                 ElseIf commonLimit = -2 Then
-                    ' 包内匿名文件限速各不相同：显示三态中间态，点一次变为未勾选保存即清除全部限速。
+                    ' 包内匿名文件限速各不相同：显示三态中间态。未动它保存=保留各自限速；
+                    ' 点一次变为未勾选=清除全部限速，点两次变为勾选=统一设置全部限速。
+                    _limiteIndeterminateInitial = True
                     chkLimitarVelocidad.ThreeState = True
                     chkLimitarVelocidad.CheckState = CheckState.Indeterminate
                     txtLimiteVelocidad.Text = String.Empty
@@ -101,7 +107,7 @@ Public Class PropiedadesDescarga
                 chkLimitarVelocidad.Checked = False
                 txtLimiteVelocidad.Text = String.Empty
             End Try
-            txtLimiteVelocidad.Enabled = chkLimitarVelocidad.Checked
+            txtLimiteVelocidad.Enabled = chkLimitarVelocidad.Checked AndAlso Not _limiteIndeterminateInitial
         End If
         chkLimitarVelocidad.Enabled = hasAnonymousDownloads
         If hasAccountDownloads Then
@@ -224,8 +230,13 @@ Public Class PropiedadesDescarga
 
     Private Sub btnGuardar_Click(sender As System.Object, e As System.EventArgs) Handles btnGuardar.Click
 
+        ' 初始为混合限速半选态且用户未改动时，Checked 虽为 True 但并不代表要设置限速：
+        ' 既不校验空白速度框，也不下发任何限速变更。
+        Dim limiteIndeterminateUnchanged As Boolean = _limiteIndeterminateInitial AndAlso _
+                                                     chkLimitarVelocidad.CheckState = CheckState.Indeterminate
+        Dim limiteActivo As Boolean = chkLimitarVelocidad.Checked AndAlso Not limiteIndeterminateUnchanged
         Dim LimiteVelocidad As Integer = 0
-        If chkLimitarVelocidad.Checked AndAlso Not Utils.TryParseSpeedLimit(txtLimiteVelocidad.Text, LimiteVelocidad) Then
+        If limiteActivo AndAlso Not Utils.TryParseSpeedLimit(txtLimiteVelocidad.Text, LimiteVelocidad) Then
             MessageBox.Show(Language.GetText("Invalid speed limit"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
@@ -234,8 +245,9 @@ Public Class PropiedadesDescarga
         ' 包模式下"未勾选"有两种含义:用户从没碰过(包内各文件限速不一致,载入时
         ' 就不勾),或者用户主动取消了勾选。之前只按 Checked 判断,后者被当成前者 →
         ' 取消勾选保存后限速纹丝不动,重开属性窗口复选框又变回勾选。
-        Dim limiteCambiado As Boolean = _limiteTouched OrElse (chkLimitarVelocidad.Checked <> _limiteInicialActivo) OrElse _
-                                       (chkLimitarVelocidad.Checked AndAlso LimiteVelocidad <> _limiteInicialKB)
+        Dim limiteCambiado As Boolean = Not limiteIndeterminateUnchanged AndAlso _
+                                       (_limiteTouched OrElse (chkLimitarVelocidad.Checked <> _limiteInicialActivo) OrElse _
+                                        (limiteActivo AndAlso LimiteVelocidad <> _limiteInicialKB))
 
 
         If TypeOf (_Descarga) Is Fichero Then
@@ -326,8 +338,19 @@ Public Class PropiedadesDescarga
     End Sub
 
     Private Sub chkLimitarVelocidad_CheckedChanged(sender As System.Object, e As System.EventArgs) Handles chkLimitarVelocidad.CheckedChanged
-        txtLimiteVelocidad.Enabled = chkLimitarVelocidad.Checked
+        SyncLimitTextBoxEnabled()
         If Not _limiteCargando Then _limiteTouched = True
+    End Sub
+
+    Private Sub chkLimitarVelocidad_CheckStateChanged(sender As Object, e As EventArgs) Handles chkLimitarVelocidad.CheckStateChanged
+        ' 三态下 Indeterminate -> Checked 不改变 Checked（都为 True），只会触发 CheckStateChanged；
+        ' 在这里同步解锁输入框，用户切到“勾选”即可直接填限速值。
+        SyncLimitTextBoxEnabled()
+    End Sub
+
+    Private Sub SyncLimitTextBoxEnabled()
+        txtLimiteVelocidad.Enabled = chkLimitarVelocidad.Checked AndAlso _
+                                    Not (_limiteIndeterminateInitial AndAlso chkLimitarVelocidad.CheckState = CheckState.Indeterminate)
     End Sub
 
     Private Sub txtLimiteVelocidad_TextChanged(sender As Object, e As System.EventArgs) Handles txtLimiteVelocidad.TextChanged

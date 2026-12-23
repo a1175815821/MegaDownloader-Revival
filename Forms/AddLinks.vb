@@ -16,10 +16,18 @@ Public Class AddLinks
 	
 	Public Main As Main
 	Public Config As Configuracion
-	Public HiddenLinks As String = String.Empty
-    ' 与 HiddenLinks 配套的可见占位文本计数：用户删除/替换占位行后必须同步丢弃对应隐藏链接，
-    ' 否则界面已看不到的旧链接仍会被静默送去预检/下载。
-    Private _hiddenPlaceholderCount As Integer = 0
+	Private _hiddenLinksJoined As String = String.Empty
+    Public ReadOnly Property HiddenLinks As String
+        Get
+            EnsureHiddenLinksSynced()
+            Return _hiddenLinksJoined
+        End Get
+    End Property
+    ' 隐藏链接与可见占位符一一对应：_hiddenTokens(i) 是文本中第 i 个占位符所代表的 mega://elc?...。
+    ' 用户只删掉部分占位行时，只移除被删占位符对应的 token，绝不清空整批隐藏链接。
+    Private ReadOnly _hiddenTokens As New Generic.List(Of String)()
+    Private _lastSyncedText As String = String.Empty
+    Private _syncingHiddenText As Boolean = False
     Public ReadOnly Property LastImportedPackage As Paquete
 
 	' P0-6 UI:链接计数 debounce(300ms,避免大文本每次击键跑正则)+输入框水印
@@ -84,8 +92,7 @@ Public Class AddLinks
 
         Dim previousText As String = Me.txtLinks.Text
         If limpiarContenidoAnterior Then
-            HiddenLinks = String.Empty
-            _hiddenPlaceholderCount = 0
+            ClearHiddenLinks()
         Else
             texto = Me.txtLinks.Text & vbNewLine & texto
         End If
@@ -100,14 +107,23 @@ Public Class AddLinks
             End If
 
             If EsconderLinks Then
-
-                ' Lo guardamos como ELC para que los links no sean visibles
-                Dim lHidden As New Generic.List(Of ServerEncoderLinkHelper.MegaLink)
-
-                URLs = URLExtractor.ExtraerURLs(texto)
-                If URLs IsNot Nothing AndAlso URLs.Count > 0 Then
-                    For Each url In URLs
-                        texto = texto.Replace(url, Fichero.HIDDEN_LINK_DESC)
+                ' 每个链接独立编码为一个 token，与文本中的每个占位符一一对应，
+                ' 这样后续删除任意一行占位符都能精确移除对应链接。
+                If Not limpiarContenidoAnterior Then
+                    SyncHiddenTokensWithText(Me.txtLinks.Text)
+                    ' 仅当旧文本整体保留在输出开头时，旧占位符才仍然排在新增占位符前面。
+                    If Not texto.StartsWith(previousText, StringComparison.Ordinal) Then _hiddenTokens.Clear()
+                End If
+                Dim sourceUrls As Generic.List(Of String) = URLExtractor.ExtraerURLs(texto)
+                Dim newTokens As New Generic.List(Of String)()
+                Dim cursor As Integer = 0
+                If sourceUrls IsNot Nothing Then
+                    For Each url In sourceUrls
+                        Dim pos As Integer = texto.IndexOf(url, cursor, StringComparison.Ordinal)
+                        If pos < 0 Then pos = texto.IndexOf(url, StringComparison.Ordinal)
+                        If pos < 0 Then Continue For
+                        texto = texto.Substring(0, pos) & Fichero.HIDDEN_LINK_DESC & texto.Substring(pos + url.Length)
+                        cursor = pos + Fichero.HIDDEN_LINK_DESC.Length
 
                         Dim h As New ServerEncoderLinkHelper.MegaLink
                         h.FileID = URLExtractor.ExtraerFileID(url)
@@ -115,20 +131,15 @@ Public Class AddLinks
                         h.MegaFolder = URLExtractor.IsMegaFolder(url)
                         h.SubFolderID = URLExtractor.ExtraerSubFolderID(url)
                         h.SubFileID = URLExtractor.ExtraerSubFileID(url)
-                        lHidden.Add(h)
-
+                        Dim singleLink As New Generic.List(Of ServerEncoderLinkHelper.MegaLink) From {h}
+                        newTokens.Add("mega://elc?" & ServerEncoderLinkHelper.ServerEncode("HIDDEN", singleLink, Me.Config))
                     Next
                 End If
-
-                ' P1-3:多批隐身链接必须换行分隔,否则拼成 mega://elc?AAAAmega://elc?BBBB,
-                ' 正则把第二段吃掉导致静默丢失(同文件 URLstr 拼接即用 vbNewLine)。
-                If HiddenLinks.Length > 0 Then HiddenLinks &= vbNewLine
-                HiddenLinks &= "mega://elc?" & ServerEncoderLinkHelper.ServerEncode("HIDDEN", lHidden, Me.Config)
-                _hiddenPlaceholderCount = CountHiddenPlaceholders(texto)
-
+                _hiddenTokens.AddRange(newTokens)
+                RebuildHiddenLinksString()
             End If
 
-            Me.txtLinks.Text = texto
+            SetHiddenSourceText(texto)
 
             Return True
         Else
@@ -181,13 +192,125 @@ Public Class AddLinks
         Return count
     End Function
 
+    Private Sub RebuildHiddenLinksString()
+        _hiddenLinksJoined = String.Join(vbNewLine, _hiddenTokens)
+    End Sub
+
+    Private Sub ClearHiddenLinks()
+        _hiddenTokens.Clear()
+        _hiddenLinksJoined = String.Empty
+    End Sub
+
+    Private Sub SetHiddenSourceText(value As String)
+        _syncingHiddenText = True
+        Try
+            Me.txtLinks.Text = value
+        Finally
+            _syncingHiddenText = False
+        End Try
+        ' 记录规范化后的文本作为下次 diff 的基准。
+        _lastSyncedText = Me.txtLinks.Text
+    End Sub
+
+    Private Sub EnsureHiddenLinksSynced()
+        Dim current As String = If(txtLinks.Text, String.Empty).Replace(vbCr, String.Empty)
+        Dim baseline As String = If(_lastSyncedText, String.Empty).Replace(vbCr, String.Empty)
+        If Not String.Equals(current, baseline, StringComparison.Ordinal) Then
+            SyncHiddenTokensWithText(txtLinks.Text)
+        End If
+    End Sub
+
+    ''' <summary>把文本框编辑同步到隐藏链接列表：只移除被本次编辑覆盖/删除的占位符所对应的 token。</summary>
+    Private Sub SyncHiddenTokensWithText(newText As String)
+        ' 统一换行为 \n 再 diff，避免 RichTextBox 在句柄创建前后对 \n / \r\n 的规范化差异造成伪差异。
+        Dim oldText As String = If(_lastSyncedText, String.Empty).Replace(vbCr, String.Empty)
+        newText = If(newText, String.Empty).Replace(vbCr, String.Empty)
+        If newText = oldText Then
+            _lastSyncedText = txtLinks.Text
+            Return
+        End If
+        If String.IsNullOrWhiteSpace(newText) OrElse _hiddenTokens.Count = 0 Then
+            _hiddenTokens.Clear()
+            RebuildHiddenLinksString()
+            _lastSyncedText = txtLinks.Text
+            Return
+        End If
+
+        ' 计算新旧文本的公共前后缀。连续占位符文本完全相同，纯前缀贪心会把“删掉第 1 行”
+        ' 误当成“删掉最后 1 行”；删除后光标总是停留在实际编辑位置，用光标位置对前缀做截断消歧。
+        Dim minLen As Integer = Math.Min(oldText.Length, newText.Length)
+        Dim prefixLen As Integer = 0
+        While prefixLen < minLen AndAlso oldText(prefixLen) = newText(prefixLen)
+            prefixLen += 1
+        End While
+        Dim cursorPos As Integer = newText.Length
+        Try
+            If txtLinks IsNot Nothing AndAlso Not txtLinks.IsDisposed AndAlso txtLinks.IsHandleCreated Then
+                cursorPos = txtLinks.SelectionStart
+            End If
+        Catch
+            cursorPos = newText.Length
+        End Try
+        If cursorPos >= 0 AndAlso cursorPos < prefixLen Then prefixLen = cursorPos
+
+        Dim suffixLen As Integer = 0
+        While suffixLen < minLen - prefixLen AndAlso oldText(oldText.Length - 1 - suffixLen) = newText(newText.Length - 1 - suffixLen)
+            suffixLen += 1
+        End While
+        Dim oldEditEnd As Integer = oldText.Length - suffixLen
+
+        ' 按占位符在旧文本中的起始位置依次对应 _hiddenTokens 下标。
+        ' 注意：连续多个占位符文本完全相同，前缀匹配可能跨过边界上同名的占位符，
+        ' 因此先收集完全落在编辑区间之外的占位符，再按剩余名额从区间内的占位符顺序补足，
+        ' 确保“屏幕上剩几个占位符，HiddenLinks 里就有几个对应链接”。
+        Dim oldStarts As New Generic.List(Of Integer)()
+        Dim search As Integer = 0
+        While True
+            Dim idx As Integer = oldText.IndexOf(Fichero.HIDDEN_LINK_DESC, search, StringComparison.Ordinal)
+            If idx < 0 Then Exit While
+            oldStarts.Add(idx)
+            search = idx + Fichero.HIDDEN_LINK_DESC.Length
+        End While
+
+        Dim outsideKept As New Generic.List(Of Integer)()
+        Dim insideBoundary As New Generic.List(Of Integer)()
+        For i As Integer = 0 To oldStarts.Count - 1
+            Dim startPos As Integer = oldStarts(i)
+            Dim endPos As Integer = startPos + Fichero.HIDDEN_LINK_DESC.Length
+            If endPos <= prefixLen OrElse startPos >= oldEditEnd Then
+                outsideKept.Add(i)
+            Else
+                insideBoundary.Add(i)
+            End If
+        Next
+
+        Dim remainingCount As Integer = CountHiddenPlaceholders(newText)
+        Dim needFromInside As Integer = Math.Max(0, remainingCount - outsideKept.Count)
+        Dim chosen As New Generic.List(Of Integer)(outsideKept)
+        Dim taken As Integer = 0
+        For Each idx As Integer In insideBoundary
+            If taken >= needFromInside Then Exit For
+            chosen.Add(idx)
+            taken += 1
+        Next
+        chosen.Sort()
+
+        Dim kept As New Generic.List(Of String)()
+        For Each idx As Integer In chosen
+            If idx < _hiddenTokens.Count Then kept.Add(_hiddenTokens(idx))
+        Next
+        _hiddenTokens.Clear()
+        _hiddenTokens.AddRange(kept)
+        RebuildHiddenLinksString()
+        _lastSyncedText = txtLinks.Text
+    End Sub
+
 	''' <summary>P0-6:输入变化只重启 debounce 计时,真正的正则解析在 Tick 里跑一次。</summary>
 	Private Sub txtLinks_TextChanged(sender As Object, e As System.EventArgs) Handles txtLinks.TextChanged
-		' RC:清空与 HiddenLinks 同步,不等 300ms debounce,否则窗口期内点添加仍用残留建包。
-		' 占位文本被删除/替换时同样清空（计数不再匹配），避免界面上已删掉的隐藏链接仍被导入。
-		If String.IsNullOrWhiteSpace(txtLinks.Text) OrElse CountHiddenPlaceholders(txtLinks.Text) <> _hiddenPlaceholderCount Then
-			HiddenLinks = String.Empty
-			_hiddenPlaceholderCount = 0
+		' 同步与 HiddenLinks 的对应关系：只丢弃被用户删掉的占位符对应的隐藏链接，
+		' 文本框中仍保留的占位符必须继续指向它自己的隐藏链接。
+		If Not _syncingHiddenText Then
+			SyncHiddenTokensWithText(txtLinks.Text)
 		End If
 		PreflightInputChanged()
 		If _linkCountTimer IsNot Nothing Then
@@ -257,6 +380,7 @@ Public Class AddLinks
     End Sub
 
     Private Function ExtraerURLs() As Generic.List(Of String)
+        EnsureHiddenLinksSynced()
         Return URLExtractor.ExtraerURLs(txtLinks.Text & vbNewLine & HiddenLinks)
     End Function
 
