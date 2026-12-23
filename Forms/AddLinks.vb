@@ -28,6 +28,11 @@ Public Class AddLinks
     Private ReadOnly _hiddenTokens As New Generic.List(Of String)()
     Private _lastSyncedText As String = String.Empty
     Private _syncingHiddenText As Boolean = False
+    ' 近期「文本 → token 列表」快照：Ctrl+Z 撤销、剪切后粘贴回、拖拽换行都让文本
+    ' 精确回到某个历史状态，占位符文本又全相同，纯首尾 diff 无法恢复当初的对应
+    ' （会把已删行的链接错配给别的行、并丢掉一条）。先按文本命中快照恢复，
+    ' 命中不了（真正的新编辑）才落到 diff 同步。
+    Private ReadOnly _hiddenHistory As New Generic.List(Of Tuple(Of String, Generic.List(Of String)))()
     Public ReadOnly Property LastImportedPackage As Paquete
 
 	' P0-6 UI:链接计数 debounce(300ms,避免大文本每次击键跑正则)+输入框水印
@@ -196,9 +201,40 @@ Public Class AddLinks
         _hiddenLinksJoined = String.Join(vbNewLine, _hiddenTokens)
     End Sub
 
+    ' 记住当前「文本 → token 列表」快照（最多 64 个，足够覆盖连续撤销/粘贴回）。
+    Private Sub RememberHiddenState()
+        If _hiddenTokens.Count = 0 Then Return
+        Dim text As String = If(txtLinks.Text, String.Empty).Replace(vbCr, String.Empty)
+        If CountHiddenPlaceholders(text) <> _hiddenTokens.Count Then Return
+        _hiddenHistory.RemoveAll(Function(h) String.Equals(h.Item1, text, StringComparison.Ordinal))
+        _hiddenHistory.Add(Tuple.Create(text, New Generic.List(Of String)(_hiddenTokens)))
+        While _hiddenHistory.Count > 64
+            _hiddenHistory.RemoveAt(0)
+        End While
+    End Sub
+
+    ' 文本回到历史状态时按快照整表恢复（undo/redo、剪切粘贴回、拖拽换行）。
+    Private Function TryRestoreHiddenFromHistory(newText As String) As Boolean
+        If CountHiddenPlaceholders(newText) <= 0 Then Return False
+        For i As Integer = _hiddenHistory.Count - 1 To 0 Step -1
+            Dim h = _hiddenHistory(i)
+            If String.Equals(h.Item1, newText, StringComparison.Ordinal) AndAlso
+               CountHiddenPlaceholders(newText) = h.Item2.Count AndAlso
+               Not h.Item2.SequenceEqual(_hiddenTokens) Then
+                _hiddenTokens.Clear()
+                _hiddenTokens.AddRange(h.Item2)
+                RebuildHiddenLinksString()
+                Return True
+            End If
+        Next
+        Return False
+    End Function
+
     Private Sub ClearHiddenLinks()
         _hiddenTokens.Clear()
         _hiddenLinksJoined = String.Empty
+        ' 新一轮输入的入口：清掉历史快照，防止之后出现同文本新占位符被误命中。
+        _hiddenHistory.Clear()
     End Sub
 
     Private Sub SetHiddenSourceText(value As String)
@@ -210,6 +246,7 @@ Public Class AddLinks
         End Try
         ' 记录规范化后的文本作为下次 diff 的基准。
         _lastSyncedText = Me.txtLinks.Text
+        RememberHiddenState()
     End Sub
 
     Private Sub EnsureHiddenLinksSynced()
@@ -229,6 +266,16 @@ Public Class AddLinks
             _lastSyncedText = txtLinks.Text
             Return
         End If
+        ' 历史命中（undo/redo 回到旧文本、剪切行粘贴回、拖拽换行）：按当初的
+        ' token 列表整表恢复，而不是让首尾 diff 在全同文本下猜对应关系。
+        ' 必须放在下面的空文本/空列表提前返回之前：清空后 Ctrl+Z 回到旧文本时
+        ' token 列表已空，这条路径是唯一能恢复的机会。
+        If TryRestoreHiddenFromHistory(newText) Then
+            _lastSyncedText = txtLinks.Text
+            RememberHiddenState()
+            Return
+        End If
+
         If String.IsNullOrWhiteSpace(newText) OrElse _hiddenTokens.Count = 0 Then
             _hiddenTokens.Clear()
             RebuildHiddenLinksString()
@@ -303,6 +350,7 @@ Public Class AddLinks
         _hiddenTokens.AddRange(kept)
         RebuildHiddenLinksString()
         _lastSyncedText = txtLinks.Text
+        RememberHiddenState()
     End Sub
 
 	''' <summary>P0-6:输入变化只重启 debounce 计时,真正的正则解析在 Tick 里跑一次。</summary>
