@@ -779,6 +779,9 @@ Andernfalls kann er die Links herunterladen, aber nicht sehen.]]></Text>
   <Text key="Queue_LoadFailed"><![CDATA[Downloadliste konnte nicht geladen werden]]></Text>
   <Text key="Queue_LoadCorruptWarning"><![CDATA[Die Downloadlisten-Datei ist beschädigt - sie wird nicht von einem anderen Programm verwendet. Die Sicherung wird automatisch versucht. Bleibt diese Meldung bestehen, reparieren oder entfernen Sie die Datei und starten Sie die Anwendung neu.]]></Text>
   <Text key="Config_LoadRecovered"><![CDATA[Saved data was restored after the file lock was released. Settings changed while the file was locked were NOT saved - please check your settings again.]]></Text>
+  <Text key="Config_WebPassword"><![CDATA[Web server password]]></Text>
+  <Text key="Config_LoadForbiddenWarning"><![CDATA[This Windows account cannot read the settings file (permission denied). Defaults are active and saving is suspended; fix the file permission and restart or wait for recovery.]]></Text>
+  <Text key="Config_LoadRecoveredFromBackup"><![CDATA[The settings file could not be read, so settings were restored from its backup. Recent changes may have been rolled back; please check your settings again.]]></Text>
   <Text key="Config_PasswordReentryWarning"><![CDATA[Die folgenden Passwörter können auf diesem Rechner oder Benutzerkonto nicht entschlüsselt werden (die Konfiguration wurde möglicherweise aus einer Sicherung wiederhergestellt). Bitte geben Sie sie erneut ein, sonst können sich diese Funktionen nicht verbinden:]]></Text>
   <Text key="Config_ProxyPassword"><![CDATA[Proxy-Passwort]]></Text>
   <Text key="Config_StreamingPassword"><![CDATA[Streaming-Passwort]]></Text>

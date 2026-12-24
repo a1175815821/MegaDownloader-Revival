@@ -246,16 +246,16 @@ public partial class RegressionTests {
         var widened=CallSubscription(reopened,"Find",id);
         SetSubscriptionProperty(widened,"Extensions","pdf, png");
         Check((bool)CallSubscription(reopened,"SaveSettings",widened) &&
-              SubscriptionProperty(CallSubscription(reopened,"Find",id),"KnownPublicFiles")==null &&
+              SubscriptionProperty(CallSubscription(reopened,"Find",id),"KnownPublicFiles")!=null &&
               PublicReports(CallSubscription(reopened,"Find",id)).Length==0,
-            "changing the extension filter drops the report and baseline captured through the old filter");
+            "changing the extension filter drops the old-filter report but keeps the version baseline");
         var rescanned=CallSubscription(reopened,"Find",id);
         var pngListing=ParsePublicFixture(NotesFolder,1,true);
         var pngScan=CallSubscription(pngListing,"Plan",NotesFolder,SubscriptionProperty(rescanned,"FolderPaths"));
         apply.Invoke(null,new[]{rescanned,pngScan,false});
         var widenedNames=PublicReports(rescanned).Select(file=>(string)SubscriptionProperty(file,"Name")).ToList();
-        Check(widenedNames.Count==3 && widenedNames.Contains("Image.png"),
-            "widening the extension filter reports the existing file the old filter excluded");
+        Check(widenedNames.Count==1 && widenedNames.Contains("Image.png"),
+            "widening the extension filter reports only the existing file the old filter excluded (already-visible files stay in their cleared report until their next change)");
         // A known file outside the report (filtered out) can enter it by being renamed
         // into the filter even though its version (identity + bytes) did not change.
         var renameItem=NewSubscriptionObject("MegaDriveSubscription");

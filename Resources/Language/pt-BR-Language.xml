@@ -791,6 +791,9 @@ Caso contrário, ele poderá baixar os links, mas não vê-los.]]></Text>
   <Text key="Queue_LoadFailed"><![CDATA[Não foi possível carregar a lista de downloads]]></Text>
   <Text key="Queue_LoadCorruptWarning"><![CDATA[O arquivo da lista de downloads está danificado - não está em uso por outro programa. O backup está sendo tentado automaticamente. Se esta mensagem persistir, repare ou remova o arquivo e reinicie o aplicativo.]]></Text>
   <Text key="Config_LoadRecovered"><![CDATA[Saved data was restored after the file lock was released. Settings changed while the file was locked were NOT saved - please check your settings again.]]></Text>
+  <Text key="Config_WebPassword"><![CDATA[Web server password]]></Text>
+  <Text key="Config_LoadForbiddenWarning"><![CDATA[This Windows account cannot read the settings file (permission denied). Defaults are active and saving is suspended; fix the file permission and restart or wait for recovery.]]></Text>
+  <Text key="Config_LoadRecoveredFromBackup"><![CDATA[The settings file could not be read, so settings were restored from its backup. Recent changes may have been rolled back; please check your settings again.]]></Text>
   <Text key="Config_PasswordReentryWarning"><![CDATA[As seguintes senhas não podem ser descriptografadas neste computador ou conta de usuário (a configuração pode ter sido restaurada de um backup). Digite-as novamente, caso contrário esses recursos não conseguirão conectar:]]></Text>
   <Text key="Config_ProxyPassword"><![CDATA[Senha do proxy]]></Text>
   <Text key="Config_StreamingPassword"><![CDATA[Senha do streaming]]></Text>

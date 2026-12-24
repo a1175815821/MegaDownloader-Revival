@@ -32,7 +32,7 @@ Public Class ThrottledStream
     ''' <summary>
     ''' The start time in milliseconds of the last throttle.
     ''' </summary>
-    Private _start As System.Diagnostics.Stopwatch
+    Private _windowStartTicks As Long
 
     ''' <summary>
     ''' Abort flag
@@ -166,8 +166,7 @@ Public Class ThrottledStream
 
         _baseStream = baseStream
         _maximumBytesPerSecond = maximumBytesPerSecond
-        _start = New System.Diagnostics.Stopwatch
-        _start.Start()
+        _windowStartTicks = System.Diagnostics.Stopwatch.GetTimestamp()
         _byteCount = 0
         System.Threading.Volatile.Write(_abort, False)
     End Sub
@@ -261,6 +260,15 @@ Public Class ThrottledStream
         System.Threading.Volatile.Write(Me._abort, True)
     End Sub
 
+    ''' <summary>Wake a Read blocked in the underlying socket stream.</summary>
+    Public Sub AbortRead()
+        Abort()
+        Try
+            If _baseStream IsNot Nothing Then _baseStream.Dispose()
+        Catch
+        End Try
+    End Sub
+
     Public Sub [Continue]()
         System.Threading.Volatile.Write(Me._abort, False)
     End Sub
@@ -277,19 +285,19 @@ Public Class ThrottledStream
             Return
         End If
 
-        _byteCount += bufferSizeInBytes
-        Dim elapsedMilliseconds As Double = 1000 * _start.ElapsedTicks / Stopwatch.Frequency
+        System.Threading.Interlocked.Add(_byteCount, bufferSizeInBytes)
+        Dim elapsedMilliseconds As Double = 1000 * (System.Diagnostics.Stopwatch.GetTimestamp() - System.Threading.Interlocked.Read(_windowStartTicks)) / Stopwatch.Frequency
 
         If elapsedMilliseconds > 0 Then
             ' Calculate the current bps.
-            Dim bps As Long = CLng(_byteCount * 1000L / elapsedMilliseconds)
+            Dim bps As Long = CLng(System.Threading.Interlocked.Read(_byteCount) * 1000L / elapsedMilliseconds)
 
             ' If the bps are more then the maximum bps, try to throttle.
             If bps > _maximumBytesPerSecond Then
                 ' Calculate the time to sleep.
                 Dim sw As New System.Diagnostics.Stopwatch
                 sw.Start()
-                Dim wakeElapsed As Long = CLng(_byteCount * 1000L / _maximumBytesPerSecond)
+                Dim wakeElapsed As Long = CLng(System.Threading.Interlocked.Read(_byteCount) * 1000L / _maximumBytesPerSecond)
                 Dim toSleep As Integer = CInt(wakeElapsed - elapsedMilliseconds)
                 If toSleep > 0 Then
                     ' New system
@@ -334,14 +342,14 @@ Public Class ThrottledStream
     ''' Will reset the bytecount to 0 and reset the start time to the current time.
     ''' </summary>
     Protected Sub Reset()
-        Dim difference As Double = 1000 * _start.ElapsedTicks / Stopwatch.Frequency
+        Dim difference As Double = 1000 * (System.Diagnostics.Stopwatch.GetTimestamp() - System.Threading.Interlocked.Read(_windowStartTicks)) / Stopwatch.Frequency
 
         ' Only reset counters when a known history is available of more then 1 second.
+        ' The window origin is moved atomically (no Stopwatch Stop/Reset/Start),
+        ' so a controller thread applying a new limit cannot tear the elapsed math.
         If difference > 1000 Then
-            _byteCount = 0
-            _start.Stop()
-            _start.Reset()
-            _start.Start()
+            System.Threading.Interlocked.Exchange(_windowStartTicks, System.Diagnostics.Stopwatch.GetTimestamp())
+            System.Threading.Interlocked.Exchange(_byteCount, 0)
         End If
     End Sub
 #End Region

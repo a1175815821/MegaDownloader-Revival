@@ -827,6 +827,9 @@ If not, he will be able to download the links but not see them.]]></Text>
   <Text key="Queue_LoadFailed"><![CDATA[Downloads could not be loaded]]></Text>
   <Text key="Queue_LoadCorruptWarning"><![CDATA[The download list file is damaged - it is not in use by another program. The backup is being tried automatically. If this message stays, repair or remove the file and restart the application.]]></Text>
   <Text key="Config_LoadRecovered"><![CDATA[Saved data was restored after the file lock was released. Settings changed while the file was locked were NOT saved - please check your settings again.]]></Text>
+  <Text key="Config_LoadRecoveredFromBackup"><![CDATA[The settings file could not be read, so settings were restored from its backup. Recent changes may have been rolled back; please check your settings again.]]></Text>
+  <Text key="Config_WebPassword"><![CDATA[Web server password]]></Text>
+  <Text key="Config_LoadForbiddenWarning"><![CDATA[This Windows account cannot read the settings file (permission denied). Defaults are active and saving is suspended; fix the file permission and restart or wait for recovery.]]></Text>
   <Text key="Config_PasswordReentryWarning"><![CDATA[The following passwords cannot be decrypted on this machine or user account (the configuration may have been restored from a backup). Please re-enter them, otherwise these features will fail to connect:]]></Text>
   <Text key="Config_ProxyPassword"><![CDATA[Proxy password]]></Text>
   <Text key="Config_StreamingPassword"><![CDATA[Streaming password]]></Text>

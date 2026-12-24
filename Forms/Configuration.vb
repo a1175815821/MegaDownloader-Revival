@@ -345,7 +345,8 @@ Public Class Configuration
         ' Show warnings only after the settings window has painted, with a real
         ' owner, instead of blocking Load behind an otherwise blank window.
         If Config IsNot Nothing AndAlso ((Config.ProxyPasswordNeedsReentry AndAlso Config.UsarProxy) OrElse
-            (Config.ServidorStreamingPasswordNeedsReentry AndAlso Config.ServidorStreamingActivo)) Then
+            (Config.ServidorStreamingPasswordNeedsReentry AndAlso Config.ServidorStreamingActivo) OrElse
+            (Config.ServidorWebPasswordNeedsReentry AndAlso Config.ServidorWebActivo)) Then
             BeginInvoke(New MethodInvoker(AddressOf ShowCredentialWarning))
         End If
     End Sub
@@ -358,6 +359,7 @@ Public Class Configuration
             Dim needReentry As New Generic.List(Of String)
             If Config.ProxyPasswordNeedsReentry AndAlso Config.UsarProxy Then needReentry.Add(Language.GetText("Config_ProxyPassword"))
             If Config.ServidorStreamingPasswordNeedsReentry AndAlso Config.ServidorStreamingActivo Then needReentry.Add(Language.GetText("Config_StreamingPassword"))
+            If Config.ServidorWebPasswordNeedsReentry AndAlso Config.ServidorWebActivo Then needReentry.Add(Language.GetText("Config_WebPassword"))
             If needReentry.Count > 0 Then
                 MessageBox.Show(Me, Language.GetText("Config_PasswordReentryWarning") & vbCrLf & _
                     " * " & String.Join(vbCrLf & " * ", needReentry.ToArray()), _
@@ -571,6 +573,7 @@ Public Class Configuration
         Public ServidorStreamingPuerto As Integer
         Public ServidorStreamingPassword As String
         Public ServidorStreamingPasswordNeedsReentry As Boolean
+        Public ServidorWebPasswordNeedsReentry As Boolean
         Public ServidorWebActivo As Boolean
         Public ServidorWebPermitirLAN As Boolean
         Public ServidorWebBindIP As String
@@ -640,6 +643,7 @@ Public Class Configuration
             .ServidorStreamingActivo = c.ServidorStreamingActivo, .ServidorStreamingPuerto = c.ServidorStreamingPuerto,
             .ServidorStreamingPassword = c.ServidorStreamingPassword,
             .ServidorStreamingPasswordNeedsReentry = c.ServidorStreamingPasswordNeedsReentry,
+            .ServidorWebPasswordNeedsReentry = c.ServidorWebPasswordNeedsReentry,
             .ServidorWebActivo = c.ServidorWebActivo, .ServidorWebPermitirLAN = c.ServidorWebPermitirLAN,
             .ServidorWebBindIP = c.ServidorWebBindIP, .ServidorWebNombre = c.ServidorWebNombre,
             .ServidorWebPassword = c.ServidorWebPassword, .ServidorWebRutaPlantilla = c.ServidorWebRutaPlantilla,
@@ -685,6 +689,7 @@ Public Class Configuration
         c.ServidorStreamingPuerto = r.ServidorStreamingPuerto
         c.ServidorStreamingPassword = r.ServidorStreamingPassword
         c.ServidorStreamingPasswordNeedsReentry = r.ServidorStreamingPasswordNeedsReentry
+        c.ServidorWebPasswordNeedsReentry = r.ServidorWebPasswordNeedsReentry
         c.ServidorWebActivo = r.ServidorWebActivo
         c.ServidorWebPermitirLAN = r.ServidorWebPermitirLAN
         c.ServidorWebBindIP = r.ServidorWebBindIP
@@ -874,6 +879,9 @@ Public Class Configuration
 
         ' 保存失败时要把已写入共享 Config 的全部字段还原（快照必须在任何字段赋值前取）。
         Dim rollback As ConfigRollback = CaptureConfigRollback(Config)
+        Dim previousNoMostrarAvisoURI As Boolean = Config.NoMostrarAvisoURI
+        Dim AvisoReiniciarAppParaIdioma As Boolean = False
+        Try
         If txtPassword.Text <> PASSWORDDEFECTO Then
             Config.Password = txtPassword.Text
         End If
@@ -883,6 +891,7 @@ Public Class Configuration
             If System.IO.File.Exists(vlcPath) AndAlso vlcPath.ToLowerInvariant().EndsWith(".exe") Then
                 vlcPath = System.IO.Path.GetDirectoryName(vlcPath)
             ElseIf Not System.IO.Directory.Exists(vlcPath) Then
+                RestoreConfigAfterFailedSave(Config, rollback)
                 MessageBox.Show(Language.GetText("VLC path is not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             End If
@@ -911,7 +920,6 @@ Public Class Configuration
         ' 保存前快照旧值:GuardXML 失败时回滚;成功后按注册表实际结果回算
         ' (见下方注册表操作块),不能拿勾选框反推——勾选但注册失败时把失败写成
         ' "不再提示"会让启动弹窗永远不再出现。
-        Dim previousNoMostrarAvisoURI As Boolean = Config.NoMostrarAvisoURI
         Config.ResetearErroresPeriodoMinutos = PeriodoReintentosError
         Config.UsarProxy = chkProxy.Checked
         Config.ProxyPassword = txtProxyPassword.Text
@@ -932,12 +940,12 @@ Public Class Configuration
         Config.ServidorWebBindIP = txtServidorWebBindIP.Text.Trim
         Config.ServidorWebNombre = txtServidorWebNombre.Text
         Config.ServidorWebPassword = txtServidorWebPassword.Text
+        Config.ServidorWebPasswordNeedsReentry = False
         Config.ServidorWebPuerto = servidorWebPuerto
         Config.ServidorWebRutaPlantilla = txtServidorWebTemplate.Text
         Config.ServidorWebTimeout = servidorWebTimeout
         If ElcAccountControl IsNot Nothing Then ElcAccountControl.SaveToConfig(Config)
 
-        Dim AvisoReiniciarAppParaIdioma As Boolean = False
         If CStr(comboIdiomas.SelectedValue) = Language.FollowSystemLanguageCode OrElse Language.IsValidLanguageCode(CStr(comboIdiomas.SelectedValue)) Then
             AvisoReiniciarAppParaIdioma = Config.Idioma <> CStr(comboIdiomas.SelectedValue)
             Config.Idioma = CStr(comboIdiomas.SelectedValue)
@@ -980,6 +988,14 @@ Public Class Configuration
             Next
         End If
         Config.ListaPreSharedKeys = ListaSharedKeys
+
+        Catch ex As Exception
+            RestoreConfigAfterFailedSave(Config, rollback)
+            Log.WriteError("Configuration save failed before it could be persisted: " & Log.SafeException(ex))
+            MessageBox.Show(Language.GetText("Configuration could not be saved. Check disk space and permissions.") & _
+                vbNewLine & " * " & ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            Exit Sub
+        End Try
 
         Config.GuardarXML(True)
         If Config.ErrorConfig <> Configuracion.ErrorConfigClass.SinErrores Then

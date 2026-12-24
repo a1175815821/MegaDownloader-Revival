@@ -33,6 +33,23 @@ Public Class LibraryElement
         Me.LastModification = Now
     End Sub
 
+    Friend Function Copy() As LibraryElement
+        Dim result As New LibraryElement
+        result.ID = ID
+        result.Name = Name
+        result.Description = Description
+        result.Comments = Comments
+        result.Poster = Poster
+        result.LastModification = LastModification
+        result.Link = Link
+        result.LinkVisible = LinkVisible
+        result.IMDB = IMDB
+        result.Allocine = Allocine
+        result.Filmaffinity = Filmaffinity
+        result._undecryptableLinkBlob = _undecryptableLinkBlob
+        Return result
+    End Function
+
     Public Function ToJSON(CurrentURL As String, ByRef Config As Configuracion) As String
         Dim linkStr As String = HIDDEN_LINK_DESC
         If LinkVisible Then

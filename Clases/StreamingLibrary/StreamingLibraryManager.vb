@@ -303,10 +303,15 @@ Public Class StreamingLibraryManager
 
         For Each ele As LibraryElement In StreamingLibrary.Elements
             If IDs.Contains(ele.ID) Then
-                Dim vis As Boolean = ele.LinkVisible
-                If HideLinks Then ele.LinkVisible = False
-                ele.SaveXML(ElementList, True)
-                ele.LinkVisible = vis
+                If HideLinks Then
+                    ' Do not flip the shared element: a concurrent SaveXML would
+                    ' persist the temporary hidden state. Save a copy instead.
+                    Dim copy As LibraryElement = ele.Copy()
+                    copy.LinkVisible = False
+                    copy.SaveXML(ElementList, True)
+                Else
+                    ele.SaveXML(ElementList, True)
+                End If
             End If
         Next
 

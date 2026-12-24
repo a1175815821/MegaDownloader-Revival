@@ -71,9 +71,13 @@ Friend NotInheritable Class PublicFolderSubscriptions
             Dim previous As MegaDriveSubscription = Nothing
             If Not subscriptions.TryGetValue(settings.Folder, previous) Then Return False
             Dim item = previous.Copy()
-            Dim extensionsChanged As Boolean = Not String.Equals(item.Extensions, settings.Extensions, StringComparison.Ordinal)
+            Dim normalizedExtensions As String = MegaDriveSubscription.NormalizeExtensions(settings.Extensions)
+            Dim previousExtensions As String = MegaDriveSubscription.NormalizeExtensions(item.Extensions)
+            Dim extensionsChanged As Boolean = Not String.Equals(
+                previousExtensions, normalizedExtensions,
+                StringComparison.OrdinalIgnoreCase)
             item.Destination = settings.Destination
-            item.Extensions = settings.Extensions
+            item.Extensions = normalizedExtensions
             item.AutoQueue = settings.AutoQueue
             item.DownloadEmail = settings.DownloadEmail
             If item.CheckMinutes <> settings.CheckMinutes OrElse item.CheckMinutes.HasValue <> settings.CheckMinutes.HasValue Then
@@ -81,11 +85,36 @@ Friend NotInheritable Class PublicFolderSubscriptions
                 item.ScheduleFromUtc = Date.UtcNow
             End If
             If extensionsChanged Then
-                ' The baseline was captured through the old filter, so a file it left out could
-                ' never be reported again after the filter widens. Re-baseline the next scan,
-                ' like editing the filter of a cloud drive subscription does.
+                Dim visibleBeforeClear As New HashSet(Of ULong)(item.Files.Select(Function(file) file.Handle))
                 item.Files.Clear()
-                item.KnownPublicFiles = Nothing
+                ' Forget baseline entries whose names the new filter newly admits:
+                ' ApplySnapshot can only surface an unchanged same-version file
+                ' that reaches it as unknown (the rename-into-filter branch needs
+                ' a name change, which widening does not have). Entries that were
+                ' already visible keep their baseline, so widening does not flood
+                ' the report with every already-known file.
+                If item.KnownPublicFiles IsNot Nothing Then
+                    Dim oldExt As New HashSet(Of String)(previousExtensions.Split({", "}, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase)
+                    Dim visibleBefore As HashSet(Of ULong) = visibleBeforeClear
+                    Dim newExt As New HashSet(Of String)(normalizedExtensions.Split({", "}, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase)
+                    Dim newlyVisible As New List(Of ULong)()
+                    For Each kv In item.KnownPublicFiles
+                        Dim leaf As String = If(String.IsNullOrEmpty(kv.Value.RelativeName), "", Path.GetFileName(kv.Value.RelativeName))
+                        If leaf = "" Then Continue For
+                        ' Baseline entries outside the old report are exactly the
+                        ' newly admitted ones: KnownPublicFiles covers the whole
+                        ' snapshot, Files only the old filter. Extension matching
+                        ' on the leaf alone misses compound names, so membership
+                        ' in the just-cleared report is the reliable test.
+                        If Not visibleBefore.Contains(kv.Key) AndAlso
+                           MegaDriveSubscription.MatchesExtension(leaf, newExt) Then
+                            newlyVisible.Add(kv.Key)
+                        End If
+                    Next
+                    For Each handle In newlyVisible
+                        item.KnownPublicFiles.Remove(handle)
+                    Next
+                End If
             End If
             ReplaceItem(item)
             Return True

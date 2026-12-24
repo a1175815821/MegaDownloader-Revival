@@ -76,11 +76,25 @@ Friend NotInheritable Class MegaDriveHistory
                                            .WriteUtcTicks = info.LastWriteTimeUtc.Ticks, .VersionKey = versionKey,
                                            .CloudModified = cloudModified}
             Dim line = JsonConvert.SerializeObject(entry)
-            SyncLock gate
-                Directory.CreateDirectory(folder)
-                ' Start a fresh line even if the prior append was interrupted.
-                File.AppendAllText(AccountFile(email), vbLf & line, New UTF8Encoding(False))
-            End SyncLock
+            Dim appended As Boolean = False
+            For attempt As Integer = 1 To 3
+                Try
+                    SyncLock gate
+                        Directory.CreateDirectory(folder)
+                        File.AppendAllText(AccountFile(email), vbLf & line, New UTF8Encoding(False))
+                    End SyncLock
+                    appended = True
+                    Exit For
+                Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                    ' Transient lock (antivirus/sync): retry briefly instead of
+                    ' losing the delivery record that later prevents a duplicate
+                    ' download being classified as an update.
+                    If attempt < 3 Then System.Threading.Thread.Sleep(150 * attempt)
+                End Try
+            Next
+            If Not appended Then
+                Log.WriteWarning("Could not record MEGA cloud drive delivery after retries; the file may be re-downloaded as an update.")
+            End If
         Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
             Log.WriteWarning("Could not record MEGA cloud drive delivery: " & Log.SafeException(ex))
         End Try

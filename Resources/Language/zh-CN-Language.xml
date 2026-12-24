@@ -769,6 +769,9 @@ ELC 生成器窗口会默认选中它。
   <Text key="Queue_LoadFailed"><![CDATA[下载列表未能载入]]></Text>
   <Text key="Queue_LoadCorruptWarning"><![CDATA[下载列表文件已损坏（并非被其它程序占用）。正在自动尝试用备份恢复；若此提示一直存在，请修复或删除该文件后重启程序。]]></Text>
   <Text key="Config_LoadRecovered"><![CDATA[文件锁已释放，已恢复磁盘上保存的数据。文件被占用期间修改的设置不会保存，请重新检查设置。]]></Text>
+  <Text key="Config_LoadRecoveredFromBackup"><![CDATA[配置文件无法读取，设置已从备份文件恢复。最近的修改可能已回退，请重新检查设置。]]></Text>
+  <Text key="Config_WebPassword"><![CDATA[Web 服务器口令]]></Text>
+  <Text key="Config_LoadForbiddenWarning"><![CDATA[当前 Windows 账户没有读取配置文件的权限，程序正使用默认设置且已暂停保存；请修复文件权限后重启或等待自动恢复。]]></Text>
   <Text key="Config_PasswordReentryWarning"><![CDATA[以下口令无法在本机或当前账户解密（配置可能是从备份恢复到了其他机器或账户），请重新输入，否则相关功能会连接失败：]]></Text>
   <Text key="Config_ProxyPassword"><![CDATA[代理口令]]></Text>
   <Text key="Config_StreamingPassword"><![CDATA[流媒体口令]]></Text>

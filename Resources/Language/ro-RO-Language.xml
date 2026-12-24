@@ -760,6 +760,9 @@ Pentru a utiliza această opțiune, trebuie doar să urmați acești 3 pași sim
   <Text key="Queue_LoadFailed"><![CDATA[Lista de descărcări nu a putut fi încărcată]]></Text>
   <Text key="Queue_LoadCorruptWarning"><![CDATA[Fișierul listei de descărcări este deteriorat - nu este folosit de alt program. Copia de rezervă este încercată automat. Dacă acest mesaj persistă, repară sau elimină fișierul și repornește aplicația.]]></Text>
   <Text key="Config_LoadRecovered"><![CDATA[Saved data was restored after the file lock was released. Settings changed while the file was locked were NOT saved - please check your settings again.]]></Text>
+  <Text key="Config_WebPassword"><![CDATA[Web server password]]></Text>
+  <Text key="Config_LoadForbiddenWarning"><![CDATA[This Windows account cannot read the settings file (permission denied). Defaults are active and saving is suspended; fix the file permission and restart or wait for recovery.]]></Text>
+  <Text key="Config_LoadRecoveredFromBackup"><![CDATA[The settings file could not be read, so settings were restored from its backup. Recent changes may have been rolled back; please check your settings again.]]></Text>
   <Text key="Config_PasswordReentryWarning"><![CDATA[Următoarele parole nu pot fi decriptate pe acest calculator sau cont de utilizator (configurația poate a fost restaurată dintr-o copie de siguranță). Reintroduceți-le, altfel aceste funcții nu se vor putea conecta:]]></Text>
   <Text key="Config_ProxyPassword"><![CDATA[Parola proxy]]></Text>
   <Text key="Config_StreamingPassword"><![CDATA[Parola de streaming]]></Text>

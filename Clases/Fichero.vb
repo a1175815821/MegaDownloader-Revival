@@ -1489,7 +1489,7 @@ Public Class Fichero
 			NotifyCancellationComplete()
 		ElseIf Me.Downloader.CanStop Then
 			Me.Downloader.Stop()
-            If Not String.IsNullOrEmpty(Me.FileID) Then ThrottledStreamController.GetController.Abortar(Me.FileID)
+            If Not String.IsNullOrEmpty(Me.FileID) Then ThrottledStreamController.GetController.AbortReads(Me.FileID)
 		End If
 	End Sub
 

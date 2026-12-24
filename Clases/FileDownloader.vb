@@ -831,6 +831,10 @@ Public Class FileDownloader
                 Try
                     Log.WriteInfo("Finalizing empty (0-byte) file " & file.Name)
                     SyncLock MutexFile
+                        ' A reused downloader may still hold m_partStream from a
+                        ' previous non-empty attempt. Close it before requiring
+                        ' exclusive create/rename access to the .part file.
+                        ClosePartStream()
                         Using fs As New System.IO.FileStream(FicheroPART, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.None)
                         End Using
                     End SyncLock
@@ -1971,7 +1975,7 @@ Public Class FileDownloader
                 ' CancelAsync 穿不透 Thread.Sleep，5 秒等待后仍会销毁仍在使用的 worker/句柄。
                 Try
                     Dim fileId As String = If(Me.m_file IsNot Nothing, Me.m_file.FileID, Nothing)
-                    If Not String.IsNullOrEmpty(fileId) Then ThrottledStreamController.GetController.Abortar(fileId)
+                    If Not String.IsNullOrEmpty(fileId) Then ThrottledStreamController.GetController.AbortReads(fileId)
                 Catch ex As Exception
                     Log.WriteDebug("FileDownloader.Dispose: throttle abort failed: " & Log.SafeException(ex))
                 End Try

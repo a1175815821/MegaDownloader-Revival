@@ -57,7 +57,7 @@ Public Class DescompresorController
     ' 直通是为了大压缩包在删除后立刻停手，不等下个 250ms 节拍）。
     Private _currentExtractor As Descompressor
     Private Const MaxCompletedArchives As Integer = 1024
-    Private Shared ReadOnly SupportedExtensions As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {".7z", ".rar", ".tar", ".zip"}
+    Private Shared ReadOnly SupportedExtensions As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {".7z", ".rar", ".tar", ".zip", ".gz", ".tgz", ".bz2", ".xz", ".zst"}
 
     ' En estas variables (_TamanoTotalExtraido, etc) se guardará el progreso actual
 
@@ -755,8 +755,16 @@ Public Class DescompresorController
         ''' 报 "7-Zip failed with exit code N",原本能正常解的包反而失败。
         ''' </summary>
         Private Shared Function Is7zContainer(PathFichero As String) As Boolean
-            Return PathFichero.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) OrElse
-                   rxVolumePath.Match(Path.GetFileName(PathFichero)).Groups("sz").Success
+            If PathFichero.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) Then Return True
+            If rxVolumePath.Match(Path.GetFileName(PathFichero)).Groups("sz").Success Then Return True
+            ' Compound tarballs (.tar.gz/.tgz/.tar.bz2/.tar.xz and bare .gz/.xz
+            ' single-file streams) are handled by the 7-Zip CLI path; the managed
+            ' reader only understands plain .tar/.zip/.rar.
+            Dim lower As String = PathFichero.ToLowerInvariant()
+            Return lower.EndsWith(".tar.gz") OrElse lower.EndsWith(".tgz") OrElse
+                   lower.EndsWith(".tar.bz2") OrElse lower.EndsWith(".tar.xz") OrElse
+                   lower.EndsWith(".gz") OrElse lower.EndsWith(".bz2") OrElse
+                   lower.EndsWith(".xz") OrElse lower.EndsWith(".zst")
         End Function
 
         Public Sub Extract()
@@ -935,20 +943,28 @@ Public Class DescompresorController
 
             Dim listing As String = RunSevenZip(cli, "l -ba -slt -sccUTF-8" & passwordArg & " -- """ & PathFichero & """", checkCancel:=True)
             Dim entryKeys As New List(Of String)
+            Dim entrySizes As New List(Of Long)
             Dim totalUncompressed As Long = 0
             Dim isEntry As Boolean = False
+            Dim currentSize As Long = -1
             For Each line As String In listing.Split(New String() {vbCrLf, vbLf, vbCr}, StringSplitOptions.RemoveEmptyEntries)
                 If line.StartsWith("Path = ", StringComparison.Ordinal) Then
                     Dim entryPath As String = line.Substring(7)
                     ' Some CLI builds include the archive header before the entries.
                     isEntry = Not String.Equals(entryPath, PathFichero, StringComparison.OrdinalIgnoreCase)
-                    If isEntry Then entryKeys.Add(entryPath)
+                    If isEntry Then
+                        entryKeys.Add(entryPath)
+                        entrySizes.Add(-1)
+                        currentSize = -1
+                    End If
                 ElseIf isEntry AndAlso line.StartsWith("Size = ", StringComparison.Ordinal) Then
                     Dim size As Long
                     If Not Long.TryParse(line.Substring(7), size) OrElse size < 0 OrElse size > MaxExtractTotalBytes - totalUncompressed Then
                         Throw New InvalidOperationException("Archive rejected: invalid or excessive uncompressed size.")
                     End If
                     totalUncompressed += size
+                    currentSize = size
+                    If entrySizes.Count > 0 Then entrySizes(entrySizes.Count - 1) = size
                 End If
                 EnsureExtractWithinQuota(totalUncompressed, entryKeys.Count)
             Next
@@ -975,15 +991,30 @@ Public Class DescompresorController
                 End SyncLock
                 Dim args As String = "x -y -bd -sccUTF-8 -o""" & staging & """" & passwordArg & " -- """ & PathFichero & """"
                 RunSevenZip(cli, args, checkCancel:=True)
-                For Each entry As KeyValuePair(Of String, String) In paths
+                For MalformedEntry As Integer = 0 To paths.Count - 1
+                    Dim entry As KeyValuePair(Of String, String) = paths(MalformedEntry)
                     Dim source As String = PathGuard.ArchiveIoPath(entry.Key)
                     Dim attributes As FileAttributes = File.GetAttributes(source)
                     If (attributes And FileAttributes.ReparsePoint) <> 0 Then Throw New IOException("Archive links are not supported.")
                     If (attributes And FileAttributes.Directory) <> 0 Then
                         CreateOutputDirectory(entry.Value)
                     Else
+                        ' Exit code 1 alone is not proof of data integrity: a
+                        ' truncated staged file must fail here instead of being
+                        ' moved into place and sealed as completed.
+                        Dim expectedSize As Long = If(MalformedEntry < entrySizes.Count, entrySizes(MalformedEntry), -1)
+                        If expectedSize >= 0 Then
+                            Dim actualSize As Long = New IO.FileInfo(source).Length
+                            If actualSize <> expectedSize Then
+                                Throw New IOException("Extracted file size mismatch for '" & entry.Key & "': expected " &
+                                                      expectedSize.ToString() & ", got " & actualSize.ToString() & ".")
+                            End If
+                        End If
                         CreateOutputDirectory(Path.GetDirectoryName(entry.Value))
-                        ResolveEntryDestination(entry.Value, requireOriginalName:=True)
+                        Dim preserved As String = ResolveEntryDestination(entry.Value, requireOriginalName:=True)
+                        If Not String.Equals(preserved, entry.Value, StringComparison.OrdinalIgnoreCase) Then
+                            Throw New IOException("Could not preserve the existing file before extraction: " & entry.Value)
+                        End If
                         File.Move(source, PathGuard.ArchiveIoPath(entry.Value))
                         CreatedFiles.Add(entry.Value)
                     End If
@@ -1204,9 +1235,10 @@ Public Class DescompresorController
                 File.Move(PathGuard.ArchiveIoPath(dest), PathGuard.ArchiveIoPath(kept))
                 PreservedCopies.Add(New KeyValuePair(Of String, String)(dest, kept))
                 Log.WriteWarning("Extraction: preserving existing file '" & dest & "' as '" & kept & "'.")
-                ' The rename freed the original name — that is where the entry goes.
-                ' (Returning `kept` here would overwrite the very file we just
-                ' preserved.)
+                ' Only a failed extraction rolls this rename back. On success
+                ' the user's file stays under the preserved name and the
+                ' archive entry takes the original name; the log line above is
+                ' the durable record of that split.
                 Return dest
             Catch ex As Exception
                 ' Locked / ACLs / ...: do not destroy the file either — extract the

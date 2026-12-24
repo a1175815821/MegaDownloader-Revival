@@ -32,7 +32,7 @@ Public Class AddLinks
     ' 精确回到某个历史状态，占位符文本又全相同，纯首尾 diff 无法恢复当初的对应
     ' （会把已删行的链接错配给别的行、并丢掉一条）。先按文本命中快照恢复，
     ' 命中不了（真正的新编辑）才落到 diff 同步。
-    Private ReadOnly _hiddenHistory As New Generic.List(Of Tuple(Of String, Generic.List(Of String)))()
+    Private ReadOnly _hiddenHistory As New Generic.List(Of Tuple(Of String, Generic.List(Of String), Integer))()
     Public ReadOnly Property LastImportedPackage As Paquete
 
 	' P0-6 UI:链接计数 debounce(300ms,避免大文本每次击键跑正则)+输入框水印
@@ -47,6 +47,7 @@ Public Class AddLinks
 	Private Sub AddLinks_Load(sender As Object, e As System.EventArgs) Handles Me.Load
 		Translate()
 		ThemeManager.ApplyTheme(Me)
+		ApplyPreflightProgressTheme()
 		
 		txtRuta.Text = Config.RutaDefecto
 		chkCrearDirectorio.Checked = Config.CrearDirectorioPaquete
@@ -78,6 +79,28 @@ Public Class AddLinks
         ObserveDownloadIdentities()
         UpdateAddLinksInputHeight()
 		
+    End Sub
+
+    <System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet:=System.Runtime.InteropServices.CharSet.Unicode)>
+    Private Shared Sub SetWindowTheme(hwnd As IntPtr, pszSubAppName As String, pszSubIdList As String)
+    End Sub
+
+    Private Sub ApplyPreflightProgressTheme()
+        Try
+            If preflightProgressBar IsNot Nothing AndAlso preflightProgressBar.IsHandleCreated Then
+                SetWindowTheme(preflightProgressBar.Handle, "", "")
+            End If
+            If preflightProgressBar IsNot Nothing Then
+                preflightProgressBar.BackColor = ThemeManager.GetColor("ControlBack")
+                preflightProgressBar.ForeColor = ThemeManager.GetColor("Selection")
+            End If
+        Catch
+        End Try
+    End Sub
+
+    Protected Overrides Sub OnHandleCreated(e As EventArgs)
+        MyBase.OnHandleCreated(e)
+        ApplyPreflightProgressTheme()
     End Sub
 
     Public Function AgregarEnlaces(texto As String, limpiarContenidoAnterior As Boolean, ByVal ExtraerURLs As Boolean, EsconderLinks As Boolean, Optional parsed As Generic.List(Of String) = Nothing) As Boolean
@@ -120,16 +143,12 @@ Public Class AddLinks
                     If Not texto.StartsWith(previousText, StringComparison.Ordinal) Then _hiddenTokens.Clear()
                 End If
                 Dim sourceUrls As Generic.List(Of String) = URLExtractor.ExtraerURLs(texto)
-                Dim newTokens As New Generic.List(Of String)()
-                Dim cursor As Integer = 0
+                ' Retain sourceUrls order for display, but scan the raw text for
+                ' every occurrence: ExtraerURLs de-duplicates, so a repeated
+                ' URL must not leave its second plaintext occurrence visible.
+                Dim tokenByUrl As New Generic.Dictionary(Of String, String)(StringComparer.Ordinal)
                 If sourceUrls IsNot Nothing Then
                     For Each url In sourceUrls
-                        Dim pos As Integer = texto.IndexOf(url, cursor, StringComparison.Ordinal)
-                        If pos < 0 Then pos = texto.IndexOf(url, StringComparison.Ordinal)
-                        If pos < 0 Then Continue For
-                        texto = texto.Substring(0, pos) & Fichero.HIDDEN_LINK_DESC & texto.Substring(pos + url.Length)
-                        cursor = pos + Fichero.HIDDEN_LINK_DESC.Length
-
                         Dim h As New ServerEncoderLinkHelper.MegaLink
                         h.FileID = URLExtractor.ExtraerFileID(url)
                         h.FileKey = URLExtractor.ExtraerFileKey(url)
@@ -137,10 +156,41 @@ Public Class AddLinks
                         h.SubFolderID = URLExtractor.ExtraerSubFolderID(url)
                         h.SubFileID = URLExtractor.ExtraerSubFileID(url)
                         Dim singleLink As New Generic.List(Of ServerEncoderLinkHelper.MegaLink) From {h}
-                        newTokens.Add("mega://elc?" & ServerEncoderLinkHelper.ServerEncode("HIDDEN", singleLink, Me.Config))
+                        tokenByUrl(url) = "mega://elc?" & ServerEncoderLinkHelper.ServerEncode("HIDDEN", singleLink, Me.Config)
                     Next
                 End If
+                Dim newTokens As New Generic.List(Of String)()
+                If sourceUrls IsNot Nothing Then
+                    Dim searchFrom As Integer = _hiddenTokens.Count * Math.Max(1, Fichero.HIDDEN_LINK_DESC.Length)
+                    ' Appended source comes after the previously synced visible
+                    ' text; existing placeholders have already been replaced.
+                    Dim scan As Integer = 0
+                    While scan < texto.Length
+                        Dim matchedUrl As String = Nothing
+                        For Each url In sourceUrls
+                            If scan + url.Length <= texto.Length AndAlso
+                               String.Compare(texto, scan, url, 0, url.Length, StringComparison.Ordinal) = 0 Then
+                                matchedUrl = url
+                                Exit For
+                            End If
+                        Next
+                        If matchedUrl Is Nothing Then
+                            scan += 1
+                        Else
+                            ' The first _hiddenTokens.Count placeholders were
+                            ' already in the previous batch; skip encoding a
+                            ' token for them again.
+                            Dim placeholderIndex As Integer = CountHiddenPlaceholders(texto.Substring(0, scan))
+                            texto = texto.Substring(0, scan) & Fichero.HIDDEN_LINK_DESC & texto.Substring(scan + matchedUrl.Length)
+                            If placeholderIndex >= _hiddenTokens.Count Then newTokens.Add(tokenByUrl(matchedUrl))
+                            scan += Fichero.HIDDEN_LINK_DESC.Length
+                        End If
+                    End While
+                End If
                 _hiddenTokens.AddRange(newTokens)
+                Dim reconciled As Generic.List(Of String) = ReconcileDuplicateHiddenTokens(texto, _hiddenTokens)
+                _hiddenTokens.Clear()
+                _hiddenTokens.AddRange(reconciled)
                 RebuildHiddenLinksString()
             End If
 
@@ -201,24 +251,73 @@ Public Class AddLinks
         _hiddenLinksJoined = String.Join(vbNewLine, _hiddenTokens)
     End Sub
 
-    ' 记住当前「文本 → token 列表」快照（最多 64 个，足够覆盖连续撤销/粘贴回）。
+    Public Shared Function ReconcileDuplicateHiddenTokens(text As String, tokensInOrder As Generic.List(Of String)) As Generic.List(Of String)
+        If tokensInOrder Is Nothing Then Return New Generic.List(Of String)()
+        Dim result As New Generic.List(Of String)(tokensInOrder)
+        If String.IsNullOrEmpty(text) Then Return result
+        Dim count As Integer = CountHiddenPlaceholders(text.Replace(vbCr, String.Empty))
+        If count = 0 OrElse result.Count = 0 Then Return result
+        ' Group identical tokens, preserve first occurrence order.
+        Dim seen As New Generic.HashSet(Of String)(StringComparer.Ordinal)
+        Dim unique As New Generic.List(Of String)()
+        For Each token As String In result
+            If token Is Nothing Then Continue For
+            If seen.Add(token) Then unique.Add(token)
+        Next
+        If unique.Count = 0 Then Return result
+        If unique.Count >= count Then
+            ' Enough distinct tokens are already present in a different order;
+            ' keep their existing relative order and extend/truncate to the
+            ' number of visible placeholders.
+            If unique.Count > count Then unique.RemoveRange(count, unique.Count - count)
+            Return unique
+        End If
+        ' Fewer distinct tokens than visible rows means sourceUrls de-duping
+        ' omitted a repeated line. Duplicate the last distinct token for the
+        ' remaining rows: identical source URLs were already encoded identically
+        ' upstream, and this keeps every visible row hidden instead of leaking
+        ' the second plaintext URL.
+        While unique.Count < count
+            unique.Add(unique(unique.Count - 1))
+        End While
+        Return unique
+    End Function
+
+    ' Remember text -> token snapshots (latest 512). The third element is the
+    ' RichTextBox undo stack position: exact-text restore is only trusted when
+    ' the current text was reached by moving the undo cursor back to that same
+    ' point, not by typing/pasting a coincidentally identical string.
     Private Sub RememberHiddenState()
         If _hiddenTokens.Count = 0 Then Return
         Dim text As String = If(txtLinks.Text, String.Empty).Replace(vbCr, String.Empty)
         If CountHiddenPlaceholders(text) <> _hiddenTokens.Count Then Return
-        _hiddenHistory.RemoveAll(Function(h) String.Equals(h.Item1, text, StringComparison.Ordinal))
-        _hiddenHistory.Add(Tuple.Create(text, New Generic.List(Of String)(_hiddenTokens)))
-        While _hiddenHistory.Count > 64
+        Dim undoPos As Integer = GetHiddenUndoPosition()
+        _hiddenHistory.RemoveAll(Function(h) String.Equals(h.Item1, text, StringComparison.Ordinal) AndAlso h.Item3 = undoPos)
+        _hiddenHistory.Add(Tuple.Create(text, New Generic.List(Of String)(_hiddenTokens), undoPos))
+        While _hiddenHistory.Count > 512
             _hiddenHistory.RemoveAt(0)
         End While
     End Sub
+
+    Private Function GetHiddenUndoPosition() As Integer
+        Try
+            If txtLinks Is Nothing OrElse txtLinks.IsDisposed OrElse Not txtLinks.IsHandleCreated Then Return -1
+            ' EM_GETUNDOPOS (0xC7): first undo position in the edit buffer.
+            ' Undo/redo restore changes this value; typing/pasting a copied
+            ' placeholder does not move it back to the recorded point.
+            Return CInt(SendMessage(txtLinks.Handle, &HC7, 0, Nothing))
+        Catch
+            Return -1
+        End Try
+    End Function
 
     ' 文本回到历史状态时按快照整表恢复（undo/redo、剪切粘贴回、拖拽换行）。
     Private Function TryRestoreHiddenFromHistory(newText As String) As Boolean
         If CountHiddenPlaceholders(newText) <= 0 Then Return False
         For i As Integer = _hiddenHistory.Count - 1 To 0 Step -1
             Dim h = _hiddenHistory(i)
-            If String.Equals(h.Item1, newText, StringComparison.Ordinal) AndAlso
+            If h.Item3 >= 0 AndAlso h.Item3 = GetHiddenUndoPosition() AndAlso
+               String.Equals(h.Item1, newText, StringComparison.Ordinal) AndAlso
                CountHiddenPlaceholders(newText) = h.Item2.Count AndAlso
                Not h.Item2.SequenceEqual(_hiddenTokens) Then
                 _hiddenTokens.Clear()

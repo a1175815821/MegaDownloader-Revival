@@ -103,12 +103,20 @@ Partial Public Class Main
             For Each item In all
                 If Cerrando OrElse (scheduled AndAlso Config.SubscriptionChecksPaused) Then Exit For
                 If folder.HasValue AndAlso item.Folder <> folder.Value Then Continue For
-                Dim updated = Await Task.Run(Function() ScanPublicSubscription(item))
-                If Cerrando Then Exit For
-                If updated IsNot Nothing AndAlso updated.LastError = 0 AndAlso updated.AutoQueue Then
-                    Dim result = Await EnqueuePublicSubscriptionAsync(item.Folder, Nothing)
-                    If result < 0 Then Log.WriteWarning("Could not enqueue public folder subscription: " & result.ToString())
-                End If
+                ' One poisoned subscription must not starve the rest of this
+                ' round (or the cloud round after it). Scan/Enqueue already
+                ' convert storage failures to codes; anything else is logged
+                ' here and skipped, mirroring the cloud-side loop.
+                Try
+                    Dim updated = Await Task.Run(Function() ScanPublicSubscription(item))
+                    If Cerrando Then Exit For
+                    If updated IsNot Nothing AndAlso updated.LastError = 0 AndAlso updated.AutoQueue Then
+                        Dim result = Await EnqueuePublicSubscriptionAsync(item.Folder, Nothing)
+                        If result < 0 Then Log.WriteWarning("Could not enqueue public folder subscription: " & result.ToString())
+                    End If
+                Catch ex As Exception
+                    Log.WriteWarning("Could not check public folder subscription " & item.Folder.ToString() & ": " & Log.SafeException(ex))
+                End Try
             Next
         Catch ex As Exception When PublicFolderSubscriptions.IsStorageError(ex)
             Log.WriteWarning("Could not check public folder subscriptions: " & Log.SafeException(ex))
@@ -135,8 +143,17 @@ Partial Public Class Main
         Catch ex As Exception When TypeOf ex Is ApplicationException OrElse TypeOf ex Is MegaQuotaExceededException OrElse PublicFolderSubscriptions.IsStorageError(ex)
             Log.WriteWarning("Could not scan public folder: " & Log.SafeException(ex))
             item.LastError = -3
+            ' A failed attempt must not consume today's check slot: NextCheckLocal
+            ' keys off LastAttemptUtc, so clear it here. The next 30s tick retries
+            ' instead of making the user wait until tomorrow's slot.
+            item.LastAttemptUtc = previous.LastAttemptUtc
         End Try
-        Return If(subscriptions.SaveCheck(previous, item), item, Nothing)
+        Try
+            Return If(subscriptions.SaveCheck(previous, item), item, Nothing)
+        Catch ex As Exception When PublicFolderSubscriptions.IsStorageError(ex)
+            Log.WriteWarning("Could not save public folder check: " & Log.SafeException(ex))
+            Return Nothing
+        End Try
     End Function
 
     Friend Function ReadPublicSubscriptionReportsAsync() As Task(Of List(Of MegaDriveSubscription))

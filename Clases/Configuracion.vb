@@ -60,6 +60,18 @@ Public Class Configuracion
 	''' 此时磁盘上的配置可能完好,内存里只能跑默认值——所有写盘必须跳过并保留
 	''' 旧文件,否则 GuardarXML 会把默认值落盘并把完好文件挤进 .bak 直至彻底覆盖。</summary>
 	Public LoadTransientError As Boolean
+
+	''' <summary>True only for the initial load that had to use ".bak" because the
+	''' primary configuration was invalid/missing. The main window consumes this
+	''' once to warn that recent settings may have rolled back; later saves must
+	''' not be blocked merely because this notification flag is still set.</summary>
+	Public RecoveredFromBackup As Boolean
+
+	''' <summary>True when the settings file exists but this Windows account cannot
+	''' read it (ACL deny). Distinct from LoadTransientError: writes remain
+	''' suspended, but the recovery timer must not claim that waiting for a lock
+	''' will eventually make an ACL denial readable.</summary>
+	Public LoadForbiddenError As Boolean
 	Private ReadOnly _configurationPath As String
 	Private ReadOnly _initialReadAttempts As Integer
 	Private _transientBlockedSource As String
@@ -264,6 +276,7 @@ Public Class Configuracion
 	' 由设置界面读取并提示用户重填；用户保存新值后清零。
 	Public ProxyPasswordNeedsReentry As Boolean
 	Public ServidorStreamingPasswordNeedsReentry As Boolean
+	Public ServidorWebPasswordNeedsReentry As Boolean
 
 	''' <summary>R-P0-1:ELCAccounts 的内容指纹(SHA-256/base64)。
 	''' Account.User/Key 是随机 IV 的 DPAPI 密文,不能参与 OuterXml 去重比对(否则每次调用都
@@ -391,7 +404,7 @@ Public Class Configuracion
 		' 旧条件会失效,默认值就能落盘并毁掉用户配置。真正的恢复由主窗体的
 		' 计时器完成(TryRecoverFromTransientLock),保存路径不擅自重载,以免把用户
 		' 当前正在编辑的字段覆盖回磁盘旧值还弹出"保存成功"。
-		If LoadTransientError Then
+		If LoadTransientError OrElse LoadForbiddenError Then
 			If Not _TransientSkipLogged Then
 				_TransientSkipLogged = True
 				Log.WriteWarning("Skipping configuration save: the on-disk file could not be loaded earlier (locked). It is preserved untouched.")
@@ -524,6 +537,14 @@ Public Class Configuracion
 			If Not AtomicFile.TryReloadAfterTransientFailure(Fichero, _transientBlockedSource, Xml) Then Return
 		End If
 
+		' Reset before a fresh parse; recovery only reaches the field assignments
+		' below after a primary file was successfully re-read.
+		If Not soloRecuperar Then
+			Me.RecoveredFromBackup = False
+			Me.LoadForbiddenError = False
+			Me.ServidorWebPasswordNeedsReentry = False
+		End If
+
 		If Not soloRecuperar Then
 		SyncLock Mutex.GuardarConfig
 			If Not AtomicFile.TryLoadXmlWithRecoveryInfo(Fichero, Xml, recoveredFromBackup, transientFailure, _transientBlockedSource, _initialReadAttempts, AtomicFile.StartupRetryDelayMs) Then
@@ -537,8 +558,12 @@ Public Class Configuracion
 					' P0-3:被占用(杀软/备份/同步盘)≠损坏。内存照跑默认值,但磁盘文件
 					' 可能完好,置标记让 GuardarXML 一律拒写,保住旧文件。
 					LoadTransientError = transientFailure
+					LoadForbiddenError = Not transientFailure AndAlso _transientBlockedSource IsNot Nothing AndAlso
+						String.Equals(_transientBlockedSource, System.IO.Path.GetFullPath(Fichero), StringComparison.OrdinalIgnoreCase)
 					If transientFailure Then
 						Log.WriteError("Configuration file is locked by another process (transient). Running with defaults; writes are suspended to preserve the on-disk file.")
+					ElseIf LoadForbiddenError Then
+						Log.WriteError("Configuration file cannot be read by this Windows account. Running with defaults; writes are suspended until the file permission is fixed.")
 					Else
 						Log.WriteError("Configuration file could not be loaded (primary and backup failed).")
 					End If
@@ -547,6 +572,7 @@ Public Class Configuracion
 				Exit Sub
 			End If
 			If recoveredFromBackup Then
+				Me.RecoveredFromBackup = True
 				Log.WriteWarning("Configuration restored from backup file.")
 			End If
 		End SyncLock
@@ -679,14 +705,21 @@ Public Class Configuracion
 		ServidorWebNombre = LeerNodo(Xml, "ServidorWebNombre", "")
 		ServidorWebRutaPlantilla = LeerNodo(Xml, "ServidorWebRutaPlantilla", "")
 		ServidorWebPassword = LeerNodo(Xml, "ServidorWebPassword", "")
+		ServidorWebPasswordNeedsReentry = False
 		Try
 			If Not String.IsNullOrEmpty(ServidorWebPassword) Then
 				ServidorWebPassword = Criptografia.AES_DecryptString(ServidorWebPassword, KeyPassword)
 			End If
+			If String.IsNullOrEmpty(ServidorWebPassword) AndAlso Not String.IsNullOrEmpty(LeerNodo(Xml, "ServidorWebPassword", "")) Then
+				ServidorWebPasswordNeedsReentry = True
+			End If
 		Catch ex As Exception
-			' 解密失败必须记录并回退:保留密文原值当密码用会导致登录永远失败且日志无线索
-			Log.WriteError("ServidorWebPassword decrypt failed; resetting to empty: " & ex.Message)
+			' Decrypt failure must be visible to Settings: leaving the ciphertext
+			' as the password would make login fail without a useful log line,
+			' while silently turning it into "" let the next save overwrite it.
+			Log.WriteError("ServidorWebPassword decrypt failed; user must re-enter it: " & ex.Message)
 			ServidorWebPassword = ""
+			ServidorWebPasswordNeedsReentry = True
 		End Try
 		ServidorWebTimeout = 5
 		Integer.TryParse(LeerNodo(Xml, "ServidorWebTimeout", "5"), ServidorWebTimeout)

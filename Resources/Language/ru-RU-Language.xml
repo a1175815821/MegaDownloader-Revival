@@ -835,6 +835,9 @@
   <Text key="Queue_LoadFailed"><![CDATA[Не удалось загрузить список загрузок]]></Text>
   <Text key="Queue_LoadCorruptWarning"><![CDATA[Файл списка загрузок повреждён — он не занят другой программой. Резервная копия пробуется автоматически. Если сообщение не исчезает, восстановите или удалите файл и перезапустите приложение.]]></Text>
   <Text key="Config_LoadRecovered"><![CDATA[Сохранённые данные восстановлены после снятия блокировки файла. Настройки, изменённые во время блокировки, НЕ сохранены — проверьте их ещё раз.]]></Text>
+  <Text key="Config_WebPassword"><![CDATA[Web server password]]></Text>
+  <Text key="Config_LoadForbiddenWarning"><![CDATA[This Windows account cannot read the settings file (permission denied). Defaults are active and saving is suspended; fix the file permission and restart or wait for recovery.]]></Text>
+  <Text key="Config_LoadRecoveredFromBackup"><![CDATA[The settings file could not be read, so settings were restored from its backup. Recent changes may have been rolled back; please check your settings again.]]></Text>
   <Text key="Config_PasswordReentryWarning"><![CDATA[Следующие пароли не удаётся расшифровать на этом компьютере или в этой учётной записи (возможно, конфигурация восстановлена из резервной копии). Введите их заново, иначе соответствующие функции не смогут подключиться:]]></Text>
   <Text key="Config_ProxyPassword"><![CDATA[Пароль прокси]]></Text>
   <Text key="Config_StreamingPassword"><![CDATA[Пароль стриминга]]></Text>

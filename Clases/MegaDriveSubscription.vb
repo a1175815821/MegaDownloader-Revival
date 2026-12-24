@@ -93,12 +93,23 @@ Friend NotInheritable Class MegaDriveSubscription
                                     End Function)
         If Not hasNew Then
             Dim active = New HashSet(Of ULong)(discovered.Select(Function(file) file.Handle))
+            ' Same-version files keep their snapshot path, but a parent-folder
+            ' rename changes only the relative path. The discovered entries
+            ' above already carry the new path; files absent from the plan keep
+            ' the old stored path only if their parent chain is unchanged.
             discovered.AddRange(Files.Where(Function(file)
                 If active.Contains(file.Handle) Then Return False
                 Dim node = snapshot.Find(file.Handle)
                 Return file.SameVersion(node) AndAlso snapshot.Breadcrumbs(node.ParentId).Any(Function(parent) parent.Id = Folder) AndAlso
                     MatchesExtension(file.Name, extensions)
             End Function))
+            ' Refresh paths for files that were discovered with an unchanged
+            ' version but a renamed parent: their discovered RelativePath is new.
+            Dim freshPaths = changes.Plan.Files.ToDictionary(Function(file) file.Key.Id, Function(file) file.Value)
+            For Each file In discovered
+                Dim fresh As String = Nothing
+                If freshPaths.TryGetValue(file.Handle, fresh) Then file.RelativePath = fresh
+            Next
         End If
         Files = discovered
     End Sub

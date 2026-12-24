@@ -627,6 +627,15 @@ Public NotInheritable Class ThemeManager
             GoTo RecurseChildren
         End If
 
+        ' DateTimePicker: native themed editing is limited, but at least keep
+        ' text/background on-theme instead of a stray white field in dark mode.
+        If TypeOf control Is DateTimePicker Then
+            Dim dtp As DateTimePicker = CType(control, DateTimePicker)
+            dtp.BackColor = colors("Back")
+            dtp.ForeColor = colors("Fore")
+            GoTo RecurseChildren
+        End If
+
         ' ProgressBar
         If TypeOf control Is ProgressBar Then
             Dim pb As ProgressBar = CType(control, ProgressBar)

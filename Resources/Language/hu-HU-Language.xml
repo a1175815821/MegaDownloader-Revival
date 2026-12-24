@@ -757,6 +757,9 @@ Egyébként le tudja tölteni a linkeket, de nem látja azokat.]]></Text>
   <Text key="Queue_LoadFailed"><![CDATA[A letöltési lista nem tölthető be]]></Text>
   <Text key="Queue_LoadCorruptWarning"><![CDATA[A letöltési lista fájlja sérült - nem használja másik program. A rendszer automatikusan megpróbálja a biztonsági mentést. Ha ez az üzenet megmarad, javítsa meg vagy távolítsa el a fájlt, majd indítsa újra az alkalmazást.]]></Text>
   <Text key="Config_LoadRecovered"><![CDATA[Saved data was restored after the file lock was released. Settings changed while the file was locked were NOT saved - please check your settings again.]]></Text>
+  <Text key="Config_WebPassword"><![CDATA[Web server password]]></Text>
+  <Text key="Config_LoadForbiddenWarning"><![CDATA[This Windows account cannot read the settings file (permission denied). Defaults are active and saving is suspended; fix the file permission and restart or wait for recovery.]]></Text>
+  <Text key="Config_LoadRecoveredFromBackup"><![CDATA[The settings file could not be read, so settings were restored from its backup. Recent changes may have been rolled back; please check your settings again.]]></Text>
   <Text key="Config_PasswordReentryWarning"><![CDATA[A következő jelszavak nem fejthetők vissza ezen a gépen vagy felhasználói fiókban (a konfiguráció valószínűleg biztonsági mentésből lett visszaállítva). Adja meg őket újra, különben az érintett funkciók nem tudnak kapcsolódni:]]></Text>
   <Text key="Config_ProxyPassword"><![CDATA[Proxy jelszó]]></Text>
   <Text key="Config_StreamingPassword"><![CDATA[Streaming jelszó]]></Text>

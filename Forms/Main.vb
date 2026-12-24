@@ -257,6 +257,10 @@ Public Class Main
     Private _startupCompleting As Boolean
     Private _startupNeedsAttention As Boolean = False
     Private _firstPaintLogged As Boolean = False
+    Private _lastClipboardText As String = Nothing
+    Private _pendingClipboardText As String = Nothing
+    Private _pendingClipboardExtraer As Boolean = True
+    Private _clipboardPromptBusy As Boolean
 
     Private Sub LogStartupStage(stage As String)
         Log.WriteWarning("Startup timing " & stage & ": " & My.MyApplication.StartupClock.ElapsedMilliseconds.ToString() & " ms")
@@ -488,14 +492,15 @@ Public Class Main
         IniciarRecuperacionTransitoria()
         ' Defaults do not represent the user's start, proxy, speed or schedule
         ' preferences. Keep the UI/recovery timer alive without starting workers.
-        If Config.LoadTransientError Then Return
+        If Config.LoadTransientError OrElse Config.LoadForbiddenError Then Return
+        NotifyRecoveredFromBackupOnce()
         _startupNeedsAttention = False
         If Not CheckMEGAConditions() Then Exit Sub
         CheckVersionStatistics()
         ' B1: 瞬时占用不是"配置损坏"。磁盘文件可能完全完好,此时不得强制弹首次配置
         ' 向导(否则用户保存必失败、关窗即强退);恢复计时器会在锁释放后自动重载。
         If Config.LoadErrorConfig <> Configuracion.ErrorConfigClass.SinErrores AndAlso
-           Not Config.LoadTransientError Then
+           Not Config.LoadTransientError AndAlso Not Config.LoadForbiddenError Then
             Log.WriteWarning("Invalid configuration, opening configuration form.")
             Using frmName As New Configuration
                 frmName.MainForm = Me
@@ -504,7 +509,7 @@ Public Class Main
                 frmName.ShowDialog(Me)
                 ' B1: 降级保存失败已在 Configuration.btnGuardar_Click 里置位并结束向导,
                 ' 这里再兜一层,任何情况下都不因"文件被占用"把整个程序关掉。
-                If Not frmName.StartupConfigurationSaved AndAlso Not Config.LoadTransientError Then
+                If Not frmName.StartupConfigurationSaved AndAlso Not Config.LoadTransientError AndAlso Not Config.LoadForbiddenError Then
                     Log.WriteWarning("Startup cancelled before configuration was saved.")
                     _ForzarCierre = True
                     Me.Close()
@@ -572,6 +577,7 @@ Public Class Main
     End Sub
 
     Private Sub ResumeAfterConfigurationRecovery()
+        NotifyRecoveredFromBackupOnce()
         UpdateStartupActionAvailability()
         If Not _startupReady Then
             If IsSilent() AndAlso WindowState = FormWindowState.Minimized AndAlso
@@ -590,10 +596,20 @@ Public Class Main
         ScheduleTick(Nothing, EventArgs.Empty)
     End Sub
 
+    Private Sub NotifyRecoveredFromBackupOnce()
+        If Config Is Nothing OrElse Not Config.RecoveredFromBackup OrElse IsDisposed OrElse Disposing Then Return
+        Config.RecoveredFromBackup = False
+        Try
+            ToastForm.ShowToast(Me, Language.GetText("Config_LoadRecoveredFromBackup"))
+        Catch ex As Exception
+            Log.WriteWarning("Could not show backup-recovery notice: " & Log.SafeException(ex))
+        End Try
+    End Sub
+
     ''' <summary>B1/B2: 启动降级后每秒尝试一次重载,并在状态栏持续提示。
     ''' 计时器由消息泵驱动、只在未恢复期间运行,不触碰 430ms 下载刷新主循环。</summary>
     Private Function HayCargaBloqueada() As Boolean
-        Return (Config IsNot Nothing AndAlso Config.LoadTransientError) OrElse
+        Return (Config IsNot Nothing AndAlso (Config.LoadTransientError OrElse Config.LoadForbiddenError)) OrElse
                Paquete.HasTransientLoadError OrElse
                StreamingLibraryManager.HasPendingRecovery()
     End Function
@@ -631,11 +647,31 @@ Public Class Main
                 _recoveryStatusLabel.Text = Language.GetText("StreamingLibrary_LoadCorruptWarning")
             ElseIf StreamingLibraryManager.HasSuspendedSave() Then
                 _recoveryStatusLabel.Text = Language.GetText("StreamingLibrary_SaveSuspended")
+            ElseIf Config IsNot Nothing AndAlso Config.LoadForbiddenError Then
+                _recoveryStatusLabel.Text = Language.GetText("Config_LoadForbiddenWarning")
             Else
                 _recoveryStatusLabel.Text = Language.GetText("Config_LoadLockedWarning")
             End If
         Catch ex As Exception
             Log.WriteError("Showing transient-lock banner failed: " & Log.SafeException(ex))
+        End Try
+    End Sub
+
+    Private Sub ReplayPendingClipboardIfPossible()
+        If _clipboardPromptBusy OrElse String.IsNullOrEmpty(_pendingClipboardText) Then Return
+        If IsFormAlreadyOpen(GetType(PantallaMsg)) IsNot Nothing OrElse
+           IsFormAlreadyOpen(GetType(ELCForm)) IsNot Nothing OrElse
+           IsFormAlreadyOpen(GetType(EncodeLinksForm)) IsNot Nothing Then Return
+        Dim inbox As AddLinks = TryCast(IsFormAlreadyOpen(GetType(AddLinks)), AddLinks)
+        If inbox IsNot Nothing AndAlso inbox.ContainsFocus Then Return
+        Dim text As String = _pendingClipboardText
+        Dim extract As Boolean = _pendingClipboardExtraer
+        _pendingClipboardText = Nothing
+        _clipboardPromptBusy = True
+        Try
+            ComprobarYAgregarLinks(text, extract, False, True)
+        Finally
+            _clipboardPromptBusy = False
         End Try
     End Sub
 
@@ -732,6 +768,11 @@ Public Class Main
                 _recoveryStatusLabel = Nothing
                 Log.WriteInfo("Transient file lock recovery finished; writes are enabled again.")
             End If
+            Try
+                ReplayPendingClipboardIfPossible()
+            Catch ex As Exception
+                Log.WriteWarning("Pending clipboard replay failed: " & Log.SafeException(ex))
+            End Try
         Catch ex As Exception
             Log.WriteError("Transient load recovery tick failed: " & Log.SafeException(ex))
         Finally
@@ -999,7 +1040,7 @@ Public Class Main
         ' Final fix: on a transient lock the on-disk terms state is simply unknown.
         ' Asking again (and forcing a close on "No") would replace a perfectly good
         ' config with defaults; the recovery timer reloads the persisted value.
-        If Not Config.CondicionesAceptadas AndAlso Not Config.LoadTransientError Then
+        If Not Config.CondicionesAceptadas AndAlso Not Config.LoadTransientError AndAlso Not Config.LoadForbiddenError Then
             If MessageBox.Show(
                 Language.GetText("Accept terms of use"),
                 Language.GetText("Terms of use"),
@@ -1329,30 +1370,40 @@ Public Class Main
         Dim ColDescargado As New BrightIdeasSoftware.TypedColumn(Of IDescarga)(ListaDescargas.AllColumns(IndiceColumnaDescargado))
         ColDescargado.AspectGetter = Function(ele As IDescarga)
                                          Dim tamano As Decimal = ele.DescargaTamanoBytes
-                                         If tamano = 0 Then Return "-"
-                                         Dim descargado As Decimal = Math.Ceiling(ele.DescargaPorcentaje * tamano / 100)
-                                         Return PintarTamano(descargado)
+                                         If tamano = 0 Then Return CDec(-1)
+                                         Return Math.Ceiling(ele.DescargaPorcentaje * tamano / 100)
                                      End Function
+        ListaDescargas.AllColumns(IndiceColumnaDescargado).AspectToStringConverter = Function(value As Object)
+                                                                                          If value Is Nothing OrElse CDec(value) < 0 Then Return "-"
+                                                                                          Return PintarTamano(CDec(value))
+                                                                                      End Function
         ListaDescargas.AllColumns(IndiceColumnaDescargado).TextAlign = HorizontalAlignment.Right
 
 
         Dim ColRestante As New BrightIdeasSoftware.TypedColumn(Of IDescarga)(ListaDescargas.AllColumns(IndiceColumnaRestante))
         ColRestante.AspectGetter = Function(ele As IDescarga)
                                        Dim tamano As Decimal = ele.DescargaTamanoBytes
-                                       If tamano = 0 Then Return "-"
+                                       If tamano = 0 Then Return CDec(-1)
                                        Dim descargado As Decimal = Math.Ceiling(ele.DescargaPorcentaje * tamano / 100)
-                                       Return PintarTamano(tamano - descargado)
+                                       Return tamano - descargado
                                    End Function
+        ListaDescargas.AllColumns(IndiceColumnaRestante).AspectToStringConverter = Function(value As Object)
+                                                                                          If value Is Nothing OrElse CDec(value) < 0 Then Return "-"
+                                                                                          Return PintarTamano(CDec(value))
+                                                                                      End Function
         ListaDescargas.AllColumns(IndiceColumnaRestante).TextAlign = HorizontalAlignment.Right
 
 
         Dim ColTamano As New BrightIdeasSoftware.TypedColumn(Of IDescarga)(ListaDescargas.AllColumns(IndiceColumnaTamano))
         ColTamano.AspectGetter = Function(ele As IDescarga)
                                      Dim tamano As Decimal = ele.DescargaTamanoBytes
-                                     If tamano = 0 Then Return "-"
-                                     Return PintarTamano(tamano)
-
+                                     If tamano = 0 Then Return CDec(-1)
+                                     Return tamano
                                  End Function
+        ListaDescargas.AllColumns(IndiceColumnaTamano).AspectToStringConverter = Function(value As Object)
+                                                                                      If value Is Nothing OrElse CDec(value) < 0 Then Return "-"
+                                                                                      Return PintarTamano(CDec(value))
+                                                                                  End Function
         ListaDescargas.AllColumns(IndiceColumnaTamano).TextAlign = HorizontalAlignment.Right
 
         Dim ColEstado As New BrightIdeasSoftware.TypedColumn(Of IDescarga)(ListaDescargas.AllColumns(IndiceColumnaEstado))
@@ -1413,8 +1464,13 @@ Public Class Main
 
         Dim ColVelocidad As New BrightIdeasSoftware.TypedColumn(Of IDescarga)(ListaDescargas.AllColumns(IndiceColumnaVelocidad))
         ColVelocidad.AspectGetter = Function(ele As IDescarga)
-                                        Return PintarVelocidadDescarga(ele)
+                                        If ele.DescargaEstado = Estado.Descargando Then Return ele.DescargaVelocidadKBs
+                                        Return CDec(-1)
                                     End Function
+        ListaDescargas.AllColumns(IndiceColumnaVelocidad).AspectToStringConverter = Function(value As Object)
+                                                                                           If value Is Nothing OrElse CDec(value) < 0 Then Return ""
+                                                                                           Return PintarVelocidadDescarga(CDec(value))
+                                                                                       End Function
         ListaDescargas.AllColumns(IndiceColumnaVelocidad).TextAlign = HorizontalAlignment.Right
 
 
@@ -5221,6 +5277,8 @@ Public Class Main
             End Try
 
             If Not String.IsNullOrEmpty(textoPortapapeles) Then
+                If String.Equals(textoPortapapeles, _lastClipboardText, StringComparison.Ordinal) Then Return
+                _lastClipboardText = textoPortapapeles
                 ComprobarYAgregarLinks(textoPortapapeles, True, False)
                 Return
             End If
@@ -6239,7 +6297,13 @@ Public Class Main
         Try
             ' Capture the copy-time focus before background parsing can yield to another app.
             Dim inbox As AddLinks = TryCast(IsFormAlreadyOpen(GetType(AddLinks)), AddLinks)
-            If clipboardInput AndAlso inbox IsNot Nothing AndAlso inbox.ContainsFocus Then Return
+            If clipboardInput AndAlso inbox IsNot Nothing AndAlso inbox.ContainsFocus Then
+                ' The user is already typing in AddLinks; do not pop a second
+                ' dialog. Keep the text so it is merged when that dialog closes.
+                _pendingClipboardText = Texto
+                _pendingClipboardExtraer = ExtraerURLs
+                Return
+            End If
             If Not Await WaitForStartupQueueAsync() Then Return
             Dim parsed = Await System.Threading.Tasks.Task.Run(Function() Tuple.Create(URLExtractor.ExtraerConfiguracionELC(Texto), URLExtractor.ExtraerURLs(Texto)))
             If Me.IsDisposed OrElse Cerrando Then Return
@@ -6260,6 +6324,11 @@ Public Class Main
                     For Each t As Type In formsDiscarded
                         frm = IsFormAlreadyOpen(t)
                         If (frm IsNot Nothing) Then
+                            ' Do not drop a copy made while a link/error dialog
+                            ' is open. The 1s recovery heartbeat replays it
+                            ' once those forms are gone.
+                            _pendingClipboardText = Texto
+                            _pendingClipboardExtraer = ExtraerURLs
                             Exit Sub
                         End If
                     Next

@@ -82,6 +82,11 @@ Friend NotInheritable Class AtomicFile
         Dim fullSource As String = Path.GetFullPath(sourcePath)
         Dim state As XmlReadState = ReadXml(fullSource, document, attempts, retryDelayMs, cancellationToken)
         If state = XmlReadState.Loaded Then Return True
+        If state = XmlReadState.Forbidden Then
+            blockedSource = fullSource
+            transientFailure = False
+            Return False
+        End If
         If state = XmlReadState.Blocked Then
             blockedSource = fullSource
         Else
@@ -102,6 +107,7 @@ Friend NotInheritable Class AtomicFile
         Loaded
         Invalid
         Blocked
+        Forbidden
     End Enum
 
     Friend Shared Function ReadXml(source As String, ByRef document As XmlDocument, attempts As Integer,
@@ -123,7 +129,10 @@ Friend NotInheritable Class AtomicFile
             Catch ex As XmlException
                 Return XmlReadState.Invalid
             Catch ex As UnauthorizedAccessException
-                Return XmlReadState.Blocked
+                ' ACL deny is not a transient sharing violation. Retrying this
+                ' same source in the recovery loop will never succeed, and
+                ' falling back to .bak is just as likely to be denied.
+                Return XmlReadState.Forbidden
             Catch ex As IOException
                 If attempt < attempts AndAlso delayMs > 0 Then WaitForRetry(delayMs, cancellationToken)
             End Try

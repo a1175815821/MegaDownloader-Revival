@@ -115,29 +115,27 @@ Public Class ServidorWebController
     End Sub
 
     Public Shared Sub StopWebServer_RemoteController()
+        ' Clear the reference first: if Stop() throws, Start* must still be
+        ' able to retry instead of believing a dead server is running.
+        Dim server As HttpServer.HttpServer = _WebServer
+        _WebServer = Nothing
+        If server Is Nothing Then Return
         Try
-            If _WebServer IsNot Nothing Then
-                _WebServer.Stop()
-                _WebServer = Nothing
-            End If
-
+            server.Stop()
         Catch ex As Exception
             Log.WriteError("Error stopping web server: " & ex.ToString)
         End Try
-
     End Sub
 
     Public Shared Sub StopWebServer_Streaming()
+        Dim server As HttpServer.HttpServer = _WebServerStreaming
+        _WebServerStreaming = Nothing
+        If server Is Nothing Then Return
         Try
-
-            If _WebServerStreaming IsNot Nothing Then
-                _WebServerStreaming.Stop()
-                _WebServerStreaming = Nothing
-            End If
+            server.Stop()
         Catch ex As Exception
             Log.WriteError("Error stopping streaming web server: " & ex.ToString)
         End Try
-
     End Sub
 
 

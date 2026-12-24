@@ -209,6 +209,7 @@ public partial class RegressionTests {
             new CaseDef("mega_protocol_review","audit",MegaProtocolReviewCases),
             new CaseDef("library_save_suspend","audit",LibrarySaveSuspendCases),
             new CaseDef("web_session_absolute_cap","audit",WebSessionAbsoluteCapCases),
+            new CaseDef("final_review_round","audit",FinalReviewRoundCases),
         };
     }
     static void ExtensionlessCollisionCases(){
