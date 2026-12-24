@@ -159,13 +159,13 @@ public partial class RegressionTests {
                     "login page labels come from the active language pack");
             }
             {
-                var lockedMethod=typeof(WebInterfaceModule).GetMethod("LoginLockedOut",shared);
-                var recordMethod=typeof(WebInterfaceModule).GetMethod("RecordLoginFailure",shared);
+                var lockedMethod=typeof(WebLoginThrottle).GetMethod("IsLockedOut",shared);
+                var recordMethod=typeof(WebLoginThrottle).GetMethod("RecordFailure",shared);
                 for(int i=0;i<10;i++) recordMethod.Invoke(null,new object[]{"198.51.100.7"});
                 Check((bool)lockedMethod.Invoke(null,new object[]{"198.51.100.7"}) &&
                       !(bool)lockedMethod.Invoke(null,new object[]{"198.51.100.8"}),
                     "login failure lockout is tracked per client address");
-                var failures=(System.Collections.IDictionary)typeof(WebInterfaceModule).GetField("_LoginFailuresByClient",shared).GetValue(null);
+                var failures=(System.Collections.IDictionary)typeof(WebLoginThrottle).GetField("_LoginFailuresByClient",shared).GetValue(null);
                 failures.Clear();
             }
             string queue=read("/ajax_queue",null);

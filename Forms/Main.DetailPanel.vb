@@ -171,7 +171,7 @@ Partial Public Class Main
             Dim size As Long = ele.DescargaTamanoBytes()
             Dim done As String = "-"
             If size > 0 Then
-                done = PintarTamano(Math.Ceiling(pct * size / 100)) & " / " & PintarTamano(size)
+                done = Utils.FormatSizeText(Math.Ceiling(pct * size / 100)) & " / " & Utils.FormatSizeText(size)
             End If
 
             Dim fic As Fichero = TryCast(ele, Fichero)

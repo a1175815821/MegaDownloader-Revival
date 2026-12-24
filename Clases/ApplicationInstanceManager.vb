@@ -1,21 +1,11 @@
-Imports System.Runtime.Remoting
-Imports System.Runtime.Remoting.Channels
 Imports System.Threading
-Imports System.Security.Permissions
-Imports System.Runtime.Remoting.Channels.Ipc
 Imports System.IO
 
 
-
-' http://madebits.com/netz/help2.php#rem
-
 ''' <summary>
-''' shared object for processes
+''' Shared state for the single-instance hand-off (first-instance flag and launch arguments).
 ''' </summary>
-<Serializable()> _
-<PermissionSet(SecurityAction.Demand, Name:="FullTrust")> _
 Public Class InstanceProxy
-    Inherits MarshalByRefObject
     ''' <summary>
     ''' Gets a value indicating whether this instance is first instance.
     ''' </summary>
@@ -149,11 +139,9 @@ Public NotInheritable Class ApplicationInstanceManager
                 Log.WriteWarning("SingleInstance: no wait handle available; cross-instance signaling disabled for this session.")
             End If
 
-            ' register shared type (used to pass data between processes)
-            RegisterRemoteType(name)
         Else
-            ' pass console arguments to shared object
-            UpdateRemoteObject(name)
+            ' hand this launch's console arguments to the first instance
+            WriteLaunchArguments()
 
             ' invoke (signal) wait handle on other process
             If eventWaitHandle__1 IsNot Nothing Then
@@ -169,12 +157,11 @@ Public NotInheritable Class ApplicationInstanceManager
     End Function
 
     ''' <summary>
-    ''' Updates the remote object.
+    ''' Writes this launch's command line to the single-instance hand-off buffer.
     ''' </summary>
-    ''' <param name="uri">The remote URI.</param>
-    Private Shared Sub UpdateRemoteObject(uri As String)
+    Private Shared Sub WriteLaunchArguments()
 
-        ' Cannot remote with mpress, arrrgh!! :(
+        ' Append one line to the hand-off buffer the first instance polls via GetParameters.
         Dim PathFile As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MegaDownloader/Internal")
 
         Using gate As System.Threading.Mutex = AcquireBufferMutex()
@@ -258,15 +245,6 @@ Public NotInheritable Class ApplicationInstanceManager
             Return False
         End Try
     End Function
-
-    ''' <summary>
-    ''' Registers the remote type.
-    ''' </summary>
-    ''' <param name="uri">The URI.</param>
-    Private Shared Sub RegisterRemoteType(uri As String)
-        ' No-op: IPC Remoting 已下线,单实例改走 Buffer.dat 文件投递(GetParameters 轮询)。
-    End Sub
-
 
     ''' <summary>
     ''' Wait Or Timer Callback Handler

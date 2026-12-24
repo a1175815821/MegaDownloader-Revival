@@ -26,7 +26,6 @@
   <Text key="DriveSubscription_PauseScheduledChecks"><![CDATA[Приостановить плановые проверки всех подписок]]></Text>
   <Text key="DriveSubscription_PauseHint"><![CDATA[Останавливает плановую проверку всех подписок. Запущенные вручную проверки работают.]]></Text>
   <Text key="DriveSubscription_ScheduledChecks"><![CDATA[Плановые проверки]]></Text>
-  <Text key="DriveSubscription_UseSourceDefaults"><![CDATA[Использовать значение источника по умолчанию]]></Text>
   <Text key="DriveSubscription_CheckSchedule"><![CDATA[Расписание проверок]]></Text>
   <Text key="DriveSubscription_QueueMode"><![CDATA[При появлении новых файлов]]></Text>
   <Text key="DriveSubscription_NewDefaults"><![CDATA[Значения по умолчанию для новых подписок]]></Text>
@@ -47,7 +46,6 @@
   <Text key="DriveSubscription_Loading"><![CDATA[Загрузка отчётов по подпискам…]]></Text>
   <Text key="DriveSubscription_CheckFailedMessage"><![CDATA[Не удалось проверить связанные папки.]]></Text>
   <Text key="DriveSubscription_LoadFailed"><![CDATA[Не удалось загрузить отчёты по подпискам. Нажмите «Обновить», чтобы повторить попытку.]]></Text>
-  <Text key="DriveSubscription_CheckFailed"><![CDATA[Ошибка проверки]]></Text>
   <Text key="DriveSubscription_NoBindings"><![CDATA[Свяжите папку в облаке с локальной папкой, чтобы отслеживать изменения.]]></Text>
   <Text key="DriveSubscription_SomeChecksFailed"><![CDATA[Не удалось проверить некоторые папки.]]></Text>
   <Text key="DriveSubscription_NoChecks"><![CDATA[Проверьте связанную папку, чтобы создать первый отчёт по ней.]]></Text>
@@ -69,11 +67,9 @@
   <Text key="MegaDrive_WaitingQuota"><![CDATA[Ожидание квоты аккаунта]]></Text>
   <Text key="MegaDrive_RetryDownload"><![CDATA[Повторить скачивание из облака]]></Text>
   <Text key="MegaDrive_BindFolder"><![CDATA[Выбрать локальную папку…]]></Text>
-  <Text key="MegaDrive_ChangeBinding"><![CDATA[Изменить локальную папку…]]></Text>
   <Text key="MegaDrive_UnbindFolder"><![CDATA[Отвязать локальную папку]]></Text>
   <Text key="MegaDrive_CheckNew"><![CDATA[Проверить наличие новых файлов]]></Text>
   <Text key="MegaDrive_CheckingFolder"><![CDATA[Поиск новых и изменённых файлов…]]></Text>
-  <Text key="MegaDrive_NoChanges"><![CDATA[Локальная папка уже обновлена.]]></Text>
   <Text key="MegaDrive_NewFile"><![CDATA[Новый]]></Text>
   <Text key="MegaDrive_ChangedFile"><![CDATA[Обновлён]]></Text>
   <Text key="MegaDrive_Download"><![CDATA[Скачать из облака]]></Text>
@@ -160,7 +156,6 @@
   <Text key="MegaAccount_MixedIdentities"><![CDATA[Смешанный]]></Text>
   <Text key="MegaAccount_UseForSelection"><![CDATA[Изменить режим скачивания…]]></Text>
   <Text key="MegaAccount_NoAvailableQuota"><![CDATA[Выбранные аккаунты MEGA исчерпали квоту передачи.]]></Text>
-  <Text key="MegaAccount_QueueIdentityChange"><![CDATA[Изменить режим скачивания]]></Text>
   <Text key="MegaAccount_QueueAccountInUse"><![CDATA[Остановите выбранные скачивания, прежде чем менять их режим.]]></Text>
   <Text key="MegaAccount_QueueOnlyFiles"><![CDATA[Аккаунт MEGA можно выбрать только для поддерживаемых публичных загрузок.]]></Text>
   <Text key="MegaAccount_Manage"><![CDATA[Аккаунты MEGA]]></Text>
@@ -226,7 +221,6 @@
   <Text key="Quick_StreamingLibrary"><![CDATA[Медиатека стриминга]]></Text>
   <Text key="Quick_Logs"><![CDATA[Журналы]]></Text>
   <Text key="Detail_Path"><![CDATA[Путь]]></Text>
-  <Text key="AddLinks_LinkCount"><![CDATA[Ссылок: %N%]]></Text>
   <Text key="AddLinks_CueBanner"><![CDATA[Вставьте MEGA-ссылки сюда, по одной в строке...]]></Text>
   <Text key="Delete from list"><![CDATA[Удалить из списка]]></Text>
   <Text key="Delete from list and disk"><![CDATA[Удалить из списка и с диска]]></Text>
@@ -320,7 +314,6 @@
   <Text key="This screen lets you see the status of the files pending of extraction"><![CDATA[Этот экран показывает состояние файлов, ожидающих распаковки]]></Text>
   <Text key="if automatic extraction option is enabled"><![CDATA[если включена опция автоматической распаковки]]></Text>
 
-  <Text key="Pre-Shared Keys Manager"><![CDATA[Менеджер общих ключей (Pre-Shared Keys)]]></Text>
   <Text key="Pre-Shared Key list"><![CDATA[Список общих ключей]]></Text>
   <Text key="Pre-Shared Keys"><![CDATA[Общие ключи (Pre-Shared Keys)]]></Text>
   <Text key="Pre-Shared Key Manager Description">
@@ -364,7 +357,6 @@
   <Text key="Show password"><![CDATA[Показать пароль]]></Text>
   <Text key="User data"><![CDATA[Данные пользователя (необязательно)]]></Text>
   <Text key="See logs"><![CDATA[Показать журналы]]></Text>
-  <Text key="Decompressor"><![CDATA[Распаковщик]]></Text>
   <Text key="minutes"><![CDATA[мин]]></Text>
   <Text key="hours"><![CDATA[ч.]]></Text>
   <Text key="Capture links from clipboard"><![CDATA[Перехватывать ссылки из буфера обмена]]></Text>
@@ -411,7 +403,6 @@
   <Text key="Template path"><![CDATA[Путь к шаблону]]></Text>
   <Text key="Templates"><![CDATA[Шаблоны]]></Text>
   <Text key="Data saved successfully"><![CDATA[Данные сохранены успешно]]></Text>
-  <Text key="You must configure user and password"><![CDATA[Нужно задать пользователя и пароль]]></Text>
   <Text key="File decompressor"><![CDATA[Распаковщик файлов]]></Text>
   <Text key="Information"><![CDATA[Информация]]></Text>
 
@@ -425,7 +416,6 @@
 
   <Text key="Streaming"><![CDATA[Стриминг]]></Text>
   <Text key="Watch Online"><![CDATA[Смотреть онлайн]]></Text>
-  <Text key="Watch Online help link"><![CDATA[Примечание к опции "Смотреть онлайн"]]></Text>
   <Text key="Watch Online Note">
     <![CDATA[Опция «Смотреть онлайн» позволяет смотреть видео онлайн.
 
@@ -492,8 +482,6 @@
   <Text key="Download stopped"><![CDATA[Загрузка успешно остановлена]]></Text>
   <Text key="Invalid links"><![CDATA[Некорректные ссылки]]></Text>
   <Text key="Links added successfully"><![CDATA[Ссылки успешно добавлены]]></Text>
-  <Text key="If no user and password is specified, downloads will be made as an anonymous user"><![CDATA[Если не указаны пользователь и пароль, загрузки выполняются как анонимный пользователь.]]></Text>
-  <Text key="User and password is not used yet"><![CDATA[В настоящий момент пользователь и пароль не используются (можно оставить пустыми). Все загрузки выполняются как анонимный пользователь. В будущем эти поля могут понадобиться.]]></Text>
   <Text key="Number of connection explanation">
     <![CDATA[Указанные значения — максимально допустимые.
 Например, при 3 соединениях на файл и 5 параллельных загрузках будет максимум 15 соединений.
@@ -533,10 +521,8 @@
   </Text>
 
 
-  <Text key="Accounts"><![CDATA[Аккаунты]]></Text>
   <Text key="Account"><![CDATA[Аккаунт]]></Text>
   <Text key="Main account"><![CDATA[Аккаунт по умолчанию]]></Text>
-  <Text key="Must configure at least one account"><![CDATA[Нужно настроить хотя бы один аккаунт.]]></Text>
   <Text key="Add new"><![CDATA[Добавить]]></Text>
   <Text key="Account list empty"><![CDATA[Список аккаунтов пуст]]></Text>
   <Text key="Account already exists"><![CDATA[Псевдоним или эл. почта уже существуют]]></Text>
@@ -559,16 +545,13 @@
   <Text key="Delete"><![CDATA[Удалить]]></Text>
   <Text key="Modify"><![CDATA[Изменить]]></Text>
   <Text key="Alias"><![CDATA[Псевдоним]]></Text>
-  <Text key="Go to Accounts tab"><![CDATA[Данные аккаунтов управляются на вкладке «Аккаунты».]]></Text>
   <Text key="Show password explanation">
     <![CDATA[Если включить эту опцию, пароль будет виден при вводе — чтобы избежать опечаток. Однако после сохранения пароль в целях безопасности не отображается, даже если опция включена.]]>
   </Text>
 
   <Text key="DLC"><![CDATA[DLC]]></Text>
-  <Text key="Open &amp;DLC"><![CDATA[Открыть &DLC/ELC]]></Text>
   <Text key="There is a DLC being processed, please wait"><![CDATA[Обрабатывается DLC/ELC, пожалуйста, подождите]]></Text>
   <Text key="The DLC could not be loaded. Reason: %REASON"><![CDATA[Не удалось загрузить DLC/ELC: %REASON]]></Text>
-  <Text key="The DLC has no valid Mega links"><![CDATA[В DLC/ELC нет ни одной корректной MEGA-ссылки.]]></Text>
   <Text key="Force download"><![CDATA[Принудительная загрузка]]></Text>
 
   <Text key="About"><![CDATA[О программе MegaDownloader]]></Text>
@@ -618,9 +601,6 @@
   </Text>
   <Text key="The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library.">
     <![CDATA[Ссылка — папка с %NUM файлами. Сейчас будет использован только первый; чтобы использовать все, импортируйте ссылку в медиатеку стриминга.]]>
-  </Text>
-  <Text key="The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library.">
-    <![CDATA[ELC содержит %NUM файлов. Сейчас будет использован только первый; чтобы использовать все, импортируйте ELC в медиатеку стриминга.]]>
   </Text>
   <Text key="Do you want to import the configuration for the following ELC accounts?"><![CDATA[Импортировать конфигурацию для следующих аккаунтов ELC?]]></Text>
   <Text key="optional"><![CDATA[необязательно]]></Text>
@@ -690,7 +670,6 @@
   <Text key="Select an existing image as Input image, or enter the image URL"><![CDATA[Выберите существующее изображение как «Входное изображение» или введите URL изображения.]]></Text>
   <Text key="If the image has a password, enter it. If not, just leave it empty"><![CDATA[Если у изображения есть пароль, введите его. Если нет — оставьте поле пустым.]]></Text>
   <Text key="Warning: image too small, maybe the data is corrupted"><![CDATA[Внимание: изображение слишком маленькое, возможно, данные повреждены.]]></Text>
-  <Text key="Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image"><![CDATA[Внимание: выходное изображение создано, но проверка данных не прошла. Это может случиться, если изображение слишком маленькое, — попробуйте изображение побольше.]]></Text>
   <Text key="Warning: data verification failed. The output file has not been created. This may happen if the image is too small, try with a bigger image"><![CDATA[Внимание: проверка данных не прошла. Выходной файл не создан. Это может случиться, если изображение слишком маленькое, — попробуйте изображение побольше.]]></Text>
   <Text key="Only ELC and DLC files are supported by drag and drop"><![CDATA[Перетаскиванием поддерживаются только файлы .elc и .dlc.]]></Text>
   <Text key="ELC file is empty"><![CDATA[Файл ELC пуст.]]></Text>
@@ -733,8 +712,6 @@
   <Text key="The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes."><![CDATA[Пароль распаковки содержит двойную кавычку — встроенный распаковщик 7-Zip не может передать её в командной строке. Распакуйте архив полноценным приложением 7-Zip или используйте архив с паролем без двойных кавычек.]]></Text>
   <Text key="The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid."><![CDATA[Не удалось декодировать ELC-ссылку: сервер не вернул данных. Ссылка могла повредиться, либо аккаунт недействителен.]]></Text>
   <Text key="The ELC link could not be decoded: no links were found inside. The link may be corrupted."><![CDATA[Не удалось декодировать ELC-ссылку: внутри не найдено ссылок. Возможно, ссылка повреждена.]]></Text>
-  <Text key="The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it."><![CDATA[Не удалось зарегистрировать протокол mega:// — ссылки, открытые из браузера, не запустят MegaDownloader. Запустите приложение один раз от имени администратора, чтобы зарегистрировать его.]]></Text>
-  <Text key="Do not show this message again?"><![CDATA[Больше не показывать это сообщение?]]></Text>
   <Text key="Active downloads"><![CDATA[Активные загрузки]]></Text>
   <Text key="Streaming link could not be resolved"><![CDATA[Не удалось разрешить MEGA-ссылку. Проверьте ссылку и убедитесь, что сервер стриминга запущен.]]></Text>
   <Text key="Could not extract the RAR archive. Check that all volumes are present and that the password is correct."><![CDATA[Не удалось распаковать RAR-архив. Проверьте, что все тома на месте и пароль верен.]]></Text>
@@ -751,9 +728,7 @@
   <Text key="Schedule_Outside"><![CDATA[Вне окна загрузок по расписанию. Измените или отключите расписание в «Опции → Загрузки по расписанию», чтобы начать сейчас.]]></Text>
   <Text key="Schedule_SaveFailed"><![CDATA[Расписание активно для текущего сеанса, но настройки сохранить не удалось.]]></Text>
   <Text key="Schedule_Waiting"><![CDATA[Ожидание окна расписания]]></Text>
-  <Text key="Preflight_Title"><![CDATA[Массовый предпросмотр ссылок]]></Text>
   <Text key="Preflight_Checking"><![CDATA[Проверка ссылок в фоне… Можно отменить, ничего не добавляя.]]></Text>
-  <Text key="Preflight_Checked"><![CDATA[Проверка ссылок… обработано записей: %N%]]></Text>
   <Text key="Preflight_Search"><![CDATA[Поиск файлов]]></Text>
   <Text key="Preflight_All"><![CDATA[Все типы]]></Text>
   <Text key="Preflight_Video"><![CDATA[Видео]]></Text>
@@ -782,14 +757,12 @@
   <Text key="Preflight_CheckHighlighted"><![CDATA[Отметить выбранные строки]]></Text>
   <Text key="Preflight_UncheckHighlighted"><![CDATA[Снять выбранные строки]]></Text>
   <Text key="Preflight_InvertHighlighted"><![CDATA[Инвертировать выбранные строки]]></Text>
-  <Text key="Preflight_Warming"><![CDATA[Ссылок: %N% · идёт проверка в фоне…]]></Text>
   <Text key="Preflight_Warmed"><![CDATA[Ссылок: %N% · проверено файлов: %F%]]></Text>
   <Text key="Preflight_Waiting"><![CDATA[Подготовка фоновой проверки…]]></Text>
   <Text key="Preflight_ProgressParsing"><![CDATA[Извлечение ссылок…]]></Text>
   <Text key="Preflight_ProgressWaiting"><![CDATA[Фоновая предпроверка в очереди…]]></Text>
   <Text key="Preflight_ProgressReading"><![CDATA[Чтение ссылки / папки… разобрано элементов: %N%]]></Text>
   <Text key="Preflight_ProgressChecking"><![CDATA[Проверка файлов… %N% / %F%]]></Text>
-  <Text key="Preflight_ProgressFailed"><![CDATA[Фоновая предпроверка не удалась. Попробуйте добавить ссылки или проверить снова.]]></Text>
   <Text key="Preflight_ProgressLinks"><![CDATA[Обработано ссылок: %D% / %T%]]></Text>
   <Text key="Preflight_BuildingTree"><![CDATA[Подготовка списка папок…]]></Text>
   <Text key="Preflight_ExpandAll"><![CDATA[Развернуть все]]></Text>

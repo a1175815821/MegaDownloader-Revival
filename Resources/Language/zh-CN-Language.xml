@@ -26,7 +26,6 @@
   <Text key="DriveSubscription_PauseScheduledChecks"><![CDATA[暂停所有订阅的定时检查]]></Text>
   <Text key="DriveSubscription_PauseHint"><![CDATA[停止所有订阅的定时检查；你手动开始的检查仍可正常进行。]]></Text>
   <Text key="DriveSubscription_ScheduledChecks"><![CDATA[定时检查]]></Text>
-  <Text key="DriveSubscription_UseSourceDefaults"><![CDATA[沿用来源默认值]]></Text>
   <Text key="DriveSubscription_CheckSchedule"><![CDATA[检查时间]]></Text>
   <Text key="DriveSubscription_QueueMode"><![CDATA[发现新文件时]]></Text>
   <Text key="DriveSubscription_NewDefaults"><![CDATA[新建订阅默认值]]></Text>
@@ -47,7 +46,6 @@
   <Text key="DriveSubscription_Loading"><![CDATA[正在读取订阅报告…]]></Text>
   <Text key="DriveSubscription_CheckFailedMessage"><![CDATA[无法检查已绑定的目录。]]></Text>
   <Text key="DriveSubscription_LoadFailed"><![CDATA[无法读取订阅报告。请选择「刷新」重试。]]></Text>
-  <Text key="DriveSubscription_CheckFailed"><![CDATA[检查失败]]></Text>
   <Text key="DriveSubscription_NoBindings"><![CDATA[将云盘目录绑定到本地目录，即可检查文件变更。]]></Text>
   <Text key="DriveSubscription_SomeChecksFailed"><![CDATA[部分目录检查失败。]]></Text>
   <Text key="DriveSubscription_NoChecks"><![CDATA[检查一个已绑定的目录以生成报告。]]></Text>
@@ -69,11 +67,9 @@
   <Text key="MegaDrive_WaitingQuota"><![CDATA[等待此账号配额]]></Text>
   <Text key="MegaDrive_RetryDownload"><![CDATA[重试云盘下载]]></Text>
   <Text key="MegaDrive_BindFolder"><![CDATA[绑定本地目录…]]></Text>
-  <Text key="MegaDrive_ChangeBinding"><![CDATA[更换绑定目录…]]></Text>
   <Text key="MegaDrive_UnbindFolder"><![CDATA[解除目录绑定]]></Text>
   <Text key="MegaDrive_CheckNew"><![CDATA[检查新增]]></Text>
   <Text key="MegaDrive_CheckingFolder"><![CDATA[正在查找新增和更新的文件…]]></Text>
-  <Text key="MegaDrive_NoChanges"><![CDATA[本地目录已是最新。]]></Text>
   <Text key="MegaDrive_NewFile"><![CDATA[新增]]></Text>
   <Text key="MegaDrive_ChangedFile"><![CDATA[已更新]]></Text>
   <Text key="MegaDrive_Download"><![CDATA[从云盘下载]]></Text>
@@ -160,7 +156,6 @@
   <Text key="MegaAccount_MixedIdentities"><![CDATA[混合]]></Text>
   <Text key="MegaAccount_UseForSelection"><![CDATA[更改下载身份…]]></Text>
   <Text key="MegaAccount_NoAvailableQuota"><![CDATA[已达到所选 MEGA 账号的传输配额。]]></Text>
-  <Text key="MegaAccount_QueueIdentityChange"><![CDATA[更改下载身份]]></Text>
   <Text key="MegaAccount_QueueAccountInUse"><![CDATA[请先停止所选下载，再更改身份。]]></Text>
   <Text key="MegaAccount_QueueOnlyFiles"><![CDATA[只有受支持的公开下载任务可以指定 MEGA 账号。]]></Text>
   <Text key="MegaAccount_Manage"><![CDATA[MEGA 账号管理]]></Text>
@@ -226,7 +221,6 @@
   <Text key="Quick_StreamingLibrary"><![CDATA[流媒体库]]></Text>
   <Text key="Quick_Logs"><![CDATA[日志]]></Text>
   <Text key="Detail_Path"><![CDATA[路径]]></Text>
-  <Text key="AddLinks_LinkCount"><![CDATA[%N% 个链接]]></Text>
   <Text key="AddLinks_CueBanner"><![CDATA[在此粘贴 MEGA 链接，每行一个…]]></Text>
   <Text key="Delete from list"><![CDATA[从列表删除]]></Text>
   <Text key="Delete from list and disk"><![CDATA[从列表和磁盘删除]]></Text>
@@ -308,7 +302,6 @@
   <Text key="Extraction queue"><![CDATA[解压队列]]></Text>
   <Text key="This screen lets you see the status of the files pending of extraction"><![CDATA[此窗口用于查看待解压文件的状态]]></Text>
   <Text key="if automatic extraction option is enabled"><![CDATA[需启用自动解压选项]]></Text>
-  <Text key="Pre-Shared Keys Manager"><![CDATA[预共享密钥管理器]]></Text>
   <Text key="Pre-Shared Key list"><![CDATA[预共享密钥列表]]></Text>
   <Text key="Pre-Shared Keys"><![CDATA[预共享密钥]]></Text>
   <Text key="Pre-Shared Key Manager Description"><![CDATA[在此添加预共享密钥，用于下载和上传文件。
@@ -348,7 +341,6 @@
   <Text key="Show password"><![CDATA[显示密码]]></Text>
   <Text key="User data"><![CDATA[用户信息（可选）]]></Text>
   <Text key="See logs"><![CDATA[查看日志]]></Text>
-  <Text key="Decompressor"><![CDATA[解压器]]></Text>
   <Text key="minutes"><![CDATA[分钟]]></Text>
   <Text key="hours"><![CDATA[小时]]></Text>
   <Text key="Capture links from clipboard"><![CDATA[监视剪贴板]]></Text>
@@ -395,7 +387,6 @@
   <Text key="Template path"><![CDATA[模板路径]]></Text>
   <Text key="Templates"><![CDATA[模板]]></Text>
   <Text key="Data saved successfully"><![CDATA[设置保存成功]]></Text>
-  <Text key="You must configure user and password"><![CDATA[必须先设置账号和密码]]></Text>
   <Text key="File decompressor"><![CDATA[文件解压器]]></Text>
   <Text key="Information"><![CDATA[信息]]></Text>
   <Text key="Log_Minimum"><![CDATA[最简]]></Text>
@@ -407,7 +398,6 @@
   <Text key="Priority_VeryLow"><![CDATA[极低]]></Text>
   <Text key="Streaming"><![CDATA[流媒体]]></Text>
   <Text key="Watch Online"><![CDATA[在线观看]]></Text>
-  <Text key="Watch Online help link"><![CDATA[在线观看说明]]></Text>
   <Text key="Watch Online Note"><![CDATA[此选项用于在线观看视频文件。
 
 如果链接指向有效的视频文件（avi、mkv、flv、mp4 等），选中后即可用 VLC 播放器观看。
@@ -464,8 +454,6 @@
   <Text key="Download stopped"><![CDATA[下载已停止]]></Text>
   <Text key="Invalid links"><![CDATA[链接无效]]></Text>
   <Text key="Links added successfully"><![CDATA[链接添加成功]]></Text>
-  <Text key="If no user and password is specified, downloads will be made as an anonymous user"><![CDATA[未指定账号和密码时，将以匿名用户身份下载。]]></Text>
-  <Text key="User and password is not used yet"><![CDATA[账号与密码暂不启用（留空即可）。所有下载均以匿名用户进行，此功能将来开放。]]></Text>
   <Text key="Number of connection explanation"><![CDATA[显示的数值为允许的最大值。
 例如：每个文件 3 个连接、同时下载 5 个任务，最多就是 15 个连接。
 主界面以 A / B 形式显示：
@@ -493,10 +481,8 @@ B = 同时下载的任务数。]]></Text>
 
 是否接受 MEGA 使用条款？
 点击「帮助」可阅读条款内容。]]></Text>
-  <Text key="Accounts"><![CDATA[账号]]></Text>
   <Text key="Account"><![CDATA[账号]]></Text>
   <Text key="Main account"><![CDATA[主账号]]></Text>
-  <Text key="Must configure at least one account"><![CDATA[至少需要配置一个账号。]]></Text>
   <Text key="Add new"><![CDATA[新增]]></Text>
   <Text key="Account list empty"><![CDATA[账号列表为空。]]></Text>
   <Text key="Account already exists"><![CDATA[别名或邮箱已存在]]></Text>
@@ -513,13 +499,10 @@ B = 同时下载的任务数。]]></Text>
   <Text key="Delete"><![CDATA[删除]]></Text>
   <Text key="Modify"><![CDATA[修改]]></Text>
   <Text key="Alias"><![CDATA[别名]]></Text>
-  <Text key="Go to Accounts tab"><![CDATA[账号信息可在「账号」选项卡中管理。]]></Text>
   <Text key="Show password explanation"><![CDATA[勾选后可以看见输入的密码，避免输错。但密码保存后出于安全考虑将不再显示，即使勾选此选项也是如此。]]></Text>
   <Text key="DLC"><![CDATA[DLC]]></Text>
-  <Text key="Open &amp;DLC"><![CDATA[打开 DLC/ELC(&D)]]></Text>
   <Text key="There is a DLC being processed, please wait"><![CDATA[正在处理 DLC/ELC，请稍候]]></Text>
   <Text key="The DLC could not be loaded. Reason: %REASON"><![CDATA[无法加载 DLC/ELC：%REASON]]></Text>
-  <Text key="The DLC has no valid Mega links"><![CDATA[DLC/ELC 中没有有效的 MEGA 链接。]]></Text>
   <Text key="Force download"><![CDATA[强制下载]]></Text>
   <Text key="About"><![CDATA[关于 MegaDownloader]]></Text>
   <Text key="Thanks for using this app"><![CDATA[感谢你使用本程序（非 MEGA 官方下载工具）。]]></Text>
@@ -559,7 +542,6 @@ ELC 生成器窗口会默认选中它。
 把其他账号设为默认时，原默认标记会自动取消。]]></Text>
   <Text key="ELC Account not found. You need a valid ELC Account configured for this ELC."><![CDATA[未找到 ELC 账号。使用此 ELC 需要先配置一个有效的 ELC 账号。]]></Text>
   <Text key="The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library."><![CDATA[该链接是文件夹，包含 %NUM 个文件。当前仅使用第一个链接；如需全部文件，请把链接导入流媒体库。]]></Text>
-  <Text key="The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library."><![CDATA[该 ELC 文件包含 %NUM 个文件。当前仅使用第一个链接；如需全部文件，请把 ELC 导入流媒体库。]]></Text>
   <Text key="optional"><![CDATA[可选]]></Text>
   <Text key="Multiple ELC"><![CDATA[多个 ELC]]></Text>
   <Text key="MsgPasswordZip">
@@ -620,7 +602,6 @@ ELC 生成器窗口会默认选中它。
   <Text key="Select an existing image as Input image, or enter the image URL"><![CDATA[选择一张现有图片作为“输入图片”，或输入图片链接。]]></Text>
   <Text key="If the image has a password, enter it. If not, just leave it empty"><![CDATA[如果图片设有密码请输入；否则留空。]]></Text>
   <Text key="Warning: image too small, maybe the data is corrupted"><![CDATA[警告：图片太小，数据可能已损坏。]]></Text>
-  <Text key="Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image"><![CDATA[警告：输出图片已创建，但数据校验失败。可能图片太小，请换一张更大的图片。]]></Text>
   <Text key="Only ELC and DLC files are supported by drag and drop"><![CDATA[拖放仅支持 .elc 和 .dlc 文件。]]></Text>
   <Text key="ELC file is empty"><![CDATA[ELC 文件为空。]]></Text>
   <Text key="DLC format is no longer supported (dcrypt.it service discontinued). Please use .elc files instead."><![CDATA[DLC 格式已不再支持（dcrypt.it 服务已停止）。请改用 .elc 文件。]]></Text>
@@ -663,8 +644,6 @@ ELC 生成器窗口会默认选中它。
   <Text key="The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes."><![CDATA[解压密码里含有英文双引号，内置的 7-Zip 解压器无法通过命令行传递这个字符。请用完整版 7-Zip 解压该压缩包，或改用密码中不含双引号的压缩包。]]></Text>
   <Text key="The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid."><![CDATA[ELC 链接无法解码：服务器没有返回任何数据。链接可能已损坏，或者账号无效。]]></Text>
   <Text key="The ELC link could not be decoded: no links were found inside. The link may be corrupted."><![CDATA[ELC 链接无法解码：其中没有找到任何链接。链接可能已损坏。]]></Text>
-  <Text key="The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it."><![CDATA[mega:// 协议注册失败，因此从浏览器打开的链接不会启动 MegaDownloader。请以管理员身份运行本程序一次以完成注册。]]></Text>
-  <Text key="Do not show this message again?"><![CDATA[不再显示此提示？（是 = 不再提示）]]></Text>
   <!-- 第12项:Web 界面 "Active downloads" 标签(原代码误用大写 A 取键,永远落回英文);
        小写 "active downloads" 用于托盘 "N 个活动下载 - 速度",补量词使其通顺 -->
   <Text key="Active downloads"><![CDATA[活动下载]]></Text>
@@ -684,9 +663,7 @@ ELC 生成器窗口会默认选中它。
   <Text key="Schedule_SaveFailed"><![CDATA[本次运行已应用计划，但配置保存失败，请检查配置目录的写入权限。]]></Text>
   <Text key="Schedule_Waiting"><![CDATA[等待计划下载时段]]></Text>
   <Text key="Startup requires attention. Open the main window to continue."><![CDATA[启动需要处理，请打开主窗口继续。]]></Text>
-  <Text key="Preflight_Title"><![CDATA[批量链接预检]]></Text>
   <Text key="Preflight_Checking"><![CDATA[正在后台解析、检查链接…取消不会添加任务。]]></Text>
-  <Text key="Preflight_Checked"><![CDATA[正在检查链接…已处理 %N% 项]]></Text>
   <Text key="Preflight_Search"><![CDATA[搜索文件]]></Text>
   <Text key="Preflight_All"><![CDATA[全部类型]]></Text>
   <Text key="Preflight_Video"><![CDATA[视频]]></Text>
@@ -715,14 +692,12 @@ ELC 生成器窗口会默认选中它。
   <Text key="Preflight_CheckHighlighted"><![CDATA[勾选所选行]]></Text>
   <Text key="Preflight_UncheckHighlighted"><![CDATA[取消勾选所选行]]></Text>
   <Text key="Preflight_InvertHighlighted"><![CDATA[反选所选行]]></Text>
-  <Text key="Preflight_Warming"><![CDATA[%N% 个链接 · 正在后台预检…]]></Text>
   <Text key="Preflight_Warmed"><![CDATA[%N% 个链接 · 已预检 %F% 个文件]]></Text>
   <Text key="Preflight_Waiting"><![CDATA[准备后台预检…]]></Text>
   <Text key="Preflight_ProgressParsing"><![CDATA[正在提取链接…]]></Text>
   <Text key="Preflight_ProgressWaiting"><![CDATA[后台预检排队中…]]></Text>
   <Text key="Preflight_ProgressReading"><![CDATA[正在读取链接 / 文件夹…已解析 %N% 项]]></Text>
   <Text key="Preflight_ProgressChecking"><![CDATA[正在检查文件…%N% / %F%]]></Text>
-  <Text key="Preflight_ProgressFailed"><![CDATA[后台预检失败，请点击添加链接或重新检查重试。]]></Text>
   <Text key="Preflight_ProgressLinks"><![CDATA[已处理 %D% / %T% 个链接]]></Text>
   <Text key="Preflight_BuildingTree"><![CDATA[正在整理文件夹层级…]]></Text>
   <Text key="Preflight_ExpandAll"><![CDATA[全部展开]]></Text>

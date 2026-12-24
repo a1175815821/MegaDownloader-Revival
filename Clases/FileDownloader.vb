@@ -2322,13 +2322,6 @@ Public Class FileDownloader
         End Get
     End Property
 
-    ''' <summary>Gets the total amount of bytes downloaded</summary>
-    Public ReadOnly Property TotalProgress() As Int64
-        Get
-            Return m_totalProgress
-        End Get
-    End Property
-
     ''' <summary>Gets the amount of bytes downloaded of the current file</summary>
     Public ReadOnly Property CurrentFileProgress() As Int64
         Get

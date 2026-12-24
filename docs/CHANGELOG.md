@@ -8,6 +8,12 @@
 
 ## 未发布
 
+- 清理：移除 25 个已无调用的界面文案键（11 个语言包同步删至各 799 键）；删除未使用的成员与配置项（`FileDownloader.TotalProgress`、`StreamingLibrary.SaveFailureStreak`、`Configuracion.HideCollaborateButton`、`ErrorConfigClass.Usuario_Password_Incorrecto`）以及 InternalConfig 中 3 个无人读取的节点（`DOWNLOAD_LINK_ES` / `DOWNLOAD_LINK_EN` / `FLUSH_MEMORY_PERIODO_REFRESCO_SEG`）；移除 `SteganoWizardLoad` 中注释掉的旧代码。
+- 清理：单实例管理去掉残留的 Remoting 脚手架（`MarshalByRefObject` / `PermissionSet` / 空 `RegisterRemoteType`），改名为 `WriteLaunchArguments` 的交接写入不再带未用参数；`ObtenerValueFromInternalConfig` 去掉只重新抛出的 Try/Catch。
+- 重构：Web 远控与流媒体库共用新的 `HttpModule/WebModuleSupport.vb`（`WebLoginThrottle` 登录限速与 `WebHttpResponse.WriteText` 响应写出），删掉两份重复实现与重复的 `FixedTimeEquals`；`PintarTamano` 三份副本与三个本地数据路径函数合并进 `Utils`（`FormatSizeText` / `GetLocalDataFilePath`）。
+- 构建：vbproj 移除未引用的框架程序集（`System.Data`、`System.Deployment`、`System.Management`、`System.Numerics`、`System.Runtime.Remoting`、`System.Xml.Linq`、`System.Data.DataSetExtensions`）及对应全局导入。
+- 验证：Release 构建零警告；回归 79 个用例、1784 项断言与界面专项 372 项断言全部通过。
+
 ---
 
 ## 版本亮点速览

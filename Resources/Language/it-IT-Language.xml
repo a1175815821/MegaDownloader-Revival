@@ -26,7 +26,6 @@
   <Text key="DriveSubscription_PauseScheduledChecks"><![CDATA[Sospendi i controlli pianificati di tutte le sottoscrizioni]]></Text>
   <Text key="DriveSubscription_PauseHint"><![CDATA[Interrompe il controllo pianificato di ogni sottoscrizione. I controlli avviati manualmente funzionano ancora.]]></Text>
   <Text key="DriveSubscription_ScheduledChecks"><![CDATA[Controlli pianificati]]></Text>
-  <Text key="DriveSubscription_UseSourceDefaults"><![CDATA[Usa il valore predefinito dell’origine]]></Text>
   <Text key="DriveSubscription_CheckSchedule"><![CDATA[Pianificazione dei controlli]]></Text>
   <Text key="DriveSubscription_QueueMode"><![CDATA[All’arrivo di nuovi file]]></Text>
   <Text key="DriveSubscription_NewDefaults"><![CDATA[Valori predefiniti per le nuove sottoscrizioni]]></Text>
@@ -47,7 +46,6 @@
   <Text key="DriveSubscription_Loading"><![CDATA[Caricamento dei rapporti delle sottoscrizioni…]]></Text>
   <Text key="DriveSubscription_CheckFailedMessage"><![CDATA[Impossibile controllare le cartelle collegate.]]></Text>
   <Text key="DriveSubscription_LoadFailed"><![CDATA[Impossibile caricare i rapporti delle sottoscrizioni. Seleziona «Aggiorna» per riprovare.]]></Text>
-  <Text key="DriveSubscription_CheckFailed"><![CDATA[Controllo non riuscito]]></Text>
   <Text key="DriveSubscription_NoBindings"><![CDATA[Collega una cartella del cloud a una cartella locale per iniziare a verificare le modifiche.]]></Text>
   <Text key="DriveSubscription_SomeChecksFailed"><![CDATA[Impossibile controllare alcune cartelle.]]></Text>
   <Text key="DriveSubscription_NoChecks"><![CDATA[Controlla una cartella collegata per generare il suo primo rapporto.]]></Text>
@@ -69,11 +67,9 @@
   <Text key="MegaDrive_WaitingQuota"><![CDATA[In attesa della quota dell'account]]></Text>
   <Text key="MegaDrive_RetryDownload"><![CDATA[Riprova il download dal cloud]]></Text>
   <Text key="MegaDrive_BindFolder"><![CDATA[Scegli una cartella locale…]]></Text>
-  <Text key="MegaDrive_ChangeBinding"><![CDATA[Cambia cartella locale…]]></Text>
   <Text key="MegaDrive_UnbindFolder"><![CDATA[Scollega la cartella locale]]></Text>
   <Text key="MegaDrive_CheckNew"><![CDATA[Cerca nuovi file]]></Text>
   <Text key="MegaDrive_CheckingFolder"><![CDATA[Ricerca di file nuovi e modificati…]]></Text>
-  <Text key="MegaDrive_NoChanges"><![CDATA[La cartella locale è aggiornata.]]></Text>
   <Text key="MegaDrive_NewFile"><![CDATA[Nuovo]]></Text>
   <Text key="MegaDrive_ChangedFile"><![CDATA[Aggiornato]]></Text>
   <Text key="MegaDrive_Download"><![CDATA[Scarica dal cloud]]></Text>
@@ -160,7 +156,6 @@
   <Text key="MegaAccount_MixedIdentities"><![CDATA[Mista]]></Text>
   <Text key="MegaAccount_UseForSelection"><![CDATA[Cambia identità di download…]]></Text>
   <Text key="MegaAccount_NoAvailableQuota"><![CDATA[Gli account MEGA selezionati hanno esaurito la quota di trasferimento.]]></Text>
-  <Text key="MegaAccount_QueueIdentityChange"><![CDATA[Cambia identità di download]]></Text>
   <Text key="MegaAccount_QueueAccountInUse"><![CDATA[Interrompi i download selezionati prima di cambiarne l'identità.]]></Text>
   <Text key="MegaAccount_QueueOnlyFiles"><![CDATA[MEGA accounts can only be assigned to supported public downloads.]]></Text>
   <Text key="MegaAccount_Manage"><![CDATA[Account MEGA]]></Text>
@@ -294,7 +289,6 @@
   <Text key="Show password"><![CDATA[Mostra password]]></Text>
   <Text key="User data"><![CDATA[I dati dell'utente (opzionale)]]></Text>
   <Text key="See logs"><![CDATA[Visualizza registri]]></Text>
-  <Text key="Decompressor"><![CDATA[Estrazione]]></Text>
   <Text key="minutes"><![CDATA[verbale]]></Text>
   <Text key="hours"><![CDATA[ore]]></Text>
   <Text key="Capture links from clipboard"><![CDATA[Catturare link dagli appunti]]></Text>
@@ -337,7 +331,6 @@
   <Text key="Template path"><![CDATA[Percorso modello]]></Text>
   <Text key="Templates"><![CDATA[Modelli]]></Text>
   <Text key="Data saved successfully"><![CDATA[Dati salvati correttamente]]></Text>
-  <Text key="You must configure user and password"><![CDATA[È necessario configurare un utente e una password]]></Text>
   <Text key="File decompressor"><![CDATA[File decompressore]]></Text>
   <Text key="Log_Minimum"><![CDATA[Minimo]]></Text>
   <Text key="Log_Normal"><![CDATA[Normale]]></Text>
@@ -363,8 +356,6 @@
   <Text key="Download stopped"><![CDATA[Scarica arrestato correttamente]]></Text>
   <Text key="Invalid links"><![CDATA[Collegamenti non validi]]></Text>
   <Text key="Links added successfully"><![CDATA[Link aggiunto con successo]]></Text>
-  <Text key="If no user and password is specified, downloads will be made as an anonymous user"><![CDATA[Se nessun utente e la password sono specificati, il download sarà effettuato come utente anonimo.]]></Text>
-  <Text key="User and password is not used yet"><![CDATA[A questo punto, l'utente e la password non viene utilizzato (lasciare in bianco se volete). Tutti i download sono fatto come un utente anonimo. In futuro, questi campi possono essere utilizzati.]]></Text>
   <Text key="Number of connection explanation"><![CDATA[I valori indicati sono il massimo esempio values.For accettabile se si seleziona 3-5 connessioni per file di download paralleli, ci sarà un massimo di 15 valori connections.These verranno visualizzati nella schermata principale, nella forma A / B, dove A è il numero di connessioni per file. B è il numero di download paralleli.]]></Text>
   <Text key="Turn off PC explanation"><![CDATA[Con questa opzione, il computer si spegne quando i download sono finiti se correctly.In errori di download, il computer si spegne a seconda della opzione 'In caso di errore, ripetere tutti ". Se è selezionata, il computer ha vinto 't fermare perché si tenta reconnect.
   
@@ -384,7 +375,6 @@
   <!-- TRANSLATION MISSING -->
   <Text key="See decompression progress"><![CDATA[See decompression progress]]></Text>
   <Text key="See lo&amp;gs"><![CDATA[See lo&gs]]></Text>
-  <Text key="Pre-Shared Keys Manager"><![CDATA[Pre-Shared Keys Manager]]></Text>
   <Text key="Pre-Shared Key list"><![CDATA[Pre-Shared Key list]]></Text>
   <Text key="Pre-Shared Keys"><![CDATA[Pre-Shared Keys]]></Text>
   <Text key="Pre-Shared Key Manager Description"><![CDATA[Insert the Pre-Shared Keys to download files uploaded with this option.
@@ -401,10 +391,8 @@ Do you accept MEGA terms of use?
 Please click on 'Help' to read them.]]></Text>
 
 
-  <Text key="Accounts"><![CDATA[Accounts]]></Text>
   <Text key="Account"><![CDATA[Account]]></Text>
   <Text key="Main account"><![CDATA[Default account]]></Text>
-  <Text key="Must configure at least one account"><![CDATA[You must configure at least one account.]]></Text>
   <Text key="Add new"><![CDATA[Add new]]></Text>
   <Text key="Account list empty"><![CDATA[Account list empty]]></Text>
   <Text key="Account already exists"><![CDATA[Alias or e-mail already exists]]></Text>
@@ -426,16 +414,13 @@ Remember to save the configuration or the changes will be discarded.]]>
   <Text key="Delete"><![CDATA[Delete]]></Text>
   <Text key="Modify"><![CDATA[Modify]]></Text>
   <Text key="Alias"><![CDATA[Alias]]></Text>
-  <Text key="Go to Accounts tab"><![CDATA[Account data is managed in the tab 'Accounts'.]]></Text>
   <Text key="Show password explanation">
     <![CDATA[If you check this option, you will see the password when typing it, in order to avoid errors. However once it is saved, it won't be displayed for security even if you check this option.]]>
   </Text>
 
   <Text key="DLC"><![CDATA[DLC]]></Text>
-  <Text key="Open &amp;DLC"><![CDATA[Open &DLC/ELC]]></Text>
   <Text key="There is a DLC being processed, please wait"><![CDATA[There is a DLC/ELC being processed, please wait]]></Text>
   <Text key="The DLC could not be loaded. Reason: %REASON"><![CDATA[The DLC/ELC could not be loaded: %REASON]]></Text>
-  <Text key="The DLC has no valid Mega links"><![CDATA[The DLC/ELC doesn't have any valid MEGA link.]]></Text>
   <Text key="Force download"><![CDATA[Force download]]></Text>
 
 
@@ -477,9 +462,6 @@ If you mark another account as default, the previous default account will be unm
   <Text key="The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library.">
     <![CDATA[The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library.]]>
   </Text>
-  <Text key="The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library.">
-    <![CDATA[The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library.]]>
-  </Text>
   <Text key="Do you want to import the configuration for the following ELC accounts?"><![CDATA[Do you want to import the configuration for the following ELC accounts?]]></Text>
   <Text key="optional"><![CDATA[opzionale]]></Text>
   <Text key="Multiple ELC"><![CDATA[Multiple ELC]]></Text>
@@ -496,7 +478,6 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="A web server password is required to allow LAN access"><![CDATA[Per consentire l'accesso dalla LAN è richiesta una password del server web.]]></Text>
   <Text key="Add"><![CDATA[Aggiungi]]></Text>
   <Text key="AddLinks_CueBanner"><![CDATA[Incolla qui i link MEGA, uno per riga...]]></Text>
-  <Text key="AddLinks_LinkCount"><![CDATA[%N% link]]></Text>
   <Text key="Advice_Connection"><![CDATA[Errori di connessione. Nuovo tentativo automatico — nessuna azione necessaria.]]></Text>
   <Text key="Advice_Permanent"><![CDATA[Il link è morto o l'accesso è negato. Riprovare non serve — rimuovi l'attività.]]></Text>
   <Text key="Advice_Quota"><![CDATA[Quota di trasferimento MEGA esaurita. I download riprenderanno automaticamente; cambia IP o proxy e usa "Riprova ora" per continuare immediatamente.]]></Text>
@@ -599,7 +580,6 @@ Tieni presente che potrebbero essere necessari alcuni secondi prima che lo strea
   <Text key="Warning"><![CDATA[Avviso]]></Text>
   <Text key="Watch &amp;Online"><![CDATA[Guarda &online]]></Text>
   <Text key="Watch Online"><![CDATA[Guarda online]]></Text>
-  <Text key="Watch Online help link"><![CDATA[Nota su 'Guarda online']]></Text>
   <Text key="Watch Online Note"><![CDATA[L'opzione 'Guarda online' ti permette di guardare video online.
 
 Se il link è un file video valido (avi, mkv, flv, mp4, ecc.), hai la possibilità di guardarlo con VLC Player.
@@ -610,7 +590,6 @@ Puoi attivare questa funzione dalla schermata 'Configurazione', scheda 'Streamin
 Una volta configurato, fai clic sul pulsante 'Guarda online' per guardarlo in streaming sul tuo PC.]]></Text>
   <Text key="Web server and streaming server ports must be different"><![CDATA[La porta del server di streaming e quella del server web non possono coincidere.]]></Text>
   <Text key="Active downloads"><![CDATA[Download attivi]]></Text>
-  <Text key="Do not show this message again?"><![CDATA[Non mostrare più questo messaggio? (Sì = non chiedere più)]]></Text>
   <Text key="ELC discard new account confirm"><![CDATA[Stavi inserendo un nuovo account che non è stato ancora salvato. Vuoi scartarlo e caricare l'account selezionato?]]></Text>
   <Text key="Enter one or more MEGA links to be hidden"><![CDATA[Inserisci uno o più link MEGA da nascondere.]]></Text>
   <Text key="Folder_InvalidResponse"><![CDATA[MEGA ha restituito una risposta imprevista durante la lettura della cartella condivisa. Il link potrebbe essere stato eliminato, essere privato o la chiave potrebbe essere errata. Verifica che il link si apra nel browser. Dettaglio tecnico: %DETAIL%]]></Text>
@@ -665,12 +644,10 @@ Per usare questa opzione ti basta seguire questi 3 semplici passaggi:
   <Text key="The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid."><![CDATA[Impossibile decodificare il link ELC: il server non ha restituito alcun dato. Il link potrebbe essere danneggiato o l'account potrebbe non essere valido.]]></Text>
   <Text key="The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes."><![CDATA[La password di estrazione contiene un doppio apice, che l'estrattore 7-Zip integrato non può passare sulla riga di comando. Estrai questo archivio con l'applicazione 7-Zip completa, oppure usa un archivio la cui password non contenga doppi apici.]]></Text>
   <Text key="The image was created successfully in {0} ms"><![CDATA[L'immagine è stata creata con successo in {0} ms]]></Text>
-  <Text key="The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it."><![CDATA[Impossibile registrare il protocollo mega://, quindi i link aperti dal browser non avvieranno MegaDownloader. Esegui l'applicazione una volta come amministratore per registrarlo.]]></Text>
   <Text key="This file is not the first volume of a multipart RAR archive, so there is nothing to extract from it alone. Add the first volume (part1.rar) instead."><![CDATA[Questo file non è il primo volume di un archivio RAR multiparte, quindi non c'è nulla da estrarne da solo. Aggiungi invece il primo volume (part1.rar).]]></Text>
   <Text key="Visible links"><![CDATA[Link visibili]]></Text>
   <Text key="Visible links HELP"><![CDATA[Se selezioni questa opzione, i link saranno visibili all'utente che li recupera.
 In caso contrario, potrà scaricare i link ma non visualizzarli.]]></Text>
-  <Text key="Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image"><![CDATA[Avviso: l'immagine di output è stata creata, ma la verifica dei dati non è riuscita. L'immagine potrebbe essere troppo piccola. Prova con un'immagine più grande.]]></Text>
   <Text key="Warning: data verification failed. The output file has not been created. This may happen if the image is too small, try with a bigger image"><![CDATA[Avviso: verifica dei dati non riuscita. Il file di output non è stato creato. Può accadere se l'immagine è troppo piccola; prova con un'immagine più grande.]]></Text>
   <Text key="Warning: image too small, maybe the data is corrupted"><![CDATA[Avviso: immagine troppo piccola, i dati potrebbero essere danneggiati.]]></Text>
   <Text key="Streaming link could not be resolved"><![CDATA[Impossibile risolvere il link MEGA. Controlla il link e che il server di streaming sia in esecuzione.]]></Text>
@@ -688,9 +665,7 @@ In caso contrario, potrà scaricare i link ma non visualizzarli.]]></Text>
   <Text key="Schedule_Outside"><![CDATA[Fuori dalla fascia oraria. Modifica o disattiva la pianificazione in Opzioni → Download pianificati.]]></Text>
   <Text key="Schedule_SaveFailed"><![CDATA[Pianificazione attiva, ma salvataggio non riuscito.]]></Text>
   <Text key="Schedule_Waiting"><![CDATA[In attesa della fascia]]></Text>
-  <Text key="Preflight_Title"><![CDATA[Anteprima dei link]]></Text>
   <Text key="Preflight_Checking"><![CDATA[Controllo dei link… Annullando non si aggiungono attività.]]></Text>
-  <Text key="Preflight_Checked"><![CDATA[Controllo… %N% elementi elaborati]]></Text>
   <Text key="Preflight_Search"><![CDATA[Cerca file]]></Text>
   <Text key="Preflight_All"><![CDATA[Tutti i tipi]]></Text>
   <Text key="Preflight_Video"><![CDATA[Video]]></Text>
@@ -719,14 +694,12 @@ In caso contrario, potrà scaricare i link ma non visualizzarli.]]></Text>
   <Text key="Preflight_CheckHighlighted"><![CDATA[Spunta righe selezionate]]></Text>
   <Text key="Preflight_UncheckHighlighted"><![CDATA[Deseleziona righe scelte]]></Text>
   <Text key="Preflight_InvertHighlighted"><![CDATA[Inverti righe selezionate]]></Text>
-  <Text key="Preflight_Warming"><![CDATA[%N% link · controllo in corso…]]></Text>
   <Text key="Preflight_Warmed"><![CDATA[%N% link · %F% file controllati]]></Text>
   <Text key="Preflight_Waiting"><![CDATA[Preparazione controllo…]]></Text>
   <Text key="Preflight_ProgressParsing"><![CDATA[Estrazione dei link…]]></Text>
   <Text key="Preflight_ProgressWaiting"><![CDATA[Controllo in background in attesa…]]></Text>
   <Text key="Preflight_ProgressReading"><![CDATA[Lettura link / cartella… %N% elementi elaborati]]></Text>
   <Text key="Preflight_ProgressChecking"><![CDATA[Controllo dei file… %N% / %F%]]></Text>
-  <Text key="Preflight_ProgressFailed"><![CDATA[Controllo in background non riuscito. Aggiungi i link o riprova il controllo.]]></Text>
   <Text key="Preflight_ProgressLinks"><![CDATA[%D% / %T% link elaborati]]></Text>
   <Text key="Preflight_BuildingTree"><![CDATA[Preparazione della struttura delle cartelle…]]></Text>
   <Text key="Preflight_ExpandAll"><![CDATA[Espandi tutto]]></Text>

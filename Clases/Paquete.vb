@@ -216,7 +216,7 @@ Public Class Paquete
 
 
     Friend Shared Function CargarStartupQueue(cancellationToken As CancellationToken) As Generic.List(Of Paquete)
-        Return CargarDesdeRutaCancelable(ObtenerRutaFicheroDescargas(), cancellationToken)
+        Return CargarDesdeRutaCancelable(Utils.GetLocalDataFilePath("Config", "DownloadList.xml"), cancellationToken)
     End Function
 
     Friend Shared Function CargarDesdeRuta(ByVal Fichero As String) As Generic.List(Of Paquete)
@@ -344,7 +344,7 @@ Public Class Paquete
 
     Public Shared Function TryReloadAfterTransientLock() As Generic.List(Of Paquete)
         If Not HasTransientLoadError Then Return Nothing
-        Return TryReloadFromPath(ObtenerRutaFicheroDescargas())
+        Return TryReloadFromPath(Utils.GetLocalDataFilePath("Config", "DownloadList.xml"))
     End Function
 
     Friend Shared Function TryReloadFromPath(filePath As String) As Generic.List(Of Paquete)
@@ -372,7 +372,7 @@ Public Class Paquete
     End Sub
 
     Public Shared Sub GuardarEnFichero(ByVal ListaPaquetes As Generic.List(Of Paquete))
-        GuardarEnRuta(ObtenerRutaFicheroDescargas(), ListaPaquetes)
+        GuardarEnRuta(Utils.GetLocalDataFilePath("Config", "DownloadList.xml"), ListaPaquetes)
     End Sub
 
     Friend Shared Sub GuardarEnRuta(filePath As String, packages As Generic.List(Of Paquete))
@@ -416,17 +416,6 @@ Public Class Paquete
         Return XML
     End Function
 
-
-    Private Shared Function ObtenerRutaFicheroDescargas() As String
-
-        Dim PathLog As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MegaDownloader/Config")
-
-        If Not System.IO.Directory.Exists(PathLog) Then
-            System.IO.Directory.CreateDirectory(PathLog)
-        End If
-        PathLog = Path.Combine(PathLog, "DownloadList.xml")
-        Return PathLog
-    End Function
 
 
 

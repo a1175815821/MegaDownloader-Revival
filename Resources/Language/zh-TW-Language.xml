@@ -26,7 +26,6 @@
   <Text key="DriveSubscription_PauseScheduledChecks"><![CDATA[暫停所有訂閱的定時檢查]]></Text>
   <Text key="DriveSubscription_PauseHint"><![CDATA[停止所有訂閱的定時檢查；你手動開始的檢查仍可正常進行。]]></Text>
   <Text key="DriveSubscription_ScheduledChecks"><![CDATA[定時檢查]]></Text>
-  <Text key="DriveSubscription_UseSourceDefaults"><![CDATA[沿用來源預設值]]></Text>
   <Text key="DriveSubscription_CheckSchedule"><![CDATA[檢查時間]]></Text>
   <Text key="DriveSubscription_QueueMode"><![CDATA[發現新檔案時]]></Text>
   <Text key="DriveSubscription_NewDefaults"><![CDATA[新建訂閱預設值]]></Text>
@@ -47,7 +46,6 @@
   <Text key="DriveSubscription_Loading"><![CDATA[正在載入訂閱報告…]]></Text>
   <Text key="DriveSubscription_CheckFailedMessage"><![CDATA[無法檢查已綁定的資料夾。]]></Text>
   <Text key="DriveSubscription_LoadFailed"><![CDATA[無法載入訂閱報告。請選擇「重新整理」重試。]]></Text>
-  <Text key="DriveSubscription_CheckFailed"><![CDATA[檢查失敗]]></Text>
   <Text key="DriveSubscription_NoBindings"><![CDATA[將雲端硬碟資料夾與本機資料夾綁定，即可開始檢查變更。]]></Text>
   <Text key="DriveSubscription_SomeChecksFailed"><![CDATA[無法檢查部分資料夾。]]></Text>
   <Text key="DriveSubscription_NoChecks"><![CDATA[檢查已綁定的資料夾，即可產生該資料夾的第一份報告。]]></Text>
@@ -69,11 +67,9 @@
   <Text key="MegaDrive_WaitingQuota"><![CDATA[等待此帳號的傳輸配額]]></Text>
   <Text key="MegaDrive_RetryDownload"><![CDATA[重試雲端下載]]></Text>
   <Text key="MegaDrive_BindFolder"><![CDATA[綁定本機資料夾…]]></Text>
-  <Text key="MegaDrive_ChangeBinding"><![CDATA[變更綁定的資料夾…]]></Text>
   <Text key="MegaDrive_UnbindFolder"><![CDATA[解除資料夾綁定]]></Text>
   <Text key="MegaDrive_CheckNew"><![CDATA[檢查新增]]></Text>
   <Text key="MegaDrive_CheckingFolder"><![CDATA[正在尋找新增及更新的檔案…]]></Text>
-  <Text key="MegaDrive_NoChanges"><![CDATA[本機資料夾已是最新狀態。]]></Text>
   <Text key="MegaDrive_NewFile"><![CDATA[新增]]></Text>
   <Text key="MegaDrive_ChangedFile"><![CDATA[已更新]]></Text>
   <Text key="MegaDrive_Download"><![CDATA[從雲端硬碟下載]]></Text>
@@ -160,7 +156,6 @@
   <Text key="MegaAccount_MixedIdentities"><![CDATA[混合]]></Text>
   <Text key="MegaAccount_UseForSelection"><![CDATA[變更下載身分…]]></Text>
   <Text key="MegaAccount_NoAvailableQuota"><![CDATA[已達所選 MEGA 帳號的傳輸配額。]]></Text>
-  <Text key="MegaAccount_QueueIdentityChange"><![CDATA[變更下載身分]]></Text>
   <Text key="MegaAccount_QueueAccountInUse"><![CDATA[請先停止所選下載，再變更身分。]]></Text>
   <Text key="MegaAccount_QueueOnlyFiles"><![CDATA[只有支援的公開下載工作可以指定 MEGA 帳號。]]></Text>
   <Text key="MegaAccount_Manage"><![CDATA[MEGA 帳號管理]]></Text>
@@ -276,7 +271,6 @@
   <Text key="Extraction queue"><![CDATA[解壓佇列]]></Text>
   <Text key="This screen lets you see the status of the files pending of extraction"><![CDATA[此螢幕允許您檢視待解壓縮的檔案狀態]]></Text>
   <Text key="if automatic extraction option is enabled"><![CDATA[如果啟用了自動解壓選項]]></Text>
-  <Text key="Pre-Shared Keys Manager"><![CDATA[預分享金鑰管理器]]></Text>
   <Text key="Pre-Shared Key list"><![CDATA[預分享金鑰清單]]></Text>
   <Text key="Pre-Shared Keys"><![CDATA[預分享金鑰]]></Text>
   <Text key="Pre-Shared Key Manager Description"><![CDATA[使用此選項插入預分享金鑰以下載和上載檔案。
@@ -316,7 +310,6 @@
   <Text key="Show password"><![CDATA[顯示密碼]]></Text>
   <Text key="User data"><![CDATA[使用者資料 （可選）]]></Text>
   <Text key="See logs"><![CDATA[檢視記錄]]></Text>
-  <Text key="Decompressor"><![CDATA[解壓縮]]></Text>
   <Text key="minutes"><![CDATA[分]]></Text>
   <Text key="hours"><![CDATA[小時]]></Text>
   <Text key="Capture links from clipboard"><![CDATA[擷取剪貼簿連結]]></Text>
@@ -359,7 +352,6 @@
   <Text key="Template path"><![CDATA[範本路徑]]></Text>
   <Text key="Templates"><![CDATA[範本]]></Text>
   <Text key="Data saved successfully"><![CDATA[資料已成功地儲存]]></Text>
-  <Text key="You must configure user and password"><![CDATA[你必須先設定一組帳號密碼]]></Text>
   <Text key="File decompressor"><![CDATA[檔案解壓器]]></Text>
   <Text key="Information"><![CDATA[資訊]]></Text>
   <Text key="Log_Minimum"><![CDATA[最小]]></Text>
@@ -371,7 +363,6 @@
   <Text key="Priority_VeryLow"><![CDATA[極低]]></Text>
   <Text key="Streaming"><![CDATA[串流]]></Text>
   <Text key="Watch Online"><![CDATA[線上觀看]]></Text>
-  <Text key="Watch Online help link"><![CDATA[註解關於線上觀看]]></Text>
   <Text key="Watch Online Note"><![CDATA[此選項可讓你監視線上觀看視訊檔。
     
 如果連結是一個有效的視訊檔 （avi、 mkv、 flv、 mp4 等），您可以選擇它並使用 VLC 播放器觀看。 
@@ -427,8 +418,6 @@
   <Text key="Download stopped"><![CDATA[下載已成功停止]]></Text>
   <Text key="Invalid links"><![CDATA[無效連結]]></Text>
   <Text key="Links added successfully"><![CDATA[連結已成功加入]]></Text>
-  <Text key="If no user and password is specified, downloads will be made as an anonymous user"><![CDATA[如果無指定任何使用者和密碼，下載將會以匿名使用者身份。]]></Text>
-  <Text key="User and password is not used yet"><![CDATA[此時不使用帳號與密碼（如果你維持空白）。所有下載將以匿名使用者來下載。此功能未來將會啟用。]]></Text>
   <Text key="Number of connection explanation"><![CDATA[顯示的值將會是最大的接受值。
 例如，如果您選擇每個檔案 3 連接和同時下載 5 個檔案那麼將會有最多 15 連接值。
 這些值將顯示在主畫面中表單 A / B，其中:
@@ -456,10 +445,8 @@ B 是同行下載數。]]></Text>
              
 您是否接受 MEGA 使用條款？
 請按一下「説明」來閱讀它們。]]></Text>
-  <Text key="Accounts"><![CDATA[帳號]]></Text>
   <Text key="Account"><![CDATA[帳號]]></Text>
   <Text key="Main account"><![CDATA[預設帳號]]></Text>
-  <Text key="Must configure at least one account"><![CDATA[你至少得設定一組帳號。]]></Text>
   <Text key="Add new"><![CDATA[新增]]></Text>
   <Text key="Account list empty"><![CDATA[帳號清單為空。]]></Text>
   <Text key="Account already exists"><![CDATA[暱稱或 e-mail 已存在]]></Text>
@@ -476,13 +463,10 @@ B 是同行下載數。]]></Text>
   <Text key="Delete"><![CDATA[刪除]]></Text>
   <Text key="Modify"><![CDATA[修改]]></Text>
   <Text key="Alias"><![CDATA[暱稱]]></Text>
-  <Text key="Go to Accounts tab"><![CDATA[帳號資料可在「帳號」分頁管理。]]></Text>
   <Text key="Show password explanation"><![CDATA[如果你勾選這個選項，你就可以看見你輸入的密碼並且避免輸入錯誤。但是一旦密碼儲存後，由於安全性的緣故，你將不會看見密碼顯示，即使你勾選此選項。]]></Text>
   <Text key="DLC"><![CDATA[DLC]]></Text>
-  <Text key="Open &amp;DLC"><![CDATA[開啟 DLC/ELC(&D)]]></Text>
   <Text key="There is a DLC being processed, please wait"><![CDATA[正在處理 DLC/ELC，請稍候]]></Text>
   <Text key="The DLC could not be loaded. Reason: %REASON"><![CDATA[無法載入 DLC/ELC： %REASON]]></Text>
-  <Text key="The DLC has no valid Mega links"><![CDATA[DLC/ELC 沒有任何有效的 MEGA 連結。]]></Text>
   <Text key="Force download"><![CDATA[強制下載]]></Text>
   <Text key="About"><![CDATA[關於 MegaDownloader]]></Text>
   <Text key="Thanks for using this app"><![CDATA[感謝您使用非 MEGA.CO.NZ 官方下載應用程式。]]></Text>
@@ -522,7 +506,6 @@ B 是同行下載數。]]></Text>
 假如你標記其他帳號為預設帳號，原本的預設帳號標記會被取消。]]></Text>
   <Text key="ELC Account not found. You need a valid ELC Account configured for this ELC."><![CDATA[找不到 ELC 帳號。為了使用此 ELC 功能，您需要設定一個有效的 ELC 帳號。]]></Text>
   <Text key="The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library."><![CDATA[此為資料夾連結，包含 %NUM 個檔案。現在僅使用第一個連結，如果你想使用全部連結，你得匯入連結到串流媒體庫。]]></Text>
-  <Text key="The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library."><![CDATA[此 ELC 檔包含 %NUM 個檔案。現在僅使用第一個連結，如果你想使用全部連結，你得匯入連結到串流媒體庫。]]></Text>
   <Text key="optional"><![CDATA[選擇性]]></Text>
   <Text key="Multiple ELC"><![CDATA[多个 ELC]]></Text>
   <Text key="MsgPasswordZip"><![CDATA[If the file is password protected, you can insert the password here and it will be used when extracting the file. If not, just leave it empty.
@@ -537,7 +520,6 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="A web server password is required to allow LAN access"><![CDATA[必須設定網頁伺服器密碼才能允許區域網路存取。]]></Text>
   <Text key="Add"><![CDATA[新增]]></Text>
   <Text key="AddLinks_CueBanner"><![CDATA[在此貼上 MEGA 連結，每行一個...]]></Text>
-  <Text key="AddLinks_LinkCount"><![CDATA[%N% 個連結]]></Text>
   <Text key="Advice_Connection"><![CDATA[連線錯誤。正在自動重試——無需任何操作。]]></Text>
   <Text key="Advice_Permanent"><![CDATA[連結已失效或存取被拒。重試沒有幫助——請移除該任務。]]></Text>
   <Text key="Advice_Quota"><![CDATA[MEGA 傳輸配額已用盡。下載會自動恢復；更換 IP 或代理後使用「立即重試」可馬上繼續。]]></Text>
@@ -610,9 +592,7 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes."><![CDATA[解壓密碼裡含有英文雙引號，內建的 7-Zip 解壓器無法透過命令列傳遞這個字元。請用完整版 7-Zip 解壓該壓縮檔，或改用密碼中不含雙引號的壓縮檔。]]></Text>
   <Text key="The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid."><![CDATA[ELC 連結無法解碼：伺服器沒有傳回任何資料。連結可能已損壞，或者帳戶無效。]]></Text>
   <Text key="The ELC link could not be decoded: no links were found inside. The link may be corrupted."><![CDATA[ELC 連結無法解碼：其中沒有找到任何連結。連結可能已損壞。]]></Text>
-  <Text key="The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it."><![CDATA[mega:// 協定註冊失敗，因此從瀏覽器開啟的連結不會啟動 MegaDownloader。請以系統管理員身分執行本程式一次以完成註冊。]]></Text>
   <Text key="Active downloads"><![CDATA[活動下載]]></Text>
-  <Text key="Do not show this message again?"><![CDATA[不再顯示此提示？（是 = 不再提示）]]></Text>
   <Text key="Enter one or more MEGA links to be hidden"><![CDATA[輸入一條或多條要隱藏的 MEGA 連結。]]></Text>
   <Text key="For more information about stegano click here"><![CDATA[點擊此處了解更多資訊]]></Text>
   <Text key="If the image has a password, enter it. If not, just leave it empty"><![CDATA[如果圖片設有密碼，請輸入密碼；否則留空。]]></Text>
@@ -661,7 +641,6 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="Visible links"><![CDATA[可見連結]]></Text>
   <Text key="Visible links HELP"><![CDATA[如果勾選此選項，提取連結的使用者將能看到連結明文。
 否則他只能下載這些連結，看不到連結內容。]]></Text>
-  <Text key="Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image"><![CDATA[警告：輸出圖片已建立，但資料驗證失敗。圖片可能太小，請改用較大的圖片。]]></Text>
   <Text key="Warning: data verification failed. The output file has not been created. This may happen if the image is too small, try with a bigger image"><![CDATA[警告：資料校驗失敗，輸出檔案未建立。可能圖片太小，請換一張更大的圖片。]]></Text>
   <Text key="Warning: image too small, maybe the data is corrupted"><![CDATA[警告：圖片太小，資料可能已損壞。]]></Text>
   <Text key="Streaming link could not be resolved"><![CDATA[無法解析該 MEGA 連結。請檢查連結是否正確,並確認串流伺服器已啟動。]]></Text>
@@ -680,9 +659,7 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="Schedule_SaveFailed"><![CDATA[本次執行已套用排程，但設定儲存失敗，請檢查設定目錄的寫入權限。]]></Text>
   <Text key="Schedule_Waiting"><![CDATA[等待排程下載時段]]></Text>
   <Text key="Startup requires attention. Open the main window to continue."><![CDATA[啟動需要處理，請開啟主視窗繼續。]]></Text>
-  <Text key="Preflight_Title"><![CDATA[批次連結預檢]]></Text>
   <Text key="Preflight_Checking"><![CDATA[正在背景解析、檢查連結…取消不會新增任務。]]></Text>
-  <Text key="Preflight_Checked"><![CDATA[正在檢查連結…已處理 %N% 項]]></Text>
   <Text key="Preflight_Search"><![CDATA[搜尋檔案]]></Text>
   <Text key="Preflight_All"><![CDATA[所有類型]]></Text>
   <Text key="Preflight_Video"><![CDATA[影片]]></Text>
@@ -711,14 +688,12 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="Preflight_CheckHighlighted"><![CDATA[勾選所選列]]></Text>
   <Text key="Preflight_UncheckHighlighted"><![CDATA[取消勾選所選列]]></Text>
   <Text key="Preflight_InvertHighlighted"><![CDATA[反選所選列]]></Text>
-  <Text key="Preflight_Warming"><![CDATA[%N% 個連結 · 正在背景預檢…]]></Text>
   <Text key="Preflight_Warmed"><![CDATA[%N% 個連結 · 已預檢 %F% 個檔案]]></Text>
   <Text key="Preflight_Waiting"><![CDATA[準備背景預檢…]]></Text>
   <Text key="Preflight_ProgressParsing"><![CDATA[正在擷取連結…]]></Text>
   <Text key="Preflight_ProgressWaiting"><![CDATA[背景預檢排隊中…]]></Text>
   <Text key="Preflight_ProgressReading"><![CDATA[正在讀取連結 / 資料夾…已解析 %N% 項]]></Text>
   <Text key="Preflight_ProgressChecking"><![CDATA[正在檢查檔案…%N% / %F%]]></Text>
-  <Text key="Preflight_ProgressFailed"><![CDATA[背景預檢失敗，請點選新增連結或重新檢查再試。]]></Text>
   <Text key="Preflight_ProgressLinks"><![CDATA[已處理 %D% / %T% 個連結]]></Text>
   <Text key="Preflight_BuildingTree"><![CDATA[正在整理資料夾階層…]]></Text>
   <Text key="Preflight_ExpandAll"><![CDATA[全部展開]]></Text>

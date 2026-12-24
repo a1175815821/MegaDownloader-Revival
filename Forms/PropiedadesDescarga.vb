@@ -120,7 +120,7 @@ Public Class PropiedadesDescarga
         ' 这样"用户从没碰过"与"用户主动取消勾选"才能区分开。
         _limiteInicialActivo = chkLimitarVelocidad.Checked
         _limiteInicialKB = limiteInicialKB
-        txtTamano.Text = Language.GetText("Downloaded") & ": " & PintarTamano(_Descarga.DescargaPorcentaje * _Descarga.DescargaTamanoBytes / 100) & " - " & Language.GetText("Total") & ": " & PintarTamano(_Descarga.DescargaTamanoBytes)
+        txtTamano.Text = Language.GetText("Downloaded") & ": " & Utils.FormatSizeText(_Descarga.DescargaPorcentaje * _Descarga.DescargaTamanoBytes / 100) & " - " & Language.GetText("Total") & ": " & Utils.FormatSizeText(_Descarga.DescargaTamanoBytes)
         chkUnZip.Checked = _Descarga.DescargaExtraccionAutomatica
         txtPassword.Text = _Descarga.DescargaExtraccionPassword
         chkUnZip_CheckedChanged(Nothing, Nothing)
@@ -145,28 +145,6 @@ Public Class PropiedadesDescarga
         Me.Text = Language.GetText("Properties")
         Me.lblPassword.Text = Language.GetText("Password") & ":"
     End Sub
-
-    Private Function PintarTamano(numBytes As Decimal) As String
-        Dim Dato As String = "B"
-        If numBytes > 1024 Then
-            Dato = "KB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "MB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "GB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "TB"
-            numBytes = numBytes / 1024
-        End If
-        Return numBytes.ToString("F2") & " " & Dato
-
-    End Function
 
     Private t As ToolTip
     Private Function MsgRutaFic() As String

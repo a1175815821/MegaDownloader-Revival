@@ -37,10 +37,6 @@
             btLoad.Enabled = False
             btCancel.Enabled = False
 
-            'Me.Invoke(Sub()
-            '              txtLinks.Text = "Working please wait"
-            '          End Sub)
-
             Dim start As Date = Now
 
             Try

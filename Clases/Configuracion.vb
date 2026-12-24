@@ -8,7 +8,6 @@ Public Class Configuracion
 		SinErrores = 0 ' No hay errores
 		Fichero_No_Existe = 1 ' El fichero no existe
 		Fichero_No_Valido = 2 ' El fichero existe pero no es un XML vallido
-		Usuario_Password_Incorrecto = 3 ' El fichero existe pero el usuario y password está mal grabado
 		Fichero_No_Creado = 4 ' Ha habido algún error creando el directorio o el fichero (permisos?)
 		Fichero_Bloqueado = 5 ' B1: el fichero está bloqueado por otro proceso; no es un error de disco/permisos
 	End Enum
@@ -143,8 +142,6 @@ Public Class Configuracion
 	Public ComenzarDescargando As Boolean
 	
 	Public MantenerUltimaConfiguracion As Boolean
-	
-	Public HideCollaborateButton As Boolean
 	
 	Public ProxyIP As String
 	
@@ -391,14 +388,11 @@ Public Class Configuracion
         Xml.DocumentElement.AppendChild(Xml.CreateElement("ServidorWebBindIP")).InnerText = ServidorWebBindIP
         Xml.DocumentElement.AppendChild(Xml.CreateElement("ServidorWebPuerto")).InnerText = ServidorWebPuerto.ToString
 		
-		If HideCollaborateButton Then Xml.DocumentElement.AppendChild(Xml.CreateElement("HideCollaborateButton")).InnerText = HideCollaborateButton.ToString
-		
-		
 		ConfigUI.GuardarXML(Xml)
 		
 		Dim Fichero As String
 		
-		Fichero = If(_configurationPath, ObtenerRutaFicheroConfiguracion())
+		Fichero = If(_configurationPath, Utils.GetLocalDataFilePath("Config", "Configuration.xml"))
 
 		' B1/B2:加载降级期间一律拒写,不再依赖 File.Exists —— 文件被杀软隔离/移走时
 		' 旧条件会失效,默认值就能落盘并毁掉用户配置。真正的恢复由主窗体的
@@ -524,7 +518,7 @@ Public Class Configuracion
 
 		Dim Fichero As String
 		
-		Fichero = If(_configurationPath, ObtenerRutaFicheroConfiguracion())
+		Fichero = If(_configurationPath, Utils.GetLocalDataFilePath("Config", "Configuration.xml"))
 		
 		Log.WriteDebug("Loading configuration XML")
 		
@@ -609,7 +603,6 @@ Public Class Configuracion
         ComenzarDescargando = True
 		IniciarConWindows = False
 		MantenerUltimaConfiguracion = True
-        HideCollaborateButton = False
         CheckUpdates = True
         Boolean.TryParse(LeerNodo(Xml, "CheckUpdates", "true"), CheckUpdates)
         ' 6: 新字段缺失时回退默认（间隔 1h / 非手动），旧配置向前兼容。
@@ -621,7 +614,6 @@ Public Class Configuracion
         End If
         Boolean.TryParse(LeerNodo(Xml, "UpdateManualOnly", "false"), UpdateManualOnly)
         UpdateSkipVersion = LeerNodo(Xml, "UpdateSkipVersion", "")
-		Boolean.TryParse(LeerNodo(Xml, "HideCollaborateButton", "false"), HideCollaborateButton)
 		Boolean.TryParse(LeerNodo(Xml, "ExtraerAutomaticamente", "false"), ExtraerAutomaticamente)
 		Boolean.TryParse(LeerNodo(Xml, "CondicionesAceptadas", "false"), CondicionesAceptadas)
 		Boolean.TryParse(LeerNodo(Xml, "CrearDirectorioPaquete", "false"), CrearDirectorioPaquete)
@@ -741,9 +733,6 @@ Public Class Configuracion
 			Me.ListaPreSharedKeys.Add(Criptografia.DecryptString_DPAPI(keynode.InnerText))
 		Next
 		
-		If _Usuario Is Nothing OrElse _Password Is Nothing OrElse _Usuario.Length = 0 Or _Password.Length = 0 Then
-			'ErrorConfig = ErrorConfigClass.Usuario_Password_Incorrecto
-		End If
 		If ConexionesPorFichero = 0 Then
 			ErrorConfig = ErrorConfigClass.Fichero_No_Valido
 			' R1: this is a LOAD-path failure too (see LoadErrorConfig) - without this line
@@ -826,7 +815,6 @@ Public Class Configuracion
 		Me.CondicionesAceptadas = False
 		Me.CrearDirectorioPaquete = True
 		Me.AnalizarPortapapeles = True
-		Me.HideCollaborateButton = False
 		Me.ApagarPC = False
         Me.DownloadSchedule = New DownloadScheduleSettings()
         Me.SubscriptionChecksPaused = False
@@ -1059,17 +1047,6 @@ Public Class Configuracion
 	End Function
 	
 	
-	
-	Private Shared Function ObtenerRutaFicheroConfiguracion() As String
-		
-		Dim PathLog As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MegaDownloader/Config")
-		
-		If Not System.IO.Directory.Exists(PathLog) Then
-			System.IO.Directory.CreateDirectory(PathLog)
-		End If
-		PathLog = Path.Combine(PathLog, "Configuration.xml")
-		Return PathLog
-	End Function
 	
 	#End Region
 	

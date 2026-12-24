@@ -325,7 +325,6 @@ Public Class Main
         InitFailureBanner()
         InitDownloadAreaLayout()
 
-        'btnCollaborate.Visible = Not Config.HideCollaborateButton
         btnCollaborate.Visible = False ' Lo quitamos... nadie lo usa...
         btnUpdate.Visible = False
         ' RC:状态栏 RAM/Proc 固定 90px 运行时必截断,改自动宽度。
@@ -1375,7 +1374,7 @@ Public Class Main
                                      End Function
         ListaDescargas.AllColumns(IndiceColumnaDescargado).AspectToStringConverter = Function(value As Object)
                                                                                           If value Is Nothing OrElse CDec(value) < 0 Then Return "-"
-                                                                                          Return PintarTamano(CDec(value))
+                                                                                          Return Utils.FormatSizeText(CDec(value))
                                                                                       End Function
         ListaDescargas.AllColumns(IndiceColumnaDescargado).TextAlign = HorizontalAlignment.Right
 
@@ -1389,7 +1388,7 @@ Public Class Main
                                    End Function
         ListaDescargas.AllColumns(IndiceColumnaRestante).AspectToStringConverter = Function(value As Object)
                                                                                           If value Is Nothing OrElse CDec(value) < 0 Then Return "-"
-                                                                                          Return PintarTamano(CDec(value))
+                                                                                          Return Utils.FormatSizeText(CDec(value))
                                                                                       End Function
         ListaDescargas.AllColumns(IndiceColumnaRestante).TextAlign = HorizontalAlignment.Right
 
@@ -1402,7 +1401,7 @@ Public Class Main
                                  End Function
         ListaDescargas.AllColumns(IndiceColumnaTamano).AspectToStringConverter = Function(value As Object)
                                                                                       If value Is Nothing OrElse CDec(value) < 0 Then Return "-"
-                                                                                      Return PintarTamano(CDec(value))
+                                                                                      Return Utils.FormatSizeText(CDec(value))
                                                                                   End Function
         ListaDescargas.AllColumns(IndiceColumnaTamano).TextAlign = HorizontalAlignment.Right
 
@@ -2394,28 +2393,6 @@ Public Class Main
             vel = vel / 1024
         End If
         Return vel.ToString("F2") & " " & Dato
-
-    End Function
-
-    Private Function PintarTamano(numBytes As Decimal) As String
-        Dim Dato As String = "B"
-        If numBytes > 1024 Then
-            Dato = "KB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "MB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "GB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "TB"
-            numBytes = numBytes / 1024
-        End If
-        Return numBytes.ToString("F2") & " " & Dato
 
     End Function
 
@@ -6221,7 +6198,7 @@ Public Class Main
         Dim str As New System.Text.StringBuilder
         str.Append(fic.DescargaNombre)
         If fic.TamanoBytes > 0 Then
-            str.Append(" (").Append(PintarTamano(fic.TamanoBytes)).Append(")")
+            str.Append(" (").Append(Utils.FormatSizeText(fic.TamanoBytes)).Append(")")
         End If
         str.Append(vbNewLine)
         If fic.LinkVisible Then

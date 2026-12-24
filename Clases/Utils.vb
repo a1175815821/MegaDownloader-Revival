@@ -82,5 +82,39 @@ Public Class Utils
         Return (sb.ToString().Normalize(NormalizationForm.FormC))
     End Function
 
+    ''' <summary>
+    ''' Returns the path of a data file under %LOCALAPPDATA%\MegaDownloader\{subfolder}, creating the folder when missing.
+    ''' </summary>
+    Friend Shared Function GetLocalDataFilePath(subfolder As String, fileName As String) As String
+        Dim folder As String = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MegaDownloader", subfolder)
+        System.IO.Directory.CreateDirectory(folder)
+        Return System.IO.Path.Combine(folder, fileName)
+    End Function
+
+    ''' <summary>
+    ''' Formats a byte count using the decimal KB/MB/GB/TB ladder used by the task views.
+    ''' </summary>
+    ''' <param name="numBytes">Byte count to display.</param>
+    ''' <param name="decimals">Digits after the decimal separator (1 or 2).</param>
+    Friend Shared Function FormatSizeText(numBytes As Decimal, Optional decimals As Integer = 2) As String
+        Dim Dato As String = "B"
+        If numBytes > 1024 Then
+            Dato = "KB"
+            numBytes = numBytes / 1024
+        End If
+        If numBytes > 1024 Then
+            Dato = "MB"
+            numBytes = numBytes / 1024
+        End If
+        If numBytes > 1024 Then
+            Dato = "GB"
+            numBytes = numBytes / 1024
+        End If
+        If numBytes > 1024 Then
+            Dato = "TB"
+            numBytes = numBytes / 1024
+        End If
+        Return numBytes.ToString("F" & decimals.ToString(CultureInfo.InvariantCulture)) & " " & Dato
+    End Function
 
 End Class

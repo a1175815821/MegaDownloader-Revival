@@ -26,7 +26,6 @@
   <Text key="DriveSubscription_PauseScheduledChecks"><![CDATA[Az összes feliratkozás ütemezett ellenőrzésének szüneteltetése]]></Text>
   <Text key="DriveSubscription_PauseHint"><![CDATA[Leállítja az összes feliratkozás ütemezett ellenőrzését. A saját indítású ellenőrzések továbbra is működnek.]]></Text>
   <Text key="DriveSubscription_ScheduledChecks"><![CDATA[Ütemezett ellenőrzések]]></Text>
-  <Text key="DriveSubscription_UseSourceDefaults"><![CDATA[A forrás alapértelmezésének használata]]></Text>
   <Text key="DriveSubscription_CheckSchedule"><![CDATA[Ellenőrzési ütemezés]]></Text>
   <Text key="DriveSubscription_QueueMode"><![CDATA[Új fájlok megjelenésekor]]></Text>
   <Text key="DriveSubscription_NewDefaults"><![CDATA[Új feliratkozások alapértékei]]></Text>
@@ -47,7 +46,6 @@
   <Text key="DriveSubscription_Loading"><![CDATA[Feliratkozási jelentések betöltése…]]></Text>
   <Text key="DriveSubscription_CheckFailedMessage"><![CDATA[A társított mappákat nem sikerült ellenőrizni.]]></Text>
   <Text key="DriveSubscription_LoadFailed"><![CDATA[A feliratkozási jelentéseket nem sikerült betölteni. Az újrapróbáláshoz válassza a „Frissítés” lehetőséget.]]></Text>
-  <Text key="DriveSubscription_CheckFailed"><![CDATA[Sikertelen ellenőrzés]]></Text>
   <Text key="DriveSubscription_NoBindings"><![CDATA[A változások ellenőrzéséhez társítson egy felhőmappát egy helyi mappához.]]></Text>
   <Text key="DriveSubscription_SomeChecksFailed"><![CDATA[Néhány mappát nem sikerült ellenőrizni.]]></Text>
   <Text key="DriveSubscription_NoChecks"><![CDATA[Az első jelentés elkészítéséhez ellenőrizzen egy társított mappát.]]></Text>
@@ -69,11 +67,9 @@
   <Text key="MegaDrive_WaitingQuota"><![CDATA[Várakozás a fiók átviteli kvótájára]]></Text>
   <Text key="MegaDrive_RetryDownload"><![CDATA[Felhőletöltés újrapróbálása]]></Text>
   <Text key="MegaDrive_BindFolder"><![CDATA[Helyi mappa kiválasztása…]]></Text>
-  <Text key="MegaDrive_ChangeBinding"><![CDATA[Helyi mappa módosítása…]]></Text>
   <Text key="MegaDrive_UnbindFolder"><![CDATA[A helyi mappa társításának megszüntetése]]></Text>
   <Text key="MegaDrive_CheckNew"><![CDATA[Új fájlok keresése]]></Text>
   <Text key="MegaDrive_CheckingFolder"><![CDATA[Új és módosított fájlok keresése…]]></Text>
-  <Text key="MegaDrive_NoChanges"><![CDATA[A helyi mappa naprakész.]]></Text>
   <Text key="MegaDrive_NewFile"><![CDATA[Új]]></Text>
   <Text key="MegaDrive_ChangedFile"><![CDATA[Frissítve]]></Text>
   <Text key="MegaDrive_Download"><![CDATA[Letöltés a felhőből]]></Text>
@@ -160,7 +156,6 @@
   <Text key="MegaAccount_MixedIdentities"><![CDATA[Vegyes]]></Text>
   <Text key="MegaAccount_UseForSelection"><![CDATA[Letöltési mód módosítása…]]></Text>
   <Text key="MegaAccount_NoAvailableQuota"><![CDATA[A kiválasztott MEGA-fiókok kimerítették az átviteli kvótájukat.]]></Text>
-  <Text key="MegaAccount_QueueIdentityChange"><![CDATA[Letöltési mód módosítása]]></Text>
   <Text key="MegaAccount_QueueAccountInUse"><![CDATA[A letöltési mód módosítása előtt állítsa le a kiválasztott letöltéseket.]]></Text>
   <Text key="MegaAccount_QueueOnlyFiles"><![CDATA[MEGA accounts can only be assigned to supported public downloads.]]></Text>
   <Text key="MegaAccount_Manage"><![CDATA[MEGA-fiókok]]></Text>
@@ -275,7 +270,6 @@ Ha kilépsz, félbemarad a művelet és később neked kell manuálisan kibontan
   <Text key="Extraction queue"><![CDATA[Várakozás kicsomagolásra]]></Text>
   <Text key="This screen lets you see the status of the files pending of extraction"><![CDATA[Ez a képernyő lehetővé teszi, hogy lásd a függőben lévő fájlokat]]></Text>
   <Text key="if automatic extraction option is enabled"><![CDATA[ ha az automatikus kibontás opció engedélyezve van]]></Text>
-  <Text key="Pre-Shared Keys Manager"><![CDATA[Pre-Shared Kulcsmenedzser]]></Text>
   <Text key="Pre-Shared Key list"><![CDATA[Pre-Shared Kulcs lista]]></Text>
   <Text key="Pre-Shared Keys"><![CDATA[Pre-Shared Kulcs]]></Text>
   <Text key="Pre-Shared Key Manager Description"><![CDATA[Illeszd be a Pre-Shared Kulcsot a fájl letöltéshez.]]></Text>
@@ -313,7 +307,6 @@ Ha megváltoztatod a beállítást "Automatikus kimásolás", akkor alkalmazni k
   <Text key="Show password"><![CDATA[Jelszó mutatása]]></Text>
   <Text key="User data"><![CDATA[Felhasználói adatok (optional)]]></Text>
   <Text key="See logs"><![CDATA[Napló]]></Text>
-  <Text key="Decompressor"><![CDATA[Kitömörítés]]></Text>
   <Text key="minutes"><![CDATA[perc]]></Text>
   <Text key="hours"><![CDATA[óra]]></Text>
   <Text key="Capture links from clipboard"><![CDATA[Link másolása a Vágólapról]]></Text>
@@ -356,7 +349,6 @@ Ha megváltoztatod a beállítást "Automatikus kimásolás", akkor alkalmazni k
   <Text key="Template path"><![CDATA[Sablon elérési út]]></Text>
   <Text key="Templates"><![CDATA[Sablonok]]></Text>
   <Text key="Data saved successfully"><![CDATA[Adatok mentése kész]]></Text>
-  <Text key="You must configure user and password"><![CDATA[Állítsd be a felhasználó nevet és jelszót]]></Text>
   <Text key="File decompressor"><![CDATA[Fájl kitömörítés]]></Text>
   <Text key="Information"><![CDATA[Információ]]></Text>
   <Text key="Log_Minimum"><![CDATA[Minimum]]></Text>
@@ -368,7 +360,6 @@ Ha megváltoztatod a beállítást "Automatikus kimásolás", akkor alkalmazni k
   <Text key="Priority_VeryLow"><![CDATA[Nagyon lassú]]></Text>
   <Text key="Streaming"><![CDATA[Streaming]]></Text>
   <Text key="Watch Online"><![CDATA[Watch online]]></Text>
-  <Text key="Watch Online help link"><![CDATA['Watch online']]></Text>
   <Text key="Watch Online Note"><![CDATA[Ez az opció lehetővé teszi, hogy nézz online videókat.
     
 Érvényes kapcsolat esetén (avi, mkv, flv, mp4, stb), a VLC Player hasznáható. 
@@ -423,8 +414,6 @@ A használathoz add meg a VLC telepítési útvonalát a "VLC elérési út 'pon
   <Text key="Download stopped"><![CDATA[A letöltés leállítva]]></Text>
   <Text key="Invalid links"><![CDATA[Hibás linkek]]></Text>
   <Text key="Links added successfully"><![CDATA[Linkek hozzáadva]]></Text>
-  <Text key="If no user and password is specified, downloads will be made as an anonymous user"><![CDATA[Ha nincs felhasználói név és jelszó megadva,  a letöltésekre névtelenül kerül sor.]]></Text>
-  <Text key="User and password is not used yet"><![CDATA[Ebben a pillanatban a felhasználói név és jelszót nem használják (hagyd üresen, ha akarod). Minden letöltés névtelenül történik. A jövőben ezen mezők használhatók.]]></Text>
   <Text key="Number of connection explanation"><![CDATA[A maximális lesz elfogadott érték.
 Például, ha kiválasztasz 3 kivezetést fájlonként és 5 párhuzamos letöltést, lesz maximum 15 kapcsolatod.
 Ez az érték jelenik meg a főképernyőn, az A / B formanyomtatványon, ahol:
@@ -451,10 +440,8 @@ Ennek a nem hivatalos alkalmazásnak a célja, hogy segítsen a fájlok letölt�
              
 Jóváhagyod a MEGA szabályait?
 Kattints ide segítségért.]]></Text>
-  <Text key="Accounts"><![CDATA[Fiókok]]></Text>
   <Text key="Account"><![CDATA[Fiók]]></Text>
   <Text key="Main account"><![CDATA[Alapértelmezett fiók]]></Text>
-  <Text key="Must configure at least one account"><![CDATA[Be kell állítani legalább egy fiókot.]]></Text>
   <Text key="Add new"><![CDATA[Hozzáadás]]></Text>
   <Text key="Account list empty"><![CDATA[A fiók lista üres]]></Text>
   <Text key="Account already exists"><![CDATA[A nicknév vagy e-mail már létezik]]></Text>
@@ -470,13 +457,10 @@ Ne felejtsd el menteni a konfigurációt, vagy a módosítások elvesznek.]]></T
   <Text key="Delete"><![CDATA[Törlés]]></Text>
   <Text key="Modify"><![CDATA[Módosítás]]></Text>
   <Text key="Alias"><![CDATA[Nicknév]]></Text>
-  <Text key="Go to Accounts tab"><![CDATA[Fiókadatok kezelése a  "Fiókok" lapon.]]></Text>
   <Text key="Show password explanation"><![CDATA[Ha bejelölöd ezt az opciót, akkor látni fogod a jelszót, annak érdekében, hogy elkerüld a hibákat. Azonban, ha azt korábban elmentetted, akkor nem jelenik meg  biztonsági okokból.]]></Text>
   <Text key="DLC"><![CDATA[DLC]]></Text>
-  <Text key="Open &amp;DLC"><![CDATA[&DLC megnyitása]]></Text>
   <Text key="There is a DLC being processed, please wait"><![CDATA[DLC feldolgozás, kérlek, várj]]></Text>
   <Text key="The DLC could not be loaded. Reason: %REASON"><![CDATA[A DLC-t nem sikerült betölteni: %REASON]]></Text>
-  <Text key="The DLC has no valid Mega links"><![CDATA[A DLC nem rendelkezik érvényes MEGA kapcsolatal.]]></Text>
   <Text key="Force download"><![CDATA[Erőltetett letöltés]]></Text>
   <Text key="About"><![CDATA[MegaDownloader névjegye]]></Text>
   <Text key="Thanks for using this app"><![CDATA[Köszönjük, hogy használod a nem hivatalos MEGA.CO.NZ letöltő programot ]]></Text>
@@ -514,7 +498,6 @@ Ez jelenik meg alapértelmezett beállításként az "ELC készítés" képerny�
 Ha bejelölsz másik számlára  alapértelmezett beállítást, a korábbi alapértelmezett fiók lesz jelöletlen.]]></Text>
   <Text key="ELC Account not found. You need a valid ELC Account configured for this ELC."><![CDATA[ELC fiók nem található. Szükséges egy érvényes ELC fiók..]]></Text>
   <Text key="The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library."><![CDATA[Csak az első fájl lesz használva, ha azt szeretnéd, hogy mind, importáld a linkeket a stream könyvtárban.]]></Text>
-  <Text key="The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library."><![CDATA[Az ELC konténerből ső fájl lesz használva, ha azt szeretnéd, hogy mind, importáld a linkeket az  ELC streaming könyvtárban.]]></Text>
   <Text key="optional"><![CDATA[optional]]></Text>
   <Text key="Multiple ELC"><![CDATA[Multiple ELC]]></Text>
   <Text key="MsgPasswordZip"><![CDATA[If the file is password protected, you can insert the password here and it will be used when extracting the file. If not, just leave it empty.
@@ -529,7 +512,6 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="A web server password is required to allow LAN access"><![CDATA[LAN-hozzáférés engedélyezéséhez webkiszolgáló-jelszó szükséges.]]></Text>
   <Text key="Add"><![CDATA[Hozzáadás]]></Text>
   <Text key="AddLinks_CueBanner"><![CDATA[Illessze ide a MEGA-linkeket, soronként egyet...]]></Text>
-  <Text key="AddLinks_LinkCount"><![CDATA[%N% link]]></Text>
   <Text key="Advice_Connection"><![CDATA[Kapcsolódási hibák. Automatikus újrapróbálkozás — nincs szükség beavatkozásra.]]></Text>
   <Text key="Advice_Permanent"><![CDATA[A link halott vagy a hozzáférés tiltott. Az újrapróbálkozás nem segít — távolítsa el a feladatot.]]></Text>
   <Text key="Advice_Quota"><![CDATA[A MEGA átviteli kvóta kimerült. A letöltések automatikusan folytatódnak; változtassa meg az IP-t vagy a proxyt, és használja az "Újrapróbálkozás most" gombot az azonnali folytatáshoz.]]></Text>
@@ -595,7 +577,6 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="Warning"><![CDATA[Figyelmeztetés]]></Text>
   <Text key="Steganograph&amp;y"><![CDATA[Szteganográ&fia]]></Text>
   <Text key="Active downloads"><![CDATA[Aktív letöltések]]></Text>
-  <Text key="Do not show this message again?"><![CDATA[Ne jelenjen meg többé ez az üzenet? (Igen = nem kérdezi többet)]]></Text>
   <Text key="ELC discard new account confirm"><![CDATA[Éppen egy új fiókot adott meg, amely még nem lett elmentve. Elveti, és betölti a kijelölt fiókot?]]></Text>
   <Text key="Enter one or more MEGA links to be hidden"><![CDATA[Adjon meg egy vagy több elrejtendő MEGA-linket.]]></Text>
   <Text key="Folder_InvalidResponse"><![CDATA[A MEGA váratlan választ adott a megosztott mappa olvasásakor. Előfordulhat, hogy a linket törölték, privát, vagy a kulcs hibás. Ellenőrizze, hogy a link megnyílik-e a böngészőben. Technikai részlet: %DETAIL%]]></Text>
@@ -650,12 +631,10 @@ A lehetőség használatához kövesse ezt a 3 egyszerű lépést:
   <Text key="The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid."><![CDATA[Nem sikerült dekódolni az ELC-linket: a szerver nem adott vissza adatot. Előfordulhat, hogy a link sérült, vagy a fiók érvénytelen.]]></Text>
   <Text key="The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes."><![CDATA[A kicsomagolási jelszó dupla idézőjelet tartalmaz, amelyet a beépített 7-Zip kicsomagoló nem tud átadni a parancssorban. Csomagolja ki ezt az archívumot a teljes 7-Zip alkalmazással, vagy használjon olyan archívumot, amelynek jelszava nem tartalmaz dupla idézőjelet.]]></Text>
   <Text key="The image was created successfully in {0} ms"><![CDATA[A kép sikeresen elkészült {0} ms alatt]]></Text>
-  <Text key="The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it."><![CDATA[Nem sikerült regisztrálni a mega:// protokollt, így a böngészőből megnyitott linkek nem indítják el a MegaDownloader programot. Futtassa az alkalmazást egyszer rendszergazdaként a regisztráláshoz.]]></Text>
   <Text key="This file is not the first volume of a multipart RAR archive, so there is nothing to extract from it alone. Add the first volume (part1.rar) instead."><![CDATA[Ez a fájl nem egy többrészes RAR-archívum első kötete, így önmagában nincs mit kicsomagolni belőle. Adja hozzá inkább az első kötetet (part1.rar).]]></Text>
   <Text key="Visible links"><![CDATA[Látható linkek]]></Text>
   <Text key="Visible links HELP"><![CDATA[Ha bejelöli ezt a lehetőséget, a linkek láthatóak lesznek a lekérdező felhasználó számára.
 Egyébként le tudja tölteni a linkeket, de nem látja azokat.]]></Text>
-  <Text key="Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image"><![CDATA[Figyelmeztetés: a kimeneti kép létrejött, de az adatellenőrzés nem sikerült. Lehet, hogy a kép túl kicsi. Próbálkozzon nagyobb képpel.]]></Text>
   <Text key="Warning: data verification failed. The output file has not been created. This may happen if the image is too small, try with a bigger image"><![CDATA[Figyelmeztetés: az adatellenőrzés nem sikerült. A kimeneti fájl nem jött létre. Ez akkor fordulhat elő, ha a kép túl kicsi; próbálja egy nagyobb képpel.]]></Text>
   <Text key="Warning: image too small, maybe the data is corrupted"><![CDATA[Figyelmeztetés: a kép túl kicsi, előfordulhat, hogy az adatok sérültek.]]></Text>
   <Text key="Streaming link could not be resolved"><![CDATA[A MEGA link nem oldható fel. Ellenőrizd a linket és hogy a streaming kiszolgáló fut-e.]]></Text>
@@ -673,9 +652,7 @@ Egyébként le tudja tölteni a linkeket, de nem látja azokat.]]></Text>
   <Text key="Schedule_Outside"><![CDATA[Időablakon kívül. Módosítsa vagy kapcsolja ki a Beállítások → Ütemezett letöltések menüben.]]></Text>
   <Text key="Schedule_SaveFailed"><![CDATA[Az ütemezés aktív, de a beállítások mentése sikertelen.]]></Text>
   <Text key="Schedule_Waiting"><![CDATA[Várakozás az időablakra]]></Text>
-  <Text key="Preflight_Title"><![CDATA[Hivatkozások előnézete]]></Text>
   <Text key="Preflight_Checking"><![CDATA[Hivatkozások ellenőrzése… Megszakításkor nem kerül feladat a sorba.]]></Text>
-  <Text key="Preflight_Checked"><![CDATA[Ellenőrzés… %N% elem feldolgozva]]></Text>
   <Text key="Preflight_Search"><![CDATA[Fájlkeresés]]></Text>
   <Text key="Preflight_All"><![CDATA[Minden típus]]></Text>
   <Text key="Preflight_Video"><![CDATA[Videó]]></Text>
@@ -704,14 +681,12 @@ Egyébként le tudja tölteni a linkeket, de nem látja azokat.]]></Text>
   <Text key="Preflight_CheckHighlighted"><![CDATA[Kijelölt sorok bejelölése]]></Text>
   <Text key="Preflight_UncheckHighlighted"><![CDATA[Kijelölt sorok törlése]]></Text>
   <Text key="Preflight_InvertHighlighted"><![CDATA[Kijelölt sorok megfordítása]]></Text>
-  <Text key="Preflight_Warming"><![CDATA[%N% hivatkozás · ellenőrzés…]]></Text>
   <Text key="Preflight_Warmed"><![CDATA[%N% hivatkozás · %F% fájl ellenőrizve]]></Text>
   <Text key="Preflight_Waiting"><![CDATA[Ellenőrzés előkészítése…]]></Text>
   <Text key="Preflight_ProgressParsing"><![CDATA[Hivatkozások kinyerése…]]></Text>
   <Text key="Preflight_ProgressWaiting"><![CDATA[Háttérellenőrzés várakozik…]]></Text>
   <Text key="Preflight_ProgressReading"><![CDATA[Hivatkozás / mappa olvasása… %N% elem feldolgozva]]></Text>
   <Text key="Preflight_ProgressChecking"><![CDATA[Fájlok ellenőrzése… %N% / %F%]]></Text>
-  <Text key="Preflight_ProgressFailed"><![CDATA[A háttérellenőrzés sikertelen. Adja hozzá a hivatkozásokat, vagy ellenőrizze újra.]]></Text>
   <Text key="Preflight_ProgressLinks"><![CDATA[%D% / %T% hivatkozás feldolgozva]]></Text>
   <Text key="Preflight_BuildingTree"><![CDATA[Mappaszerkezet előkészítése…]]></Text>
   <Text key="Preflight_ExpandAll"><![CDATA[Összes kibontása]]></Text>

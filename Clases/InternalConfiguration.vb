@@ -5,23 +5,18 @@ Public Class InternalConfiguration
     Private Shared XML_CONFIG As XmlDocument
 
     Public Shared Function ObtenerValueFromInternalConfig(Key As String) As String
-        Try
-            Dim XmlConfig As XmlDocument = XML_CONFIG
+        Dim XmlConfig As XmlDocument = XML_CONFIG
 
-            If XmlConfig Is Nothing Then
+        If XmlConfig Is Nothing Then
 
-                XmlConfig = GetXmlConfig()
-                XML_CONFIG = XmlConfig
+            XmlConfig = GetXmlConfig()
+            XML_CONFIG = XmlConfig
 
-            End If
+        End If
 
-            Dim Nodo As XmlNode = XmlConfig.DocumentElement.SelectSingleNode(Key)
-            If Nodo Is Nothing Then Return ""
-            Return Nodo.InnerText
-
-        Catch ex As Exception
-            Throw
-        End Try
+        Dim Nodo As XmlNode = XmlConfig.DocumentElement.SelectSingleNode(Key)
+        If Nodo Is Nothing Then Return ""
+        Return Nodo.InnerText
     End Function
 
     Private Shared Function GetXmlConfig() As XmlDocument

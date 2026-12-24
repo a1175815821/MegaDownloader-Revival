@@ -26,7 +26,6 @@
   <Text key="DriveSubscription_PauseScheduledChecks"><![CDATA[Suspendă verificările programate pentru toate abonamentele]]></Text>
   <Text key="DriveSubscription_PauseHint"><![CDATA[Oprește verificarea programată pentru fiecare abonament. Verificările pornite manual funcționează în continuare.]]></Text>
   <Text key="DriveSubscription_ScheduledChecks"><![CDATA[Verificări programate]]></Text>
-  <Text key="DriveSubscription_UseSourceDefaults"><![CDATA[Folosește valoarea implicită a sursei]]></Text>
   <Text key="DriveSubscription_CheckSchedule"><![CDATA[Programul verificărilor]]></Text>
   <Text key="DriveSubscription_QueueMode"><![CDATA[Când apar fișiere noi]]></Text>
   <Text key="DriveSubscription_NewDefaults"><![CDATA[Valori implicite pentru abonamente noi]]></Text>
@@ -47,7 +46,6 @@
   <Text key="DriveSubscription_Loading"><![CDATA[Se încarcă rapoartele abonamentelor…]]></Text>
   <Text key="DriveSubscription_CheckFailedMessage"><![CDATA[Directoarele asociate nu au putut fi verificate.]]></Text>
   <Text key="DriveSubscription_LoadFailed"><![CDATA[Rapoartele abonamentelor nu au putut fi încărcate. Alege „Reîmprospătează” pentru a reîncerca.]]></Text>
-  <Text key="DriveSubscription_CheckFailed"><![CDATA[Verificare eșuată]]></Text>
   <Text key="DriveSubscription_NoBindings"><![CDATA[Asociază un director din cloud cu un director local pentru a începe verificarea modificărilor.]]></Text>
   <Text key="DriveSubscription_SomeChecksFailed"><![CDATA[Unele directoare nu au putut fi verificate.]]></Text>
   <Text key="DriveSubscription_NoChecks"><![CDATA[Verifică un director asociat pentru a genera primul său raport.]]></Text>
@@ -69,11 +67,9 @@
   <Text key="MegaDrive_WaitingQuota"><![CDATA[În așteptarea cotei contului]]></Text>
   <Text key="MegaDrive_RetryDownload"><![CDATA[Reîncearcă descărcarea din cloud]]></Text>
   <Text key="MegaDrive_BindFolder"><![CDATA[Alege un director local…]]></Text>
-  <Text key="MegaDrive_ChangeBinding"><![CDATA[Schimbă directorul local…]]></Text>
   <Text key="MegaDrive_UnbindFolder"><![CDATA[Elimină asocierea cu directorul local]]></Text>
   <Text key="MegaDrive_CheckNew"><![CDATA[Caută fișiere noi]]></Text>
   <Text key="MegaDrive_CheckingFolder"><![CDATA[Se caută fișiere noi și modificate…]]></Text>
-  <Text key="MegaDrive_NoChanges"><![CDATA[Directorul local este la zi.]]></Text>
   <Text key="MegaDrive_NewFile"><![CDATA[Nou]]></Text>
   <Text key="MegaDrive_ChangedFile"><![CDATA[Actualizat]]></Text>
   <Text key="MegaDrive_Download"><![CDATA[Descarcă din cloud]]></Text>
@@ -160,7 +156,6 @@
   <Text key="MegaAccount_MixedIdentities"><![CDATA[Mixtă]]></Text>
   <Text key="MegaAccount_UseForSelection"><![CDATA[Schimbă identitatea de descărcare…]]></Text>
   <Text key="MegaAccount_NoAvailableQuota"><![CDATA[Conturile MEGA selectate și-au epuizat cota de transfer.]]></Text>
-  <Text key="MegaAccount_QueueIdentityChange"><![CDATA[Schimbă identitatea de descărcare]]></Text>
   <Text key="MegaAccount_QueueAccountInUse"><![CDATA[Oprește descărcările selectate înainte de a le schimba identitatea.]]></Text>
   <Text key="MegaAccount_QueueOnlyFiles"><![CDATA[MEGA accounts can only be assigned to supported public downloads.]]></Text>
   <Text key="MegaAccount_Manage"><![CDATA[Conturi MEGA]]></Text>
@@ -275,7 +270,6 @@ Dacă ieșiți acum, fișierele pot fi corupte la extragere și va trebui să le
   <Text key="Extraction queue"><![CDATA[Extragere coadă]]></Text>
   <Text key="This screen lets you see the status of the files pending of extraction"><![CDATA[Acest ecran vă permite să vedeți starea dosarelor în curs de extragere]]></Text>
   <Text key="if automatic extraction option is enabled"><![CDATA[dacă opțiunea extragerea automată este activată]]></Text>
-  <Text key="Pre-Shared Keys Manager"><![CDATA[Pre-partajare manager Taste]]></Text>
   <Text key="Pre-Shared Key list"><![CDATA[Pre-partajare listă taste]]></Text>
   <Text key="Pre-Shared Keys"><![CDATA[Pre-partajare taste]]></Text>
   <Text key="Pre-Shared Key Manager Description"><![CDATA[Introdu pre-partajaee Cheile de descărcare a fișierelor încărcate cu această opțiune.
@@ -315,7 +309,6 @@ Dacă schimbi opțiunea de "extragere automată", se va aplica la toate fișiere
   <Text key="Show password"><![CDATA[Arată parola]]></Text>
   <Text key="User data"><![CDATA[Date Utilizator (optional)]]></Text>
   <Text key="See logs"><![CDATA[Arată jurnalele]]></Text>
-  <Text key="Decompressor"><![CDATA[Decompresie]]></Text>
   <Text key="minutes"><![CDATA[minute]]></Text>
   <Text key="hours"><![CDATA[ore]]></Text>
   <Text key="Capture links from clipboard"><![CDATA[Capturează Link-urile din clipboard]]></Text>
@@ -358,7 +351,6 @@ Dacă schimbi opțiunea de "extragere automată", se va aplica la toate fișiere
   <Text key="Template path"><![CDATA[Cale șablon]]></Text>
   <Text key="Templates"><![CDATA[Șabloane]]></Text>
   <Text key="Data saved successfully"><![CDATA[Datele au fost salvate cu succes]]></Text>
-  <Text key="You must configure user and password"><![CDATA[Trebuie să configurezi un utilizator și o parolă]]></Text>
   <Text key="File decompressor"><![CDATA[Decompresie Fișier]]></Text>
   <Text key="Information"><![CDATA[Informații]]></Text>
   <Text key="Log_Minimum"><![CDATA[Minim]]></Text>
@@ -370,7 +362,6 @@ Dacă schimbi opțiunea de "extragere automată", se va aplica la toate fișiere
   <Text key="Priority_VeryLow"><![CDATA[Foarte scăzut]]></Text>
   <Text key="Streaming"><![CDATA[Flux]]></Text>
   <Text key="Watch Online"><![CDATA[Vezi online]]></Text>
-  <Text key="Watch Online help link"><![CDATA[Notă despre vezi on-line]]></Text>
   <Text key="Watch Online Note"><![CDATA[Această opțiune "Vezi on-line" vă permite să urmăriți clipuri video online.
     
 Dacă link-ul este un fișier video valid (avi, mkv, flv, mp4, etc), aveți opțiunea de a viziona folosind VLC Player. 
@@ -426,8 +417,6 @@ Mesaj: %ERROR%]]></Text>
   <Text key="Download stopped"><![CDATA[Descarcarea sa oprit cu succes]]></Text>
   <Text key="Invalid links"><![CDATA[Link-ul este nevalid]]></Text>
   <Text key="Links added successfully"><![CDATA[Linkurile sau adăugat cu succes]]></Text>
-  <Text key="If no user and password is specified, downloads will be made as an anonymous user"><![CDATA[Dacă nu este specificat nici un utilizator și o parolă, descărcările se vor face ca un utilizator anonim.]]></Text>
-  <Text key="User and password is not used yet"><![CDATA[Utilizatorul și parola nu este utilizată (lăsal gol, dacă dorești). Toate descărcări sunt realizate ca un utilizator anonim. În viitor aceste domenii pot fi utilizate.]]></Text>
   <Text key="Number of connection explanation"><![CDATA[Valorile indicate vor fi valorile maxime acceptate.
 De exemplu, dacă selectezi 3 conexiuni pe fișier și 5 descărcărcări paralele, va exista un număr maxim de 15 conexiuni.
 Aceste valori vor fi afișate în ecranul principal, în forma A / B, în cazul în care:
@@ -455,10 +444,8 @@ Această aplicație non-oficială este concepută pentru a vă ajuta să descăr
              
 Ești de acord cu termenii de utilizare MEGA?
 Clichează pe "Ajutor" pentru a citi termenii de utilizare.]]></Text>
-  <Text key="Accounts"><![CDATA[Cont]]></Text>
   <Text key="Account"><![CDATA[Cont]]></Text>
   <Text key="Main account"><![CDATA[Contul implicit]]></Text>
-  <Text key="Must configure at least one account"><![CDATA[Trebuie să configurezi cel puțin un cont.]]></Text>
   <Text key="Add new"><![CDATA[Adaugă]]></Text>
   <Text key="Account list empty"><![CDATA[Contul este goală]]></Text>
   <Text key="Account already exists"><![CDATA[Pseudonimul sau e-mail există deja]]></Text>
@@ -474,13 +461,10 @@ Amintește-mi configurația sau modificările eliminate]]></Text>
   <Text key="Delete"><![CDATA[Sterge]]></Text>
   <Text key="Modify"><![CDATA[Modifică]]></Text>
   <Text key="Alias"><![CDATA[Pseudonim]]></Text>
-  <Text key="Go to Accounts tab"><![CDATA[Datele contului sunt gestionate dinn fila "Conturi".]]></Text>
   <Text key="Show password explanation"><![CDATA[Bifează această opțiune și vei vedea parola, pentru a evita erori. După ce este salvat, nu va fi afișat pentru securitate, chiar dacă bifezi această opțiune.]]></Text>
   <Text key="DLC"><![CDATA[DLC]]></Text>
-  <Text key="Open &amp;DLC"><![CDATA[Deschide &DLC/ELC]]></Text>
   <Text key="There is a DLC being processed, please wait"><![CDATA[Prelucrez fișierul DLC / ELC, Așteptă un pic]]></Text>
   <Text key="The DLC could not be loaded. Reason: %REASON"><![CDATA[DLC / ELC nu a putut fi încărcat: %REASON]]></Text>
-  <Text key="The DLC has no valid Mega links"><![CDATA[DLC / ELC nu are nici o legătură MEGA valabilă.]]></Text>
   <Text key="Force download"><![CDATA[Descarcă forțat]]></Text>
   <Text key="About"><![CDATA[Despre MegaDownloader]]></Text>
   <Text key="Thanks for using this app"><![CDATA[Vă mulțumim pentru utilizarea aplicației non-oficiale MEGA.CO.NZ]]></Text>
@@ -518,7 +502,6 @@ Acesta va apărea selectată în mod implicit în ecranul "generatorului ELC".
 Dacă marcați un alt cont ca implicit, contul implicit anterior va fi nemarcat.]]></Text>
   <Text key="ELC Account not found. You need a valid ELC Account configured for this ELC."><![CDATA[Contul ELC nu a fost găsit. Ai nevoie de un cont valid ELC configurează acest cont ELC.]]></Text>
   <Text key="The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library."><![CDATA[Link-ul este un folder cu fișiere %NUM. Primul va fi folosit numai în cazul în care dorești să le utilizezi pe toate, importa link-ul din biblioteca cu fluxuri.]]></Text>
-  <Text key="The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library."><![CDATA[ELC conține fișiere %NUM. Primul va fi folosit numai în cazul în care dorești să le utilizezi toate, importă ELC din biblioteca cu fluxuri.]]></Text>
   <Text key="Do you want to import the configuration for the following ELC accounts?"><![CDATA[Importă configurația pentru următoarele conturi ELC?]]></Text>
   <Text key="optional"><![CDATA[opțional]]></Text>
   <Text key="Multiple ELC"><![CDATA[Multiplu ELC]]></Text>
@@ -533,7 +516,6 @@ Dacă marcați un alt cont ca implicit, contul implicit anterior va fi nemarcat.
   <Text key="A web server password is required to allow LAN access"><![CDATA[Pentru a permite accesul din LAN este necesară o parolă a serverului web.]]></Text>
   <Text key="Add"><![CDATA[Adaugă]]></Text>
   <Text key="AddLinks_CueBanner"><![CDATA[Lipiți aici linkurile MEGA, unul pe linie...]]></Text>
-  <Text key="AddLinks_LinkCount"><![CDATA[%N% legătură(i)]]></Text>
   <Text key="Advice_Connection"><![CDATA[Erori de conexiune. Se reîncearcă automat — nu este necesară nicio acțiune.]]></Text>
   <Text key="Advice_Permanent"><![CDATA[Legătura este moartă sau accesul este interzis. Reîncercarea nu ajută — eliminați sarcina.]]></Text>
   <Text key="Advice_Quota"><![CDATA[Cota de transfer MEGA epuizată. Descărcările vor reveni automat; schimbați IP-ul sau proxy-ul și folosiți "Reîncearcă acum" pentru a continua imediat.]]></Text>
@@ -598,7 +580,6 @@ Dacă marcați un alt cont ca implicit, contul implicit anterior va fi nemarcat.
   <Text key="Warning"><![CDATA[Avertisment]]></Text>
   <Text key="Steganograph&amp;y"><![CDATA[Steganogra&fie]]></Text>
   <Text key="Active downloads"><![CDATA[Descărcări active]]></Text>
-  <Text key="Do not show this message again?"><![CDATA[Nu mai afișa acest mesaj? (Da = nu mai întreba)]]></Text>
   <Text key="ELC discard new account confirm"><![CDATA[Introduceați un cont nou care nu a fost încă salvat. Renunțați la el și încărcați contul selectat?]]></Text>
   <Text key="Enter one or more MEGA links to be hidden"><![CDATA[Introduceți unul sau mai multe linkuri MEGA de ascuns.]]></Text>
   <Text key="Folder_InvalidResponse"><![CDATA[MEGA a returnat un răspuns neașteptat la citirea folderului partajat. Este posibil ca linkul să fi fost șters, să fie privat sau cheia să fie greșită. Verificați că linkul se deschide în browser. Detaliu tehnic: %DETAIL%]]></Text>
@@ -653,12 +634,10 @@ Pentru a utiliza această opțiune, trebuie doar să urmați acești 3 pași sim
   <Text key="The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid."><![CDATA[Nu s-a putut decoda linkul ELC: serverul nu a returnat nicio date. Este posibil ca linkul să fie deteriorat sau contul să fie nevalid.]]></Text>
   <Text key="The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes."><![CDATA[Parola de extragere conține un ghilimele dublu, pe care extractorul 7-Zip integrat nu îl poate transmite în linia de comandă. Extrageți această arhivă cu aplicația 7-Zip completă sau utilizați o arhivă a cărei parolă nu conține ghilimele duble.]]></Text>
   <Text key="The image was created successfully in {0} ms"><![CDATA[Imaginea a fost creată cu succes în {0} ms]]></Text>
-  <Text key="The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it."><![CDATA[Nu s-a putut înregistra protocolul mega://, astfel că linkurile deschise din browser nu vor porni MegaDownloader. Rulați aplicația o dată ca administrator pentru a-l înregistra.]]></Text>
   <Text key="This file is not the first volume of a multipart RAR archive, so there is nothing to extract from it alone. Add the first volume (part1.rar) instead."><![CDATA[Acest fișier nu este primul volum al unei arhive RAR cu mai multe părți, deci nu există nimic de extras din el singur. Adăugați în schimb primul volum (part1.rar).]]></Text>
   <Text key="Visible links"><![CDATA[Linkuri vizibile]]></Text>
   <Text key="Visible links HELP"><![CDATA[Dacă bifați această opțiune, linkurile vor fi vizibile pentru utilizatorul care le preia.
 În caz contrar, va putea descărca linkurile, dar nu le va putea vedea.]]></Text>
-  <Text key="Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image"><![CDATA[Avertisment: imaginea de ieșire a fost creată, dar verificarea datelor a eșuat. Imaginea poate fi prea mică. Încearcă o imagine mai mare.]]></Text>
   <Text key="Warning: data verification failed. The output file has not been created. This may happen if the image is too small, try with a bigger image"><![CDATA[Avertisment: verificarea datelor a eșuat. Fișierul de ieșire nu a fost creat. Acest lucru se poate întâmpla dacă imaginea este prea mică; încercați cu o imagine mai mare.]]></Text>
   <Text key="Warning: image too small, maybe the data is corrupted"><![CDATA[Avertisment: imagine prea mică, este posibil ca datele să fie deteriorate.]]></Text>
   <Text key="Streaming link could not be resolved"><![CDATA[Nu s-a putut rezolva linkul MEGA. Verificați linkul și dacă serverul de streaming rulează.]]></Text>
@@ -676,9 +655,7 @@ Pentru a utiliza această opțiune, trebuie doar să urmați acești 3 pași sim
   <Text key="Schedule_Outside"><![CDATA[În afara intervalului. Modifică sau dezactivează din Opțiuni → Descărcări programate.]]></Text>
   <Text key="Schedule_SaveFailed"><![CDATA[Programarea este activă, dar setările nu au putut fi salvate.]]></Text>
   <Text key="Schedule_Waiting"><![CDATA[Așteaptă intervalul programat]]></Text>
-  <Text key="Preflight_Title"><![CDATA[Previzualizare linkuri]]></Text>
   <Text key="Preflight_Checking"><![CDATA[Se verifică linkurile… Anularea nu adaugă sarcini.]]></Text>
-  <Text key="Preflight_Checked"><![CDATA[Verificare… %N% elemente procesate]]></Text>
   <Text key="Preflight_Search"><![CDATA[Caută fișiere]]></Text>
   <Text key="Preflight_All"><![CDATA[Toate tipurile]]></Text>
   <Text key="Preflight_Video"><![CDATA[Video]]></Text>
@@ -707,14 +684,12 @@ Pentru a utiliza această opțiune, trebuie doar să urmați acești 3 pași sim
   <Text key="Preflight_CheckHighlighted"><![CDATA[Bifează rândurile selectate]]></Text>
   <Text key="Preflight_UncheckHighlighted"><![CDATA[Debifează rândurile selectate]]></Text>
   <Text key="Preflight_InvertHighlighted"><![CDATA[Inversează rândurile selectate]]></Text>
-  <Text key="Preflight_Warming"><![CDATA[%N% linkuri · verificare…]]></Text>
   <Text key="Preflight_Warmed"><![CDATA[%N% linkuri · %F% fișiere verificate]]></Text>
   <Text key="Preflight_Waiting"><![CDATA[Se pregătește verificarea…]]></Text>
   <Text key="Preflight_ProgressParsing"><![CDATA[Se extrag linkurile…]]></Text>
   <Text key="Preflight_ProgressWaiting"><![CDATA[Verificarea în fundal așteaptă…]]></Text>
   <Text key="Preflight_ProgressReading"><![CDATA[Se citește linkul / dosarul… %N% elemente procesate]]></Text>
   <Text key="Preflight_ProgressChecking"><![CDATA[Se verifică fișierele… %N% / %F%]]></Text>
-  <Text key="Preflight_ProgressFailed"><![CDATA[Verificarea în fundal a eșuat. Adăugați linkurile sau verificați din nou.]]></Text>
   <Text key="Preflight_ProgressLinks"><![CDATA[%D% / %T% linkuri procesate]]></Text>
   <Text key="Preflight_BuildingTree"><![CDATA[Se pregătește structura dosarelor…]]></Text>
   <Text key="Preflight_ExpandAll"><![CDATA[Extinde tot]]></Text>

@@ -57,7 +57,7 @@ Public Class Descompresor
                 If Not Extraido.HasValue Then Extraido = 0
                 If Not Extraido2.HasValue Then Extraido2 = 0
                 Extraido += Extraido2
-                lblTamano.Text = PintarTamano(Extraido.Value) & " / " & PintarTamano(Total.Value)
+                lblTamano.Text = Utils.FormatSizeText(Extraido.Value, 1) & " / " & Utils.FormatSizeText(Total.Value, 1)
             End If
             If String.IsNullOrEmpty(lblFichero.Text) Then
                 lblFichero.Text = "-"
@@ -94,28 +94,6 @@ Public Class Descompresor
 
         End If
     End Sub
-
-    Private Function PintarTamano(numBytes As Decimal) As String
-        Dim Dato As String = "B"
-        If numBytes > 1024 Then
-            Dato = "KB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "MB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "GB"
-            numBytes = numBytes / 1024
-        End If
-        If numBytes > 1024 Then
-            Dato = "TB"
-            numBytes = numBytes / 1024
-        End If
-        Return numBytes.ToString("F1") & " " & Dato
-
-    End Function
 
     Public Sub bckActualizador_DoWork(sender As Object, e As DoWorkEventArgs) Handles bckActualizador.DoWork
         Dim worker As BackgroundWorker = CType(sender, BackgroundWorker)

@@ -26,7 +26,6 @@
   <Text key="DriveSubscription_PauseScheduledChecks"><![CDATA[Pause scheduled checks for all subscriptions]]></Text>
   <Text key="DriveSubscription_PauseHint"><![CDATA[Stops the scheduled check for every subscription. Checks you start yourself still work.]]></Text>
   <Text key="DriveSubscription_ScheduledChecks"><![CDATA[Scheduled checks]]></Text>
-  <Text key="DriveSubscription_UseSourceDefaults"><![CDATA[Use the source default]]></Text>
   <Text key="DriveSubscription_CheckSchedule"><![CDATA[Check schedule]]></Text>
   <Text key="DriveSubscription_QueueMode"><![CDATA[When new files appear]]></Text>
   <Text key="DriveSubscription_NewDefaults"><![CDATA[New subscription defaults]]></Text>
@@ -47,7 +46,6 @@
   <Text key="DriveSubscription_Loading"><![CDATA[Loading subscription reports…]]></Text>
   <Text key="DriveSubscription_CheckFailedMessage"><![CDATA[Could not check the bound folders.]]></Text>
   <Text key="DriveSubscription_LoadFailed"><![CDATA[Could not load subscription reports. Choose Refresh to try again.]]></Text>
-  <Text key="DriveSubscription_CheckFailed"><![CDATA[Check failed]]></Text>
   <Text key="DriveSubscription_NoBindings"><![CDATA[Bind a cloud drive folder to a local folder to start checking for changes.]]></Text>
   <Text key="DriveSubscription_SomeChecksFailed"><![CDATA[Some folders could not be checked.]]></Text>
   <Text key="DriveSubscription_NoChecks"><![CDATA[Check a bound folder to create its first report.]]></Text>
@@ -69,11 +67,9 @@
   <Text key="MegaDrive_WaitingQuota"><![CDATA[Waiting for account quota]]></Text>
   <Text key="MegaDrive_RetryDownload"><![CDATA[Retry cloud download]]></Text>
   <Text key="MegaDrive_BindFolder"><![CDATA[Choose a local folder…]]></Text>
-  <Text key="MegaDrive_ChangeBinding"><![CDATA[Change local folder…]]></Text>
   <Text key="MegaDrive_UnbindFolder"><![CDATA[Remove local folder binding]]></Text>
   <Text key="MegaDrive_CheckNew"><![CDATA[Check for new files]]></Text>
   <Text key="MegaDrive_CheckingFolder"><![CDATA[Checking for new and changed files…]]></Text>
-  <Text key="MegaDrive_NoChanges"><![CDATA[The local folder is up to date.]]></Text>
   <Text key="MegaDrive_NewFile"><![CDATA[New]]></Text>
   <Text key="MegaDrive_ChangedFile"><![CDATA[Updated]]></Text>
   <Text key="MegaDrive_Download"><![CDATA[Download from drive]]></Text>
@@ -160,7 +156,6 @@
   <Text key="MegaAccount_MixedIdentities"><![CDATA[Mixed]]></Text>
   <Text key="MegaAccount_UseForSelection"><![CDATA[Change download identity…]]></Text>
   <Text key="MegaAccount_NoAvailableQuota"><![CDATA[The selected MEGA accounts have reached their transfer quota.]]></Text>
-  <Text key="MegaAccount_QueueIdentityChange"><![CDATA[Change download identity]]></Text>
   <Text key="MegaAccount_QueueAccountInUse"><![CDATA[Stop the selected downloads before changing their identity.]]></Text>
   <Text key="MegaAccount_QueueOnlyFiles"><![CDATA[MEGA accounts can only be assigned to supported public downloads.]]></Text>
   <Text key="MegaAccount_Manage"><![CDATA[MEGA accounts]]></Text>
@@ -226,7 +221,6 @@
   <Text key="Quick_StreamingLibrary"><![CDATA[Streaming library]]></Text>
   <Text key="Quick_Logs"><![CDATA[Logs]]></Text>
   <Text key="Detail_Path"><![CDATA[Path]]></Text>
-  <Text key="AddLinks_LinkCount"><![CDATA[%N% link(s)]]></Text>
   <Text key="AddLinks_CueBanner"><![CDATA[Paste MEGA links here, one per line...]]></Text>
   <Text key="Delete from list"><![CDATA[Delete from list]]></Text>
   <Text key="Delete from list and disk"><![CDATA[Delete from list and disk]]></Text>
@@ -320,7 +314,6 @@ If you exit now, the extracted files can be corrupted and you will have to extra
   <Text key="This screen lets you see the status of the files pending of extraction"><![CDATA[This screen lets you see the status of the files pending of extraction]]></Text>
   <Text key="if automatic extraction option is enabled"><![CDATA[if automatic extraction option is enabled]]></Text>
 
-  <Text key="Pre-Shared Keys Manager"><![CDATA[Pre-Shared Keys Manager]]></Text>
   <Text key="Pre-Shared Key list"><![CDATA[Pre-Shared Key list]]></Text>
   <Text key="Pre-Shared Keys"><![CDATA[Pre-Shared Keys]]></Text>
   <Text key="Pre-Shared Key Manager Description">
@@ -363,7 +356,6 @@ If you change the option 'Automatic extraction', it will apply to all files in t
   <Text key="Show password"><![CDATA[Show password]]></Text>
   <Text key="User data"><![CDATA[User data (optional)]]></Text>
   <Text key="See logs"><![CDATA[See logs]]></Text>
-  <Text key="Decompressor"><![CDATA[Decompressor]]></Text>
   <Text key="minutes"><![CDATA[minutes]]></Text>
   <Text key="hours"><![CDATA[hours]]></Text>
   <Text key="Capture links from clipboard"><![CDATA[Capture links from clipboard]]></Text>
@@ -410,7 +402,6 @@ If you change the option 'Automatic extraction', it will apply to all files in t
   <Text key="Template path"><![CDATA[Template path]]></Text>
   <Text key="Templates"><![CDATA[Templates]]></Text>
   <Text key="Data saved successfully"><![CDATA[Data saved successfully]]></Text>
-  <Text key="You must configure user and password"><![CDATA[You must configure an user and a password]]></Text>
   <Text key="File decompressor"><![CDATA[File decompressor]]></Text>
   <Text key="Information"><![CDATA[Information]]></Text>
 
@@ -424,7 +415,6 @@ If you change the option 'Automatic extraction', it will apply to all files in t
 
   <Text key="Streaming"><![CDATA[Streaming]]></Text> 
   <Text key="Watch Online"><![CDATA[Watch online]]></Text>
-  <Text key="Watch Online help link"><![CDATA[Note about 'Watch online']]></Text>
   <Text key="Watch Online Note">
     <![CDATA[This option 'Watch online' lets you watch online videos.
     
@@ -491,8 +481,6 @@ Error details:
   <Text key="Download stopped"><![CDATA[Download stopped successfully]]></Text>
   <Text key="Invalid links"><![CDATA[Invalid links]]></Text>
   <Text key="Links added successfully"><![CDATA[Links added successfully]]></Text>
-  <Text key="If no user and password is specified, downloads will be made as an anonymous user"><![CDATA[If no user and password is specified, downloads will be made as an anonymous user.]]></Text>
-  <Text key="User and password is not used yet"><![CDATA[At this moment the user and password is not used (leave it in blank if you want). All downloads are made as an anonymous user. In the future this fields may be used.]]></Text>
   <Text key="Number of connection explanation">
     <![CDATA[The values indicated will be the maximum accepted values.
 For example if you select 3 connections per file and 5 parallel downloads, there will be a maximum of 15 connections.
@@ -532,10 +520,8 @@ Please click on 'Help' to read them.]]>
   </Text>
 
 
-  <Text key="Accounts"><![CDATA[Accounts]]></Text>
   <Text key="Account"><![CDATA[Account]]></Text>
   <Text key="Main account"><![CDATA[Default account]]></Text>
-  <Text key="Must configure at least one account"><![CDATA[You must configure at least one account.]]></Text>
   <Text key="Add new"><![CDATA[Add new]]></Text>
   <Text key="Account list empty"><![CDATA[Account list empty]]></Text>
   <Text key="Account already exists"><![CDATA[Alias or e-mail already exists]]></Text>
@@ -558,16 +544,13 @@ Remember to save the configuration or the changes will be discarded.]]>
   <Text key="Delete"><![CDATA[Delete]]></Text>
   <Text key="Modify"><![CDATA[Modify]]></Text>
   <Text key="Alias"><![CDATA[Alias]]></Text>
-  <Text key="Go to Accounts tab"><![CDATA[Account data is managed in the tab 'Accounts'.]]></Text>
   <Text key="Show password explanation">
     <![CDATA[If you check this option, you will see the password when typing it, in order to avoid errors. However once it is saved, it won't be displayed for security even if you check this option.]]>
   </Text>
 
   <Text key="DLC"><![CDATA[DLC]]></Text>
-  <Text key="Open &amp;DLC"><![CDATA[Open &DLC/ELC]]></Text>
   <Text key="There is a DLC being processed, please wait"><![CDATA[There is a DLC/ELC being processed, please wait]]></Text>
   <Text key="The DLC could not be loaded. Reason: %REASON"><![CDATA[The DLC/ELC could not be loaded: %REASON]]></Text>
-  <Text key="The DLC has no valid Mega links"><![CDATA[The DLC/ELC doesn't have any valid MEGA link.]]></Text>
   <Text key="Force download"><![CDATA[Force download]]></Text>  
 
   <Text key="About"><![CDATA[About MegaDownloader]]></Text>
@@ -616,9 +599,6 @@ If you mark another account as default, the previous default account will be unm
     <![CDATA[ELC Account not found. You need a valid ELC Account configured for this ELC.]]></Text>
   <Text key="The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library.">
     <![CDATA[The link is a folder with %NUM files. Now only the first will be used, if you want to use all, import the link into the streaming library.]]></Text>
-  <Text key="The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library.">
-    <![CDATA[The ELC contains %NUM files. Now only the first will be used, if you want to use all, import the ELC into the streaming library.]]>
-  </Text>
   <Text key="Do you want to import the configuration for the following ELC accounts?"><![CDATA[Do you want to import the configuration for the following ELC accounts?]]></Text>
   <Text key="optional"><![CDATA[optional]]></Text>
   <Text key="Multiple ELC"><![CDATA[Multiple ELC]]></Text>
@@ -682,7 +662,6 @@ If not, he will be able to download the links but not see them.]]></Text>
   <Text key="Select an existing image as Input image, or enter the image URL"><![CDATA[Select an existing image as "Input image", or enter the image URL.]]></Text>
   <Text key="If the image has a password, enter it. If not, just leave it empty"><![CDATA[If the image has a password, enter it. If not, just leave it empty.]]></Text>
   <Text key="Warning: image too small, maybe the data is corrupted"><![CDATA[Warning: image too small, maybe the data is corrupted.]]></Text>
-  <Text key="Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image"><![CDATA[Warning: The image output was created but the data verification failed. This may happen if the image is too small, try with a bigger image.]]></Text>
   <Text key="Warning: data verification failed. The output file has not been created. This may happen if the image is too small, try with a bigger image"><![CDATA[Warning: data verification failed. The output file has not been created. This may happen if the image is too small, try with a bigger image.]]></Text>
   <Text key="Only ELC and DLC files are supported by drag and drop"><![CDATA[Only .elc and .dlc files are supported by drag & drop.]]></Text>
   <Text key="ELC file is empty"><![CDATA[The ELC file is empty.]]></Text>
@@ -725,8 +704,6 @@ If not, he will be able to download the links but not see them.]]></Text>
   <Text key="The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes."><![CDATA[The extraction password contains a double quote, which the built-in 7-Zip extractor cannot pass on its command line. Extract this archive with the full 7-Zip application, or use an archive whose password has no double quotes.]]></Text>
   <Text key="The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid."><![CDATA[The ELC link could not be decoded: the server did not return any data. The link may be corrupted or the account may be invalid.]]></Text>
   <Text key="The ELC link could not be decoded: no links were found inside. The link may be corrupted."><![CDATA[The ELC link could not be decoded: no links were found inside. The link may be corrupted.]]></Text>
-  <Text key="The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it."><![CDATA[The mega:// protocol could not be registered, so links opened from the browser will not start MegaDownloader. Run the application once as administrator to register it.]]></Text>
-  <Text key="Do not show this message again?"><![CDATA[Do not show this message again?]]></Text>
   <Text key="Active downloads"><![CDATA[Active downloads]]></Text>
   <Text key="Streaming link could not be resolved"><![CDATA[Could not resolve the MEGA link. Please check the link and make sure the streaming server is running.]]></Text>
   <Text key="Could not extract the RAR archive. Check that all volumes are present and that the password is correct."><![CDATA[Could not extract the RAR archive. Check that all volumes are present and that the password is correct.]]></Text>
@@ -743,9 +720,7 @@ If not, he will be able to download the links but not see them.]]></Text>
   <Text key="Schedule_Outside"><![CDATA[Outside the scheduled download window. Change or disable the schedule in Options → Scheduled downloads to start now.]]></Text>
   <Text key="Schedule_SaveFailed"><![CDATA[The schedule is active for this session, but settings could not be saved.]]></Text>
   <Text key="Schedule_Waiting"><![CDATA[Waiting for scheduled window]]></Text>
-  <Text key="Preflight_Title"><![CDATA[Batch link preview]]></Text>
   <Text key="Preflight_Checking"><![CDATA[Checking links in the background… You can cancel without adding tasks.]]></Text>
-  <Text key="Preflight_Checked"><![CDATA[Checking links… %N% entries processed]]></Text>
   <Text key="Preflight_Search"><![CDATA[Search files]]></Text>
   <Text key="Preflight_All"><![CDATA[All types]]></Text>
   <Text key="Preflight_Video"><![CDATA[Video]]></Text>
@@ -774,14 +749,12 @@ If not, he will be able to download the links but not see them.]]></Text>
   <Text key="Preflight_CheckHighlighted"><![CDATA[Check selected rows]]></Text>
   <Text key="Preflight_UncheckHighlighted"><![CDATA[Uncheck selected rows]]></Text>
   <Text key="Preflight_InvertHighlighted"><![CDATA[Invert selected rows]]></Text>
-  <Text key="Preflight_Warming"><![CDATA[%N% links · checking in background…]]></Text>
   <Text key="Preflight_Warmed"><![CDATA[%N% links · %F% files checked]]></Text>
   <Text key="Preflight_Waiting"><![CDATA[Preparing background check…]]></Text>
   <Text key="Preflight_ProgressParsing"><![CDATA[Extracting links…]]></Text>
   <Text key="Preflight_ProgressWaiting"><![CDATA[Background preflight is queued…]]></Text>
   <Text key="Preflight_ProgressReading"><![CDATA[Reading link / folder… %N% items parsed]]></Text>
   <Text key="Preflight_ProgressChecking"><![CDATA[Checking files… %N% / %F%]]></Text>
-  <Text key="Preflight_ProgressFailed"><![CDATA[Background preflight failed. Try adding the links or checking again.]]></Text>
   <Text key="Preflight_ProgressLinks"><![CDATA[%D% / %T% links processed]]></Text>
   <Text key="Preflight_BuildingTree"><![CDATA[Preparing folder list…]]></Text>
   <Text key="Preflight_ExpandAll"><![CDATA[Expand all]]></Text>

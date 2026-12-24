@@ -3,7 +3,6 @@ Imports HttpServer
 Imports System.IO
 Imports HttpServer.Sessions
 Imports HttpServer.HttpModules
-Imports System.IO.Compression
 
 
 Public Class StreamingLibraryModule
@@ -295,34 +294,7 @@ Public Class StreamingLibraryModule
                 responseBody.Append(_VendorCookie)
         End Select
 
-        ComprimirRespuesta(request, response, responseBody.ToString)
-    End Sub
-
-    Private Sub ComprimirRespuesta(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef ResponseBody As String)
-
-        Dim acceptEncoding As String = request.Headers("Accept-Encoding")
-
-        If Not String.IsNullOrEmpty(acceptEncoding) AndAlso acceptEncoding.ToLower.Contains("gzip") Then
-            response.AddHeader("Content-Encoding", "gzip")
-
-
-            Dim bytes As Byte() = Text.UTF8Encoding.UTF8.GetBytes(ResponseBody)
-            Using memWriter As New MemoryStream
-                Using writer As New GZipStream(memWriter, CompressionMode.Compress)
-                    writer.Write(bytes, 0, bytes.Length)
-                    writer.Flush()
-                End Using
-                bytes = memWriter.ToArray
-                response.Body.Write(bytes, 0, bytes.Length)
-            End Using
-        Else
-            ' leaveOpen 保证响应流不被关闭(框架负责其生命周期),同时确定性释放 writer;
-            ' UTF8Encoding(False) 明确不写 BOM
-            Using writer As New StreamWriter(response.Body, New System.Text.UTF8Encoding(False), 1024, leaveOpen:=True)
-                writer.Write(ResponseBody)
-                writer.Flush()
-            End Using
-        End If
+        WebHttpResponse.WriteText(request, response, responseBody.ToString)
     End Sub
 
 #Region "Proceso páginas"
@@ -331,75 +303,12 @@ Public Class StreamingLibraryModule
         Return _RespuestaAjax.Value
     End Function
 
-
-    ' 登录限速:与 WebInterfaceModule 对齐。此前本页密码 POST 无任何限制,
-    ' 虽然服务只监听 127.0.0.1,本机任意进程仍可无限速爆破流媒体库口令。
-    ' 两道闸:并发上限(防打满线程池) + 按来源 IP 分桶的滑动窗口失败锁定。
-    Private Shared ReadOnly _LoginRateLock As New Object
-    Private Shared ReadOnly _LoginFailuresByClient As New Dictionary(Of String, List(Of Date))(StringComparer.Ordinal)
-    Private Shared _ActiveLogins As Integer = 0
-    Private Const MaxConcurrentLogins As Integer = 4
-    Private Const MaxLoginFailuresPerWindow As Integer = 10
-    Private Const LoginFailureWindowSeconds As Integer = 60
-    Private Const MaxTrackedLoginClients As Integer = 256
-
-    Private Shared Function LoginClientKey(ByRef request As HttpServer.IHttpRequest) As String
-        Try
-            If request IsNot Nothing AndAlso request.RemoteEndPoint IsNot Nothing AndAlso request.RemoteEndPoint.Address IsNot Nothing Then
-                Return request.RemoteEndPoint.Address.ToString()
-            End If
-        Catch
-        End Try
-        Return "unknown"
-    End Function
-
-    ''' <summary>失败锁定窗口检查(按来源 IP):窗口内失败次数达到上限则拒绝服务</summary>
-    Private Shared Function LoginLockedOut(ByVal clientKey As String) As Boolean
-        SyncLock _LoginRateLock
-            Dim cutoff As Date = Now.AddSeconds(-LoginFailureWindowSeconds)
-            If _LoginFailuresByClient.Count >= MaxTrackedLoginClients Then
-                Dim stale As New List(Of String)
-                For Each pair As KeyValuePair(Of String, List(Of Date)) In _LoginFailuresByClient
-                    pair.Value.RemoveAll(Function(d) d < cutoff)
-                    If pair.Value.Count = 0 Then stale.Add(pair.Key)
-                Next
-                For Each key As String In stale
-                    _LoginFailuresByClient.Remove(key)
-                Next
-            End If
-            Dim list As List(Of Date) = Nothing
-            If Not _LoginFailuresByClient.TryGetValue(clientKey, list) Then Return False
-            list.RemoveAll(Function(d) d < cutoff)
-            If list.Count = 0 Then
-                _LoginFailuresByClient.Remove(clientKey)
-                Return False
-            End If
-            Return list.Count >= MaxLoginFailuresPerWindow
-        End SyncLock
-    End Function
-
-    Private Shared Sub RecordLoginFailure(ByVal clientKey As String)
-        SyncLock _LoginRateLock
-            Dim list As List(Of Date) = Nothing
-            If Not _LoginFailuresByClient.TryGetValue(clientKey, list) Then
-                list = New List(Of Date)
-                _LoginFailuresByClient(clientKey) = list
-            End If
-            list.Add(Now)
-        End SyncLock
-    End Sub
-
     Private Function ProcesoLogin(ByRef request As HttpServer.IHttpRequest, ByRef response As HttpServer.IHttpResponse, ByRef session As HttpServer.Sessions.IHttpSession) As Boolean
         If request.Param IsNot Nothing Then
             If request.Param.Item("Password") IsNot Nothing AndAlso IsPostBack(request) Then
-                Dim clientKey As String = LoginClientKey(request)
+                Dim clientKey As String = WebLoginThrottle.ClientKey(request)
                 ' 限速:锁定期内或并发超限时直接拒绝,不执行口令比较
-                If LoginLockedOut(clientKey) Then
-                    SetError(Language.GetText("Too many login attempts, please try again later"))
-                    Return True
-                End If
-                If System.Threading.Interlocked.Increment(_ActiveLogins) > MaxConcurrentLogins Then
-                    System.Threading.Interlocked.Decrement(_ActiveLogins)
+                If WebLoginThrottle.IsLockedOut(clientKey) OrElse Not WebLoginThrottle.TryEnter() Then
                     SetError(Language.GetText("Too many login attempts, please try again later"))
                     Return True
                 End If
@@ -414,11 +323,11 @@ Public Class StreamingLibraryModule
                         response.Redirect(PaginaMain)
                         Return False
                     Else
-                        RecordLoginFailure(clientKey)
+                        WebLoginThrottle.RecordFailure(clientKey)
                         SetError(Language.GetText("Invalid password"))
                     End If
                 Finally
-                    System.Threading.Interlocked.Decrement(_ActiveLogins)
+                    WebLoginThrottle.Leave()
                 End Try
             End If
         End If

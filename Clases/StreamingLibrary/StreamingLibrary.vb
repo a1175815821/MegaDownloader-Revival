@@ -93,7 +93,7 @@ Public Class StreamingLibrary
 
     Public Sub LoadXML()
         SyncLock _loadSync
-            Dim filePath As String = If(_sourcePath, ObtenerRutaFicheroConfiguracion())
+            Dim filePath As String = If(_sourcePath, Utils.GetLocalDataFilePath("Library", "StreamingLibrary.xml"))
             Dim document As XmlDocument = Nothing
             Dim recovered As Boolean = False
             Dim transientFailure As Boolean = False
@@ -171,16 +171,10 @@ Public Class StreamingLibrary
         End Get
     End Property
 
-    Friend ReadOnly Property SaveFailureStreak As Integer
-        Get
-            Return System.Threading.Volatile.Read(_SaveFailureStreak)
-        End Get
-    End Property
-
     Public Function TryRecoverFromTransientLock() As Boolean
         Return RecoverUsing(Function()
                                 Dim document As XmlDocument = Nothing
-                                Dim filePath As String = If(_sourcePath, ObtenerRutaFicheroConfiguracion())
+                                Dim filePath As String = If(_sourcePath, Utils.GetLocalDataFilePath("Library", "StreamingLibrary.xml"))
                                 AtomicFile.TryReloadAfterTransientFailure(filePath, _transientBlockedSource, document)
                                 Return document
                             End Function)
@@ -263,7 +257,7 @@ Public Class StreamingLibrary
             End SyncLock
             SyncLock Mutex.GuardarConfig
                 Try
-                    AtomicFile.SaveXml(document, If(_sourcePath, ObtenerRutaFicheroConfiguracion()))
+                    AtomicFile.SaveXml(document, If(_sourcePath, Utils.GetLocalDataFilePath("Library", "StreamingLibrary.xml")))
                     SyncLock _sync
                         System.Threading.Volatile.Write(_SavePending, revision <> _revision)
                         System.Threading.Volatile.Write(_SaveFailureStreak, 0)
@@ -286,17 +280,6 @@ Public Class StreamingLibrary
                 End Try
             End SyncLock
         End SyncLock
-    End Function
-
-    Private Shared Function ObtenerRutaFicheroConfiguracion() As String
-
-        Dim PathLog As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MegaDownloader/Library")
-
-        If Not System.IO.Directory.Exists(PathLog) Then
-            System.IO.Directory.CreateDirectory(PathLog)
-        End If
-        PathLog = Path.Combine(PathLog, "StreamingLibrary.xml")
-        Return PathLog
     End Function
 
 
