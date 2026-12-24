@@ -92,6 +92,42 @@ try {
 
 Write-Host "Verified $($dllFiles.Count) embedded DLLs, MEGA SDK initialization, sign-in dialog and ZIP contents."
 
+if (-not ('MegaDownloaderRelease.WindowEnumerator' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace MegaDownloaderRelease {
+    public static class WindowEnumerator {
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+        public static string FindTitle(int processId, string pattern) {
+            string found = null;
+            EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
+                uint owner;
+                GetWindowThreadProcessId(hWnd, out owner);
+                if (owner == (uint)processId && IsWindowVisible(hWnd)) {
+                    var text = new StringBuilder(512);
+                    GetWindowText(hWnd, text, text.Capacity);
+                    string title = text.ToString();
+                    if (System.Text.RegularExpressions.Regex.IsMatch(title, pattern)) {
+                        found = title;
+                        return false;
+                    }
+                }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+    }
+}
+'@
+}
+
 function Test-MainWindow([string]$Path) {
     $process = Start-Process -FilePath $Path -WorkingDirectory (Split-Path -Parent $Path) -PassThru
     try {
@@ -99,8 +135,9 @@ function Test-MainWindow([string]$Path) {
         do {
             $process.Refresh()
             if ($process.HasExited) { throw "Application exited before showing its main window: $Path ($($process.ExitCode))" }
-            if ($process.MainWindowTitle -match '^MegaDownloader v\d') {
-                Write-Host "Started: $Path ($($process.MainWindowTitle))"
+            $title = [MegaDownloaderRelease.WindowEnumerator]::FindTitle($process.Id, '^MegaDownloader v\d')
+            if ($title) {
+                Write-Host "Started: $Path ($title)"
                 return
             }
             Start-Sleep -Milliseconds 200

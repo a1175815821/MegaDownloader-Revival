@@ -209,7 +209,7 @@ u-RU-Language.xml" />
 3. 更新 `My Project/AssemblyInfo.vb` 中的 `AssemblyVersion` 与 `AssemblyFileVersion`，以及 `MegaDownloader.vbproj` 中的 `ApplicationVersion`；同步三种语言 README 的当前版本亮点（根目录英文、简体中文、俄语）
 4. 在 `Resources/InternalConfig.xml`（Base64 编码）中更新 `VERSION_MEGADOWNLOADER` 与 `VERSION_UPDATE`
 5. 更新 `docs/version.xml` 中的 `<Version>`
-6. 按下方结构准备发行说明；CI 会先自动生成，发布后可在 GitHub Release 页面编辑
+6. 按下方结构在 `docs/RELEASE-<version>.zh-CN.md` 准备发行说明；CI 会先自动生成，发布后把准备好的说明填到 GitHub Release 页面
    界面变化时更新原生截图，使用 [Tests/README.md](../Tests/README.md) 说明的隔离界面夹具。
 7. 创建 Git Tag 并推送，CI 会自动构建产物并创建 GitHub Release：
 
@@ -221,10 +221,10 @@ git push origin v<version>
 
 CI 在 tag `v*` 上会自动：
 - 构建 Release 配置
-- 校验单文件版的 15 个内嵌 DLL 是否齐全（缺失则构建失败，避免发出「双击没反应」的包）
+- 运行 `Tests\Stage-ReleaseAssets.ps1 -TestStartup`：逐字节校验 19 个内嵌依赖（15 个托管 DLL、x64 账号模块与 VC++ 运行库）及 SDK 许可证，初始化 MEGA SDK 与登录对话框，并实际启动单文件 exe 与解压后的 ZIP 直到主窗口出现
 - 打包为 zip 并上传 GitHub Release
 
-ZIP 使用明确文件清单：主程序、15 个依赖 DLL 与 `MegaDownloader.exe.config`。正式公布前，检查已发布 ZIP 恰好包含这 17 个文件、其中的 EXE 与单文件资产一致，且没有混入日志、PDB、用户配置、临时截图或本地工具文件。资产继续使用原有名称：`MegaDownloader.exe` 与 `MegaDownloader-Revival-win-x86.zip`。
+ZIP 使用明确文件清单：`MegaDownloader.exe`、`MegaDownloader.exe.config` 与 `MEGA-SDK-LICENSE.txt`（共 3 个文件）；SDK 许可证同时内嵌在单文件 exe 中。正式公布前，检查已发布 ZIP 恰好包含这 3 个文件、其中的 EXE 与单文件资产一致，且没有混入日志、PDB、用户配置、临时截图或本地工具文件。资产继续使用原有名称：`MegaDownloader.exe` 与 `MegaDownloader-Revival-win-x86.zip`。
 
 ### 发布说明怎么写
 

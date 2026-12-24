@@ -372,12 +372,6 @@ Public Class Main
             Me.Visible = True
         End If
 
-        ' F5:启动时不再静默写入 mega:// 注册表(行为检测误报的候选触发点)。
-        ' 仅在未注册、未选择"不再提示"且非静默/非测试夹具时询问一次。
-        If My.MyApplication.Main_Form Is Me AndAlso Not Silent Then
-            PromptMegaProtocolRegistration()
-        End If
-
     End Sub
 
     ''' <summary>
@@ -555,6 +549,12 @@ Public Class Main
         Log.WriteInfo("Start process finished")
         LogStartupStage("startup ready")
         If _startupQueueCompletion IsNot Nothing Then _startupQueueCompletion.TrySetResult(True)
+
+        ' F5:启动时不再静默写入 mega:// 注册表(行为检测误报的候选触发点)。
+        ' 主窗口完成启动后再询问一次，避免阻塞标题栏、队列恢复与首屏初始化。
+        If My.MyApplication.Main_Form Is Me AndAlso Not IsSilent() Then
+            Me.BeginInvoke(New Action(AddressOf PromptMegaProtocolRegistration))
+        End If
     End Sub
 
     Private Sub ApplyRuntimeDownloadSettings()

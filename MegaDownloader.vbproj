@@ -26,7 +26,7 @@
     <UpdateEnabled>false</UpdateEnabled>
     <MapFileExtensions>true</MapFileExtensions>
     <ApplicationRevision>0</ApplicationRevision>
-    <ApplicationVersion>2.6.8.0</ApplicationVersion>
+    <ApplicationVersion>2.6.9.0</ApplicationVersion>
     <IsWebBootstrapper>false</IsWebBootstrapper>
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>false</BootstrapperEnabled>
@@ -462,19 +462,11 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Resources\addlink.png" />
-    <EmbeddedResource Include="Resources\config.png" />
     <None Include="Resources\icono.ico" />
     <EmbeddedResource Include="Resources\InternalConfig.xml">
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="Resources\pause.png" />
-    <EmbeddedResource Include="Resources\play.png" />
     <EmbeddedResource Include="Resources\Language\hu-HU-Language.xml" />
-    <EmbeddedResource Include="Resources\stop.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\download.png" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="HttpModule\Template\XmlTemplateData.xml">
@@ -511,9 +503,6 @@
     <EmbeddedResource Include="HttpModule\Template\StreamingLibraryTemplateData.htm">
       <SubType>Designer</SubType>
     </EmbeddedResource>
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\collaborate.png" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="HttpModule\Template\StreamingLibraryTemplateLogin.htm">

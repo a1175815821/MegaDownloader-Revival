@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img alt="Download latest release" src="https://img.shields.io/badge/Free%20download-Latest-FF6B1F?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="docs/CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/Changelog-2.6.8-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
+  <a href="docs/CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/Changelog-2.6.9-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
 </p>
 
 <p align="center"><sub><b>English</b> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.ru-RU.md">Русский</a></sub></p>
@@ -33,7 +33,7 @@
 2. Copy a MEGA link — the app detects it automatically.
 3. Confirm the link → choose files → start the download.
 
-> v2.6.8: a review-fix round — settings reopen, Reset semantics, extraction cancel on delete, shutdown-safe extraction, subscription conflict isolation, disk-space admission, per-task archive passwords and update-check de-bouncing, plus restored streaming library management.
+> v2.6.9: a feature release — Web remote 2.0 (11 languages, queue actions, auth hardening), mega:// protocol opt-in, and a broad hardening round across downloads, extraction, hidden links, settings and subscriptions.
 
 <table>
 <tr>
@@ -46,7 +46,17 @@
 
 ---
 
-## ✨ What's new in 2.6.8
+## ✨ What's new in 2.6.9
+
+- **Web remote 2.0** — the built-in browser page now speaks all 11 UI languages, fits phones (safe areas, 16px inputs, aria-live), updates the DOM incrementally, and adds link preview, a recent-log viewer, browser notifications and speed presets. Queue actions (pause/resume/retry/delete, retry-all-failed, clear completed, speed limit, quota retry) go through POST + CSRF. Sessions use HttpOnly/SameSite cookies, per-IP login lockout, an absolute lifetime cap and idle sliding expiry; security headers and no-store responses cover API and page traffic. Streaming-library pages load bundled jQuery/DataTables with no CDN.
+- **`mega://` is opt-in now** — the app no longer writes the protocol registration silently at startup. On first launch it asks once with Register / Skip / Never ask; Settings has an explicit toggle, and the read/unregister path is HKCU-only.
+- **Downloads & extraction** — stopping/disposing now wakes workers blocked in socket reads; changing the speed limit wakes throttled sleeps; throttle accounting is atomic; staged extraction files are length-checked, compound archives (`.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`, `.gz`, `.bz2`, `.xz`, `.zst`) go through 7-Zip, `.partN.rar` volumes parse correctly, and archives with different passwords are queued separately.
+- **Hidden links & clipboard** — tokens are tracked per placeholder, undo/paste-back/cut/drag reorder restores the matching snapshot, every copy of a repeated URL is encoded, and clipboard text copied while a dialog is open is queued for replay instead of dropped.
+- **Settings & subscriptions** — saving rolls back on error/early exit, backup recovery is announced once, ACL denial is distinguished from a transient lock, and an undecryptable web password asks for re-entry. A failing subscription item no longer aborts the scan round or consumes the daily slot; parent renames refresh delivered paths.
+- **Cleanup & docs** — removed unused image resources, synced the three READMEs, release notes, changelog, Web-remote checklist and maintainer release steps.
+- **Verified** — 79 regression cases, **1,784 assertions** and the UI-only suite (372 assertions) all pass. [Full changelog](docs/CHANGELOG.md).
+
+## What was new in 2.6.8
 
 - **Review-fix round (8 user-visible defects)** — reopening Settings no longer resurrects edits you cancelled; context-menu **Reset** now keeps resume progress for quota failures and skips permanent (dead-link) failures instead of wiping the partial file; deleting a task that is currently extracting actually stops the extraction and rolls its output back instead of leaving orphan files; closing the app mid-extraction no longer marks the task as failed (it resumes on next start, like a power cut); a cloud-subscription folder conflict no longer aborts the whole scheduled check round; the disk-space check no longer rejects small downloads that plainly fit; the same archive queued by two tasks with different passwords no longer loses the second password; and rapid clicks on “Check for updates” no longer stack up multiple result dialogs.
 - **Streaming library management restored** — Save / Delete / Open VLC on the Manage page failed with “Forbidden”; they now go through POST + CSRF.
@@ -55,22 +65,13 @@
 - **Dialog Enter keys fixed** — Enter in the Settings and preflight search boxes runs the search instead of saving/adding by accident.
 - **Verified** — 66 regression cases, **1,476 assertions** and the UI-only suite (372 assertions) all pass. [Full changelog](docs/CHANGELOG.md).
 
-## What was new in 2.6.7
-
-- **Public folder subscriptions** — in the add-links preview, select a folder inside a public share and choose “Subscribe to this folder…”. Keep the current batch as an ordinary download, and decide separately whether the subscription backfills existing files or only follows future additions and updates. Before saving, the dialog shows how many files match, how many are already queued or delivered, and exactly how many will be added now.
-- **A download identity per subscription** — each public subscription downloads anonymously or with one of your MEGA accounts. The share is always checked through its public link, so a signed-out account never hides new files; a task waiting for that account shows “Waiting for MEGA sign-in”. Changing the identity affects only files queued afterwards.
-- **One subscriptions window** — the source list gains “Public shares”, so public and per-account cloud subscriptions are managed side by side: changes and status per file, check now, edit, open the delivered file, or unsubscribe without deleting queued tasks or local files.
-- **Account downloads cover public folder files** — a file inside a public folder can now be transferred by the chosen MEGA account, not only standalone public file links.
-- **Faster downloads and completion** — pooled buffers and AES-NI batch decryption on the download path, plus whole-chunk CBC and parallel MetaMAC verification: a 512 MiB file now verifies in about 0.2 s instead of 3.6 s, and the queue stays responsive with large task lists.
-- **Verified** — 64 regression cases, **1,453 assertions** and the UI-only suite (372 assertions) all pass. [Full changelog](docs/CHANGELOG.md).
-
 ## 📦 Download options and requirements
 
 Choose either file from [Releases](../../releases/latest):
 
 | File | Choose it when… |
 | --- | --- |
-| **`MegaDownloader.exe`** (single file) | You want the simplest path: download and double-click — all 15 dependency DLLs are embedded |
+| **`MegaDownloader.exe`** (single file) | You want the simplest path: download and double-click — all dependencies are embedded — 15 managed DLLs plus the x64 MEGA account module and its VC++ runtime |
 | **`MegaDownloader-Revival-win-x86.zip`** (portable) | You prefer an archive: extract it and run the executable |
 
 Requires Windows 7 SP1 or later and .NET Framework 4.8 (built into Windows 10 1903+; older systems are offered the installer). No installer or admin rights are needed.
@@ -110,7 +111,7 @@ Besides clipboard detection, links can be added by dragging them onto the window
 - **Collapsible details** — queue stats, task list and details that yield space on narrow windows
 - **Dark / light themes** — follows the system, or set manually
 - **11 UI languages** — English · Español · 简体中文 · 繁體中文 · Русский · Français · Deutsch · Italiano · Português (BR) · Magyar · Română
-- **Web interface** — built-in HTTP server; add tasks and watch progress from a browser, enable LAN access to push downloads from your phone
+- **Web interface 2.0** — built-in HTTP server with an 11-language, phone-friendly page; queue actions, speed limit, quota retry, recent log, link preview and notifications; enable LAN access to push downloads from your phone (v2.6.9)
 
 **Extras**
 
@@ -177,7 +178,7 @@ MegaDownloader is a MEGA download manager by Spanish developer **Andres Soliño*
 
 This repository brings it back: v1.8 was decompiled to recover the source, and fixes and refactoring have continued on that basis — **200+ fixes and hardening** so far (crashes, silent data loss, security, compatibility), released regularly under semantic versioning.
 
-| | Original v1.8 (abandoned 2018) | **This repo, v2.6.8** |
+| | Original v1.8 (abandoned 2018) | **This repo, v2.6.9** |
 | --- | --- | --- |
 | New `mega.nz/file` / `/folder` links | ❌ not recognised | ✅ supported since v1.9 |
 | MEGA quota exhausted | hangs / errors out | ✅ auto pause + countdown resume (v2.5) |
@@ -286,7 +287,7 @@ See [CONTRIBUTING](docs/CONTRIBUTING.md) for the contribution workflow, code sty
 | [CONTRIBUTING](docs/CONTRIBUTING.md) | Contribution process, coding style, release process |
 | [SECURITY](SECURITY.md) | How to report a vulnerability |
 | [CODE OF CONDUCT](CODE_OF_CONDUCT.md) | Community expectations |
-| [Release notes 2.6.8](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.8) | Highlights and downloads for v2.6.8 |
+| [Release notes 2.6.9](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.9) | Highlights and downloads for v2.6.9 |
 
 The README is maintained in three languages; CONTRIBUTING exists in English and Simplified Chinese, the CHANGELOG in Simplified Chinese. If you update one, please update the others:
 

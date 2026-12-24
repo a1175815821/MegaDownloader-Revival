@@ -21,24 +21,21 @@
 - [x] 队列级批量动作：`reintentarfallidos`（只重置非永久失败，同「重试全部失败」）、`limpiarcompletados`（仅移出列表，同「清理已完成」）；页面在有可重试失败 / 已完成任务时显示按钮。
 - [x] 页面：调度窗口状态行（窗口内/外提示，解释为何现在恢复不了）；状态过滤 chip（全部/进行中/等待/失败/已完成）+ 名称搜索；失败与下载中的包默认展开，展开状态存 `localStorage`；轮询快照比较忽略 `hora` 减少无谓重绘；连续 2 次轮询失败显示「连接断开，重试中」；仍全部 `textContent` 渲染，无 `innerHTML`。
 
-## 2. 待办（按优先级）
+## 2. 后续批次（2026-12-24 收口）
 
-### P0 — 下一轮先做
+### P0 / P1 — 已全部完成（2.6.9）
 
-- [ ] **流媒体库两个页面去 CDN**：`HttpModule/Template/StreamingLibraryTemplateData.htm`（jQuery 使用很轻，可直接改原生 fetch/DOM）与 `StreamingLibraryManagerTemplateData.htm`（jQuery + DataTables 1.9 + jquery.cookie + editor.datatables.net CSS，还需替换外链 VLC 图标）。验收：两页无任何外链域名，在断外网环境可用；`/manage`、`/ajax` 的现有回归不断；保留另一条工作线已加的 `dataType: 'json'` / `pendingSave` 处理。
-- [ ] **页面文案本地化**：页面目前为英文。服务端已有 `Language.GetText`（`_Language` 字段在模块里已传入），把按钮/状态标签整理成键，渲染主页面时注入 `var L10N = {...}`，JS 按 `L(key, fallback)` 取；缺失键回落英文并逐步补进 11 个语言包。验收：切换应用语言后刷新页面文案随之变化；回归检查 `L10N` 注入与转义。
-- [ ] **配额失败的远程处置**：快照里已有 `cuota`（`FailedByQuota`），页面只显示全局倒计时。补：文件行标出「配额失败」、提供「配额恢复后重试（Retry now）」按钮，复用桌面 `Quota_RetryNow` 的语义（清配额标记 + 重置失败文件）；需在 Main 增加一个受控方法，不要在 Web 层直接改 Fichero。
+- [x] **流媒体库两个页面去 CDN**：`StreamingLibraryTemplateData.htm` 与 `StreamingLibraryManagerTemplateData.htm` 改为引用包内 `HttpModule/Template/vendor/`（jQuery 1.8.2 / DataTables / jquery.cookie），模块无需会话即可下发静态资源，登录页也能加载；DataTables 排序图标改为内联 SVG，移除 `/images/*.png` 外链。
+- [x] **页面文案本地化**：渲染主页面与登录页时注入 `L10N`；新增 82 个 `WebRemote_*` 键并同步到 11 个语言包；缺失键回落英文。
+- [x] **配额失败的远程处置**：快照标记配额失败文件；新增受控远程动作「配额恢复后重试」，复用 `ClearQuota + WakeQuotaFailedItems` 语义。
+- [x] **远程看失败原因 / 最近事件**：`Log` 增加脱敏环形缓冲，新增只读接口 `/ajax_log`，页面提供可折叠「最近日志」。
+- [x] **加链反馈加深**：新增 `/ajax_preview`，返回展开后的文件数 / 文件夹名，页面在添加前显示预览。
+- [x] **浏览器通知**：队列完成 / 新增失败 / 配额恢复时通过 Notification API 提醒，授权失败静默回落页面提示。
+- [x] **限速预设与显示**：页面提供 0 / 256 KB/s / 512 KB/s / 1 MB/s / 2 MB/s 快捷键与当前上限 pill。
+- [x] **移动端细节**：快照增量渲染与请求中 guard；`aria-live` 提示；安全区留白；16px 输入框。
+- [x] **鉴权深度**：`HttpModule/WebAuthSession.vb` 自管 `HttpOnly + SameSite=Lax` 会话 cookie（远控与流媒体库共用），按来源 IP 锁定登录失败，会话绝对上限 + 闲置滑动超时；流媒体库超时可通过 `ServidorStreamingTimeout` 配置。
 
-### P1 — 体验与可运维性
-
-- [ ] **远程看失败原因/最近事件**：页面现在只有错误文本。若要排障，在 Main/Log 增加环形缓冲（最近 N 条 Info/Warning/Error）并暴露只读接口 `/ajax_log`，页面加可折叠「最近日志」；注意脱敏（不输出路径口令、不输出分享链接密钥）。
-- [ ] **加链反馈加深**：`/ajax_addlink` 目前只回文本结果。可先调用 `URLProcessor.ProcessURLs` 预检并返回展开后的文件数/文件夹名，页面在「添加」前显示预览；失败时给出具体链接行号。
-- [ ] **浏览器通知**：页面打开时用 Notification API 在「队列完成 / 新增失败 / 配额恢复」时提醒；需用户手势授权，失败静默回落页面提示。
-- [ ] **限速预设与显示**：输入框旁加 0 / 256 KB/s / 512 KB/s / 1 MB/s / 2 MB/s 快捷键；限速生效时在顶部状态 pill 旁显示当前上限。
-- [ ] **移动端细节**：大量任务时的列表渲染（当前每次快照重建全部包）；按钮请求中的 loading 态；`aria-live` 提示；安全区（`env(safe-area-inset-*)`）留白。
-- [ ] **鉴权深度**：`HttpServer` 旧库的会话 cookie 不支持 `HttpOnly` / `SameSite`（`ResponseCookie` 无这两个属性）。要补需在 `ServidorWebController` 换会话存储/自签 cookie，或升级/替换会话层；同时在页面侧保持所有状态变更 POST + CSRF（现状已满足）。登录失败锁定目前是进程级滑动窗口，可按来源 IP 分开。
-
-### P2 — 架构与长期
+### P2 — 架构与长期（未做，保留记录）
 
 - [ ] **接口版本化 + Token 鉴权**：给脚本/手机原生客户端一条可撤销的 Bearer token（独立于网页会话），`/ajax_queue` 等返回结构化版本号；网页会话与 token 分开审计。
 - [ ] **推送替代轮询**：`/ajax_queue` 目前 2.5s 轮询；任务多或需要实时进度时可加 SSE（`/events`）或长轮询，保留轮询作降级。
@@ -46,12 +43,10 @@
 - [ ] **HTTPS**：`HttpServer` 有 `Start(IPAddress, port, X509Certificate, ...)` 重载；LAN 访问时可在设置里提供自签证书选项（手机浏览器需信任提示），默认仍走回环 + 口令。
 - [ ] **页面自动化测试**：现在只有 HTTP 层 + 字符串断言；可加无头浏览器（或 jsdom）把「过滤、展开、按钮→POST→刷新」跑一遍，防止 JS 回归。
 
-## 3. 明确没做的
+## 3. 没做的部分
 
-- 流媒体库两个页面的 CDN 去除（P0-1）——本轮聚焦远控，未动；`StreamingLibraryManagerTemplateData.htm` 同时有另一条工作线的未提交改动，重写时需保留。
-- 页面本地化（P0-2）。
-- 所有 P1/P2 项。
-- 未提交到 git；工作区中还包含另一条工作线的未提交改动（`Clases/StreamingLibrary/*`、`Forms/Main.Scheduling.vb`、`Tests/ReviewFixRegressionTests.cs`、语言包等），本清单对应的代码不依赖它们的新增接口。
+- 仅保留上面的 P2 长期项；P0 / P1 已在 2.6.9 全部落地并随版本发布。
+- `HttpServer` 本身的旧会话层未替换：新会话 cookie 由 `WebAuthSession` 自行管理，页面侧仍保持所有状态变更 POST + CSRF。
 
 ## 4. 验证记录（2026-12-21）
 
@@ -59,3 +54,8 @@
 - 页面脚本：`node --check` 通过。
 - 回归：`remote_queue_actions` 30 断言、`remote_add_links_error` 3、`remote_start_reasons` 4，共 37 断言通过；全量 **75 用例 / 1702 断言全部通过**（上一版 1682，新增断言来自 `remote_queue_actions`）。
 - 涉及文件：`Clases/IDownloaderService.vb`、`Forms/Main.vb`、`HttpModule/WebInterfaceModule.vb`、`HttpModule/Template/XmlTemplateData.xml`、`Tests/DeliveryAuditRegressionTests.cs`、`docs/audits/WEB-REMOTE-2.0-CHECKLIST-2026-12-21.zh-CN.md`、`docs/audits/README.md`。
+
+## 5. 收口验证（2026-12-24）
+
+- 2.6.9 发布前 Release 完整回归通过 **79 个用例、1784 项断言**；界面专项 372 项断言通过。
+- Web 远控相关用例：`remote_queue_actions`（队列 / 动作 / 限速 / 本地化 / 预览 / 日志）、`remote_add_links_error`、`remote_start_reasons`、`web_session_absolute_cap`、`library_save_pending`、`library_http_json`、`library_save_suspend`。
