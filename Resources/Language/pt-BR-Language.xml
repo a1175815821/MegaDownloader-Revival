@@ -549,6 +549,7 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="AddLinks_CueBanner"><![CDATA[Cole os links do MEGA aqui, um por linha...]]></Text>
   <Text key="Advice_Connection"><![CDATA[Erros de conexão. Tentando novamente automaticamente — nenhuma ação necessária.]]></Text>
   <Text key="Advice_Permanent"><![CDATA[O link está morto ou o acesso é proibido. Tentar novamente não ajudará — remova a tarefa.]]></Text>
+  <Text key="Advice_Integrity"><![CDATA[Falha na verificação de integridade do arquivo. Reinicie manualmente o download desde o início.]]></Text>
   <Text key="Advice_Quota"><![CDATA[Cota de transferência do MEGA esgotada. Os downloads serão retomados automaticamente; troque o IP ou o proxy e use "Tentar novamente agora" para continuar imediatamente.]]></Text>
   <Text key="Allow LAN access"><![CDATA[Permitir acesso pela LAN]]></Text>
   <Text key="Archive is incomplete: one or more volumes are missing"><![CDATA[O arquivo está incompleto: falta um ou mais volumes.]]></Text>
@@ -778,7 +779,7 @@ Caso contrário, ele poderá baixar os links, mas não vê-los.]]></Text>
   <Text key="Delete_UnverifiedOutputConfirm"><![CDATA[These {COUNT} downloaded file(s) come from older links without an integrity checksum, so their ownership cannot be verified automatically. Delete them anyway? Files with the same name and size in the task folder will be removed.]]></Text>
   <Text key="Delete_UnverifiedOutputKept"><![CDATA[Operation cancelled. No tasks or files were deleted.]]></Text>
   <Text key="Delete_OutputOwnershipChanged"><![CDATA[Alguns arquivos locais foram mantidos porque não foi possível confirmar que pertenciam aos downloads selecionados.]]></Text>
-  <Text key="Downloads_Failed_Banner"><![CDATA[Downloads com falha: %N%. Clique com o botão direito em uma linha afetada para ver os detalhes ou tente novamente abaixo.]]></Text>
+  <Text key="Downloads_Failed_Banner"><![CDATA[Downloads com falha: %N%. Clique com o botão direito em uma linha afetada para ver os detalhes.]]></Text>
   <Text key="Preflight_SubscribeDirectory"><![CDATA[Subscribe to this folder…]]></Text>
   <Text key="Preflight_ViewSubscription"><![CDATA[View subscription]]></Text>
   <Text key="Preflight_Subscribed"><![CDATA[Subscribed]]></Text>

@@ -514,6 +514,7 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="AddLinks_CueBanner"><![CDATA[Illessze ide a MEGA-linkeket, soronként egyet...]]></Text>
   <Text key="Advice_Connection"><![CDATA[Kapcsolódási hibák. Automatikus újrapróbálkozás — nincs szükség beavatkozásra.]]></Text>
   <Text key="Advice_Permanent"><![CDATA[A link halott vagy a hozzáférés tiltott. Az újrapróbálkozás nem segít — távolítsa el a feladatot.]]></Text>
+  <Text key="Advice_Integrity"><![CDATA[A fájl épségének ellenőrzése sikertelen. Indítsa újra kézzel a letöltést az elejéről.]]></Text>
   <Text key="Advice_Quota"><![CDATA[A MEGA átviteli kvóta kimerült. A letöltések automatikusan folytatódnak; változtassa meg az IP-t vagy a proxyt, és használja az "Újrapróbálkozás most" gombot az azonnali folytatáshoz.]]></Text>
   <Text key="Allow LAN access"><![CDATA[LAN-hozzáférés engedélyezése]]></Text>
   <Text key="Archive is incomplete: one or more volumes are missing"><![CDATA[Az archívum hiányos: egy vagy több kötet hiányzik.]]></Text>
@@ -744,7 +745,7 @@ Egyébként le tudja tölteni a linkeket, de nem látja azokat.]]></Text>
   <Text key="Delete_UnverifiedOutputConfirm"><![CDATA[These {COUNT} downloaded file(s) come from older links without an integrity checksum, so their ownership cannot be verified automatically. Delete them anyway? Files with the same name and size in the task folder will be removed.]]></Text>
   <Text key="Delete_UnverifiedOutputKept"><![CDATA[Operation cancelled. No tasks or files were deleted.]]></Text>
   <Text key="Delete_OutputOwnershipChanged"><![CDATA[Néhány helyi fájl megmaradt, mert nem sikerült igazolni, hogy a kijelölt letöltésekhez tartoznak.]]></Text>
-  <Text key="Downloads_Failed_Banner"><![CDATA[Sikertelen letöltések: %N%. A részletekért kattintson jobb gombbal egy sikertelen sorra, vagy próbálja újra alább.]]></Text>
+  <Text key="Downloads_Failed_Banner"><![CDATA[Sikertelen letöltések: %N%. A részletekért kattintson jobb gombbal egy sikertelen sorra.]]></Text>
   <Text key="Preflight_SubscribeDirectory"><![CDATA[Subscribe to this folder…]]></Text>
   <Text key="Preflight_ViewSubscription"><![CDATA[View subscription]]></Text>
   <Text key="Preflight_Subscribed"><![CDATA[Subscribed]]></Text>

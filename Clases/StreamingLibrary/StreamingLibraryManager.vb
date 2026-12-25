@@ -147,7 +147,7 @@ Public Class StreamingLibraryManager
 		Dim Libraries As New List(Of String)
 		
 		
-		Dim regx As New Regex("<(?<Tag>ExportedXML)>(?<Content>.*?)</\1>", RegexOptions.IgnoreCase)
+		Dim regx As New Regex("<(?<Tag>ExportedXML)>(?<Content>.*?)</\1>", RegexOptions.IgnoreCase Or RegexOptions.Singleline)
 		Dim matches As MatchCollection = regx.Matches(data)
 		
 		For Each match As Match In matches

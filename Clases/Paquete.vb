@@ -138,7 +138,7 @@ Public Class Paquete
             VelocidadKBs = Math.Round(TotalVelocidad, 2)
 
             If TamanoBytes = 0 Then
-                Porcentaje = 0
+                Porcentaje = If(EstadoDescarga = Estado.Completado, 100D, 0D)
             Else
                 Porcentaje = CDec(100 * TotalDesc / Total)
             End If
@@ -151,7 +151,7 @@ Public Class Paquete
             Dim SegundosRestantes As Double = BytesRestantes / (1024 * VelocidadKBs)
             Dim t As TimeSpan = TimeSpan.FromSeconds(SegundosRestantes)
 
-            If SegundosRestantes > 3600 Then
+            If t.TotalHours >= 1 Then
                 TiempoEstimadoDescarga = String.Format("{0:D2}h:{1:D2}m:{2:D2}s",
                                             (t.Days * 24) + t.Hours,
                                             t.Minutes,
@@ -438,7 +438,7 @@ Public Class Paquete
 
 
         Integer.TryParse(LeerNodo(XML, "Prioridad", "0"), Prioridad)
-        Decimal.TryParse(LeerNodo(XML, "Porcentaje", "0"), Porcentaje)
+        Porcentaje = Fichero.ReadQueueDecimal(LeerNodo(XML, "Porcentaje", "0"))
         Long.TryParse(LeerNodo(XML, "TamanoBytes", "0"), TamanoBytes)
 
         Dim nodes As XmlNodeList = XML.SelectNodes("ListaFicheros/Fichero")
@@ -531,7 +531,7 @@ Public Class Paquete
             NodoPaq.AppendChild(XML.CreateElement("ExtraccionFicheroPasswordHash")).InnerText = Utils.SecretFingerprint(ExtraccionFicheroPassword)
         End If
         NodoPaq.AppendChild(XML.CreateElement("Prioridad")).InnerText = Prioridad.ToString
-        NodoPaq.AppendChild(XML.CreateElement("Porcentaje")).InnerText = Porcentaje.ToString
+        NodoPaq.AppendChild(XML.CreateElement("Porcentaje")).InnerText = Porcentaje.ToString(Globalization.CultureInfo.InvariantCulture)
         NodoPaq.AppendChild(XML.CreateElement("TamanoBytes")).InnerText = TamanoBytes.ToString
         If PendienteNombrePaquete Then NodoPaq.AppendChild(XML.CreateElement("PendienteNombrePaquete")).InnerText = PendienteNombrePaquete.ToString
 

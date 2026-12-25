@@ -30,8 +30,8 @@ try {
     # Repeat rounds against an unchanged build skip csc entirely; the exe is copied into a
     # fresh per-run directory so its run-* fixtures never pollute the cache.
     $appExe = Join-Path $bin 'MegaDownloader.exe'
-    $refs = @('BouncyCastle.Cryptography.dll', 'HttpServer.dll', 'ObjectListView.dll') | ForEach-Object { Join-Path $bin $_ }
-    $testSources = @('RegressionTests.cs', 'DeliveryAuditRegressionTests.cs', 'StartupPerformanceRegressionTests.cs', 'PublicSubscriptionRegressionTests.cs', 'ReviewFixRegressionTests.cs', 'FinalReviewRegressionTests.cs') | ForEach-Object { Join-Path $PSScriptRoot $_ }
+    $refs = @('BouncyCastle.Cryptography.dll', 'HttpServer.dll', 'ObjectListView.dll', 'Newtonsoft.Json.dll') | ForEach-Object { Join-Path $bin $_ }
+    $testSources = Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*RegressionTests.cs' -File | Sort-Object Name | ForEach-Object { $_.FullName }
     $appConfig = Join-Path $projectRoot 'app.config'
     $sha = [System.Security.Cryptography.SHA256]::Create()
     $accumulator = New-Object System.IO.MemoryStream
@@ -49,13 +49,10 @@ try {
             '/nologo', '/target:exe',
             ('/out:' + $cachedExe),
             ('/r:' + $appExe),
-            ('/r:' + (Join-Path $bin 'BouncyCastle.Cryptography.dll')),
-            ('/r:' + (Join-Path $bin 'HttpServer.dll')),
-            ('/r:' + (Join-Path $bin 'ObjectListView.dll')),
             '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll',
             '/r:System.Windows.Forms.dll',
             '/r:System.Drawing.dll'
-        ) + $testSources
+        ) + @($refs | ForEach-Object { '/r:' + $_ }) + $testSources
         & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @compilerArgs
         if ($LASTEXITCODE -ne 0) { throw 'Regression test compilation failed.' }
         Write-Host "Compiled regression tests (cache $key)."

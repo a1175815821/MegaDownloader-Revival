@@ -25,7 +25,7 @@ Public Interface IDownloaderService
 
     ' Web 远控 2.0: 队列快照与单任务动作。
     ' ControlRemotoObtenerCola 返回 JSON 文本 {"ok":true,...,"paquetes":[...]};
-    ' 每个任务带一个会话内稳定的 id(RuntimeHelpers 身份哈希),动作接口用它定位。
+    ' 每个任务带一个会话内唯一且稳定的数字 id,动作接口用它定位。
     ' ControlRemotoAccionCola 的 Accion 取 "pausar" / "reanudar" / "reintentar" / "eliminar";
     ' 成功返回空串,失败返回用户可读的原因(找不到任务、无事可做、计划拦截等)。
     Function ControlRemotoObtenerCola() As String

@@ -32,9 +32,9 @@ Public Class URLExtractor
         {"(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.co\.nz/(?<MODE2>#|#F|#N)!(?<FileID>[^\!\s]+)(!(?<FileKey>[A-Za-z0-9_\-#=]+))?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?", _
          "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/(?<MODE2>#|#F|#N)!(?<FileID>[^\!\s]+)(!(?<FileKey>[A-Za-z0-9_\-#=]+))?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?", _
          "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/file/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+))?", _
-         "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/folder/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+))?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?", _
+         "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.nz/folder/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+)={0,2})?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?", _
          "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.co\.nz/file/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+))?", _
-         "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.co\.nz/folder/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+))?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?"}
+         "(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.co\.nz/folder/(?<FileID>[^#/\s]+)(#(?<FileKey>[A-Za-z0-9_\-]+)={0,2})?(?:/folder/(?<SubFolderID>[A-Za-z0-9_\-]+))?(?:/file/(?<SubFileID>[A-Za-z0-9_\-]+))?"}
 
     Private Shared ReadOnly patternMEGAURI() As String = _
         {"(?<TAG>mega)(?<MODE1>:///|://|:)(?<MODE2>#F|F|#N|N|#|)!(?<FileID>[^!\s]+)(!(?<FileKey>[A-Za-z0-9_\-#=]+))?", _
@@ -64,14 +64,14 @@ Public Class URLExtractor
     Private Shared ReadOnly rxHTTPURI As Regex() = BuildRegexes(patternHTTPURI)
     Private Shared ReadOnly rxELCUri As Regex() = BuildRegexes(patternELCUri)
     Private Shared ReadOnly rxGetInfoURL As Regex() = BuildRegexes(patternHTTPURI.Concat(patternMEGAURI).Concat(patternELCUri).ToArray())
-    Private Shared ReadOnly rxMegaGeneric As New Regex("(?<TAG>mega)(?<MODE>://|:///|:)(?<DATA>[A-Za-z0-9_\-/#!:.?]+)", RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+    Private Shared ReadOnly rxMegaGeneric As New Regex("(?<TAG>mega)(?<MODE>://|:///|:)(?<DATA>[A-Za-z0-9_\-/#!:.?]+(?:={1,2}(?=/folder/|/file/)(?:/folder/[A-Za-z0-9_-]+)?(?:/file/[A-Za-z0-9_-]+)?)?)", RegexOptions.IgnoreCase Or RegexOptions.Compiled)
     Private Shared ReadOnly rxElcConfig As Regex() = BuildRegexes(patternElcConfig)
-    Private Shared ReadOnly rxSubFolderSuffix As New Regex("/folder/(?<SubFolderID>[A-Za-z0-9_\-]+)\s*$", RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+    Private Shared ReadOnly rxSubFolderSuffix As New Regex("/folder/(?<SubFolderID>[A-Za-z0-9_\-]+)(?:/file/[A-Za-z0-9_-]+)?\s*$", RegexOptions.IgnoreCase Or RegexOptions.Compiled)
     Private Shared ReadOnly rxSubFileSuffix As New Regex("/file/(?<SubFileID>[A-Za-z0-9_\-]+)\s*$", RegexOptions.IgnoreCase Or RegexOptions.Compiled)
     Private Shared ReadOnly rxFolderHost As New Regex("(?<![A-Za-z0-9.\-])(?:https?://)?(?:www\.)?mega\.(?:co\.)?nz/(?:#f!|folder/)", RegexOptions.IgnoreCase Or RegexOptions.Compiled)
 
     Private Shared ReadOnly rxMegaPlainAt As New Regex("\G" & patternMEGAURI(0), RegexOptions.IgnoreCase Or RegexOptions.Compiled)
-    Private Shared ReadOnly rxFolderSelection As New Regex("\G(?:/folder/[A-Za-z0-9_\-]+)?(?:/file/[A-Za-z0-9_\-]+)?",
+    Private Shared ReadOnly rxFolderSelection As New Regex("\G={0,2}(?:/folder/[A-Za-z0-9_\-]+)?(?:/file/[A-Za-z0-9_\-]+)?",
                                                              RegexOptions.IgnoreCase Or RegexOptions.Compiled)
 
 

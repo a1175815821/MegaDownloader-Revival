@@ -69,12 +69,15 @@ Public NotInheritable Class DownloadPackageBuilder
                 Log.WriteWarning("Adding package in " & .RutaLocal)
 
                 .SetDescargaExtraccionAutomatica(password) = extractArchives
+                Dim unnamedSingle As Boolean = .PendienteNombrePaquete AndAlso URLs2.Count = 1
                 Dim completed As Integer = 0
                 For Each URL In URLs2
                     cancellation.ThrowIfCancellationRequested()
 
                     Dim ruta As String = PathGuard.GetSafePathUnderRoot(oPaquete.RutaLocal, If(URL.Path, String.Empty), allowRoot:=True)
-                    ensureDirectory(ruta)
+
+                    ' Defer the relative subtree until its enclosing directory is known.
+                    ensureDirectory(If(unnamedSingle AndAlso .CrearSubdirectorio, .RutaLocal, ruta))
 
                     Dim URLFile As String = URL.URL
                     Dim Visible As Boolean = True
@@ -101,12 +104,15 @@ Public NotInheritable Class DownloadPackageBuilder
                         If URL.SizeBytes.HasValue Then .TamanoBytes = URL.SizeBytes.Value
                         ' Anonymous preflight already read these authenticated file attributes.
                         ' The SDK still resolves the node and the delivery checks the expected file key.
-                        .DescargaProcesada = megaAccountEmail <> "" AndAlso PublicFolderListing.IsFileLink(accountFolderLink) AndAlso URL.SizeBytes.HasValue
+                        .DescargaProcesada = megaAccountEmail <> "" AndAlso PublicFolderListing.IsFileLink(accountFolderLink) AndAlso
+                                              URL.SizeBytes.HasValue AndAlso Not String.IsNullOrEmpty(URL.DisplayName)
                         .FileID = Fichero.ExtraerFileID(URLFile)
                         .FileKey = Fichero.ExtraerFileKey(URLFile)
                         .SetDescargaExtraccionAutomatica(password) = extractArchives
                         Log.WriteWarning("Adding file to the new package: " & .FileID)
                     End With
+                    ' Account-backed share children already have their final metadata and skip verification.
+                    If unnamedSingle AndAlso oFichero.DescargaProcesada Then ResolvePendingName(oPaquete, oFichero)
                     completed += 1
                     ' Publish counters, not one marshalled UI callback per imported file.
                     If progress IsNot Nothing AndAlso (completed Mod 64 = 0 OrElse completed = URLs2.Count) Then progress.Report(completed)
@@ -122,4 +128,23 @@ Public NotInheritable Class DownloadPackageBuilder
             Throw
         End Try
     End Function
+
+    ' For published packages the caller holds Mutex.ListaDescargas through resolution and Start.
+    Friend Shared Sub ResolvePendingName(package As Paquete, file As Fichero)
+        If Not package.PendienteNombrePaquete Then Return
+        Dim singleFile = package.ListaFicheros.Count = 1
+        Dim name As String = If(singleFile, file.ObtenerNombreSinExtension(), package.Nombre)
+        If String.IsNullOrEmpty(name) Then name = Language.GetText("New package")
+        If String.IsNullOrEmpty(name) Then name = "New package"
+        If singleFile AndAlso package.CrearSubdirectorio AndAlso Not file.DescargaComenzada Then
+            Dim segment = PathGuard.SanitizeFileName(name, "package")
+            Dim packagePath = PathGuard.GetSafePathUnderRoot(package.RutaLocal, segment, allowRoot:=False)
+            Dim filePath = PathGuard.GetSafePathUnderRoot(packagePath, file.RutaRelativa, allowRoot:=True)
+            System.IO.Directory.CreateDirectory(filePath)
+            package.RutaLocal = packagePath
+            file.RutaLocal = filePath
+        End If
+        package.Nombre = name
+        package.PendienteNombrePaquete = False
+    End Sub
 End Class

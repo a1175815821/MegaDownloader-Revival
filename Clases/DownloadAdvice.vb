@@ -14,16 +14,28 @@ Public NotInheritable Class DownloadAdvice
         Quota
         Permanent
         Connection
+        Integrity
     End Enum
 
     ''' <summary>按 Fichero 公开字段分类失败。</summary>
     Public Shared Function Classify(ByVal rawError As String, ByVal failedByQuota As Boolean, ByVal esPermanent As Boolean) As FailureKind
         If failedByQuota OrElse IsQuotaText(rawError) Then Return FailureKind.Quota
+        If IsIntegrityText(rawError) Then Return FailureKind.Integrity
         If esPermanent OrElse IsPermanentText(rawError) Then Return FailureKind.Permanent
         If Not String.IsNullOrEmpty(rawError) AndAlso rawError.IndexOf("too many connection errors", StringComparison.OrdinalIgnoreCase) >= 0 Then
             Return FailureKind.Connection
         End If
         Return FailureKind.Unknown
+    End Function
+
+    Friend Shared Function IsIntegrityText(s As String) As Boolean
+        Return Not String.IsNullOrEmpty(s) AndAlso s.IndexOf("MetaMAC verification failed", StringComparison.OrdinalIgnoreCase) >= 0
+    End Function
+
+    Friend Shared Function IntegrityAdvice() As String
+        Dim message As String = Language.GetText("Advice_Integrity")
+        If message = "Advice_Integrity" Then Return "File integrity check failed. Retry manually to download the file from the beginning."
+        Return message
     End Function
 
     Private Shared Function IsQuotaText(ByVal s As String) As Boolean
@@ -49,6 +61,8 @@ Public NotInheritable Class DownloadAdvice
         Select Case Classify(rawError, failedByQuota, esPermanent)
             Case FailureKind.Quota
                 Return Language.GetText("Advice_Quota")
+            Case FailureKind.Integrity
+                Return IntegrityAdvice()
             Case FailureKind.Permanent
                 Return Language.GetText("Advice_Permanent")
             Case FailureKind.Connection

@@ -1352,7 +1352,6 @@ Public Class Fichero
                     AddHandler dl.FileDownloadSucceeded, AddressOf downloader_FileDownloadSucceeded
                     AddHandler dl.FileDownloadFailed, AddressOf downloader_FileDownloadFailed
                     AddHandler dl.ChunkDownloadFailed, AddressOf downloader_ChunkDownloadFailed
-                    AddHandler dl.FileLocalCreated, AddressOf downloader_FileLocalCreated
                     AddHandler dl.FileRenamed, AddressOf downloader_FileRenamed
                     Me.Downloader = dl
                 End If
@@ -1535,6 +1534,7 @@ Public Class Fichero
     End Sub
 
 	Private Sub downloader_Started(ByVal sender As System.Object, ByVal e As System.EventArgs)
+		If TypeOf sender Is FileDownloader AndAlso Not DirectCast(sender, FileDownloader).IsBusy Then Return
 		Me.EstadoDescarga = Estado.Descargando
 		Me.DescargaComenzada = True
 	End Sub
@@ -1547,10 +1547,6 @@ Public Class Fichero
 		Me.EstadoDescarga = Estado.Pausado
 	End Sub
 	
-	Private Sub downloader_FileLocalCreated(ByVal sender As System.Object, ByVal e As System.EventArgs)
-		Me.EstadoDescarga = Estado.Descargando
-	End Sub
-
 	''' <summary>下载器落盘终名回写(重名时为 "name (2).ext" 这类真实名)。
 	''' 故意不取任何锁:事件在 FileDownloader.MutexFile 锁外同步触发,而
 	''' ActualizarDatosDescarga 的锁序是反方向(FicheroDownloader -&gt; 下载器内部锁),
@@ -1570,14 +1566,10 @@ Public Class Fichero
 	End Sub
 	
 	Private Sub downloader_FileDownloadFailed(ByVal sender As System.Object, ByVal e As System.Exception)
-		' 过期失败免疫：成功与失败经不同 worker 编组，到达顺序不定；文件已交付成功后，
-		' 任何后到的失败都是过期事件，直接丢弃。注意与成功侧对称：成功守卫 <>Erroneo
-		' （失败优先），失败侧守卫 <>Completado（成功终态优先）——两者都不翻转对方的终态。
 		If Me.EstadoDescarga = Estado.Completado Then
 			Log.WriteWarning("downloader_FileDownloadFailed: stale failure after success ignored for " & Me.FileID & ": " & Log.SafeException(e))
 			Return
 		End If
-		Me.EstadoDescarga = Estado.Erroneo
 		Dim Mensaje As String = ""
 		Try
 			' Si es un webexception intentamos sacar lo que ha devuelto el servidor...
@@ -1597,6 +1589,10 @@ Public Class Fichero
 				" * File code: " & Me.FileID & vbNewLine & _
 				" * Server response: " & Mensaje & vbNewLine & _
 				" * Internal info: " & e.ToString, False, True)
+		ElseIf DownloadAdvice.IsIntegrityText(e.Message) Then
+			Me.EstablecerError(DownloadAdvice.IntegrityAdvice() & vbNewLine & _
+				" * File code: " & Me.FileID & vbNewLine & _
+				" * Internal info: " & e.ToString, False, False)
 		Else
 			Me.EstablecerError("File download failed." & vbNewLine & _
 				" * File code: " & Me.FileID & vbNewLine & _
@@ -1664,11 +1660,8 @@ Public Class Fichero
         Catch ex As Exception
             Log.WriteError("Completed output path could not be verified for " & Me.FileID & ": " & Log.SafeException(ex))
         End Try
-		' This event fires as soon as the file is verified and renamed — before the Completed event.
-		' Setting Completado here ensures the UI reflects the true state immediately, even if the
-		' Completed event is delayed or the background worker's RunWorkerCompleted is slow to fire.
-		' A delayed notification must also preserve extraction/verification already in progress.
-		If Me.EstadoDescarga <> Estado.Erroneo AndAlso
+		If Not Me.ExtraccionFicheroAutomatica AndAlso String.IsNullOrEmpty(Me.MD5) AndAlso
+		   Me.EstadoDescarga <> Estado.Erroneo AndAlso
 		   Me.EstadoDescarga <> Estado.Descomprimiendo AndAlso Me.EstadoDescarga <> Estado.EsperandoVolumenes AndAlso
 		   Me.EstadoDescarga <> Estado.ComprobandoMD5 Then
 			Me.EstadoDescarga = Estado.Completado
@@ -1676,10 +1669,10 @@ Public Class Fichero
 	End Sub
 
 	Private Sub downloader_Completed(ByVal sender As System.Object, ByVal e As System.EventArgs)
+		If TypeOf sender Is FileDownloader AndAlso String.IsNullOrEmpty(DirectCast(sender, FileDownloader).CompletedFilePath) Then Return
 		If Me.EstadoDescarga <> Estado.Erroneo Then
 			Log.WriteWarning("File " & Me.FileID & " downloaded.")
 			If Me.EstadoDescarga = Estado.EsperandoVolumenes OrElse Me.EstadoDescarga = Estado.Descomprimiendo Then Return
-			Me.EstadoDescarga = Estado.Completado
 			
 			' Obsolete, MEGA doesn't check MD5
 			If Not String.IsNullOrEmpty(Me.MD5) Then
@@ -1689,7 +1682,6 @@ Public Class Fichero
 				Try
 					Hash = MD5Utils.MD5CalcFile(PathGuard.GetSafeFilePathUnderRoot(Me.RutaLocal, Me.NombreFichero))
 					If Hash.ToUpper = Me.MD5.ToUpper Then
-						Me.EstadoDescarga = Estado.Completado
 						Log.WriteInfo("MD5 file " & Me.FileID & " verified.")
 					Else
 						Me.EstablecerError("File downloaded correctly (aparently), but the MD5 verification has failed." & vbNewLine & _
@@ -1745,6 +1737,8 @@ Public Class Fichero
                     Log.WriteError("Could not enqueue automatic extraction: " & Log.SafeException(ex))
                     Me.DescompresionFinalizada(False, ex.Message)
                 End Try
+            Else
+                Me.EstadoDescarga = Estado.Completado
             End If
 		End If
 		
@@ -1763,7 +1757,6 @@ Public Class Fichero
         RemoveHandler previous.FileDownloadSucceeded, AddressOf downloader_FileDownloadSucceeded
         RemoveHandler previous.FileDownloadFailed, AddressOf downloader_FileDownloadFailed
         RemoveHandler previous.ChunkDownloadFailed, AddressOf downloader_ChunkDownloadFailed
-        RemoveHandler previous.FileLocalCreated, AddressOf downloader_FileLocalCreated
         RemoveHandler previous.FileRenamed, AddressOf downloader_FileRenamed
         Me.Downloader = Nothing
         previous.Dispose()
@@ -1869,7 +1862,8 @@ Public Class Fichero
 				   Me.Downloader.File IsNot Nothing AndAlso
 				   Me.Downloader.File.DataPartInitialized AndAlso
 				   Me.Downloader.File.GetDataPart.AllFinished AndAlso
-				   Not Me.Downloader.IsBusy Then
+				   Me.Downloader.CanStart AndAlso
+				   Not String.IsNullOrEmpty(Me.Downloader.CompletedFilePath) Then
 					Log.WriteWarning("ActualizarDatosDescarga: download is 100% and AllFinished but state was still Descargando. Queueing deferred completion flow. File: " & Me.FileID)
 					Me.EstadoDescarga = Estado.ComprobandoMD5
 					needDeferredCompletion = True
@@ -1888,7 +1882,7 @@ Public Class Fichero
 				Dim BytesRestantes As Decimal = tamanoParaEta - (porcentajeParaEta * tamanoParaEta / 100)
 				Dim SegundosRestantes As Double = BytesRestantes / (1024 * velocidadParaEta)
 				Dim t As TimeSpan = TimeSpan.FromSeconds(SegundosRestantes)
-				If SegundosRestantes > 3600 Then
+				If t.TotalHours >= 1 Then
 					TiempoEstimadoDescarga = String.Format("{0:D2}h:{1:D2}m:{2:D2}s",
 						(t.Days * 24) + t.Hours,
 						t.Minutes,
@@ -1944,11 +1938,6 @@ Public Class Fichero
 		If s.IndexOf("-11", StringComparison.Ordinal) >= 0 AndAlso s.IndexOf("EACCESS", StringComparison.OrdinalIgnoreCase) >= 0 Then Return True
 		If s.IndexOf("-14", StringComparison.Ordinal) >= 0 AndAlso s.IndexOf("EKEY", StringComparison.OrdinalIgnoreCase) >= 0 Then Return True
 		If s.IndexOf("-16", StringComparison.Ordinal) >= 0 AndAlso s.IndexOf("EBLOCKED", StringComparison.OrdinalIgnoreCase) >= 0 Then Return True
-		' 第11项(唯一的文本匹配例外):MEGA MetaMAC 校验失败(算法修正后 mismatch 即真损坏)
-		' 必须按永久失败处理 —— 否则自愈(默认开、15 分钟周期)每轮把整个文件重下一遍、
-		' 烧等量 MEGA 配额,而旧提示语承诺的 "从上次有效分块继续" 并不存在(分块被整体清零)。
-		' 用户仍可右键 "重试全部失败" 手动重试。
-		If s.IndexOf("MetaMAC verification failed", StringComparison.OrdinalIgnoreCase) >= 0 Then Return True
 		Return False
 	End Function
 
@@ -1960,12 +1949,7 @@ Public Class Fichero
 		Return False
 	End Function
 
-	''' <summary>
-	''' 重设下载状态：清理 DatosPartes/BytesDescargados/Porcentaje 并删除残留的 .part 文件。
-	''' 用于从错误状态恢复，确保下次能从头下载而不是卡在"100% 但验证失败"的死循环。
-	''' P0-1:preserveProgress=True 时保留分块进度与 .part(自愈/配额唤醒用),只清错误记账,
-	''' 避免"超时→删.part→重下→再超时"无限循环;手动重置仍用默认 False 从头来。
-	''' </summary>
+	''' <summary>Clear errors and optionally discard the partial file and its resume data.</summary>
 	Public Sub ResetearDescarga(Optional ByVal preserveProgress As Boolean = False)
         If disposedValue Then Return
         CaptureDownloaderProgress()
@@ -2082,7 +2066,16 @@ Public Class Fichero
 	
 	
 	
-	
+    Friend Shared Function ReadQueueDecimal(value As String) As Decimal
+        ' Older saves used Decimal.ToString() with the writer's decimal separator and no grouping.
+        Dim result As Decimal
+        Const style As Globalization.NumberStyles = Globalization.NumberStyles.Float
+        If Decimal.TryParse(value, style, Globalization.CultureInfo.InvariantCulture, result) OrElse
+           Decimal.TryParse(value, style, Globalization.CultureInfo.CurrentCulture, result) Then Return result
+        Decimal.TryParse(value.Replace(","c, "."c), style, Globalization.CultureInfo.InvariantCulture, result)
+        Return result
+    End Function
+
     Public Sub CargarXML(ByVal XML As XmlNode)
 
         ' IsNumeric 放行超出 Int32 的值(如 "2147483648"/"1e10"),CInt 会抛 OverflowException
@@ -2185,7 +2178,7 @@ Public Class Fichero
                 Log.WriteWarning("Invalid FechaUltimoError in queue XML, ignored: " & strFecha)
             End If
         End If
-        Decimal.TryParse(LeerNodo(XML, "Porcentaje", "0"), Porcentaje)
+        Porcentaje = ReadQueueDecimal(LeerNodo(XML, "Porcentaje", "0"))
         Boolean.TryParse(LeerNodo(XML, "DescargaComenzada", "false"), DescargaComenzada)
         Boolean.TryParse(LeerNodo(XML, "DescargaProcesada", "false"), DescargaProcesada)
         Boolean.TryParse(LeerNodo(XML, "ExtraccionFicheroAutomatica", "false"), ExtraccionFicheroAutomatica)
@@ -2213,7 +2206,7 @@ Public Class Fichero
 
 
 
-        Decimal.TryParse(LeerNodo(XML, "VelocidadKBs", "0"), VelocidadKBs)
+        VelocidadKBs = ReadQueueDecimal(LeerNodo(XML, "VelocidadKBs", "0"))
         Long.TryParse(LeerNodo(XML, "BytesDescargados", "0"), BytesDescargados)
 
         EstadoDescarga = Estado.EnCola
@@ -2246,6 +2239,13 @@ Public Class Fichero
                     code = transientMegaAccountErrors.FirstOrDefault(Function(value) DescripcionError = MegaAccountService.ErrorText(value))
                     If code <> 0 Then MegaAccountErrorCode = code
                 End If
+            End If
+        ElseIf DownloadAdvice.IsIntegrityText(Me.DescripcionError) Then
+            ' Legacy queues persisted verification failures as dead links.
+            EsErrorPermanente = False
+            If DescripcionError.StartsWith("File download failed.", StringComparison.Ordinal) Then
+                DescripcionError = DownloadAdvice.IntegrityAdvice() & DescripcionError.Substring("File download failed.".Length).
+                    Replace(" The partial file has been reset; the download will restart from the beginning.", "")
             End If
         ElseIf Not EsErrorPermanente AndAlso Not FailedByQuota AndAlso Not String.IsNullOrEmpty(Me.DescripcionError) Then
             EsErrorPermanente = IsPermanentErrorText(Me.DescripcionError)
@@ -2345,7 +2345,7 @@ Public Class Fichero
         If FechaUltimoError.HasValue Then
             NodoFic.AppendChild(XML.CreateElement("FechaUltimoError")).InnerText = FechaUltimoError.Value.ToString("s")
         End If
-        NodoFic.AppendChild(XML.CreateElement("Porcentaje")).InnerText = Porcentaje.ToString
+        NodoFic.AppendChild(XML.CreateElement("Porcentaje")).InnerText = Porcentaje.ToString(Globalization.CultureInfo.InvariantCulture)
         NodoFic.AppendChild(XML.CreateElement("DescargaComenzada")).InnerText = DescargaComenzada.ToString
         NodoFic.AppendChild(XML.CreateElement("DescargaProcesada")).InnerText = DescargaProcesada.ToString
         NodoFic.AppendChild(XML.CreateElement("ExtraccionFicheroAutomatica")).InnerText = ExtraccionFicheroAutomatica.ToString
@@ -2359,7 +2359,7 @@ Public Class Fichero
         End If
 
         NodoFic.AppendChild(XML.CreateElement("Prioridad")).InnerText = Prioridad.ToString
-        NodoFic.AppendChild(XML.CreateElement("VelocidadKBs")).InnerText = VelocidadKBs.ToString
+        NodoFic.AppendChild(XML.CreateElement("VelocidadKBs")).InnerText = VelocidadKBs.ToString(Globalization.CultureInfo.InvariantCulture)
         NodoFic.AppendChild(XML.CreateElement("BytesDescargados")).InnerText = BytesDescargados.ToString
 
         NodoFic.AppendChild(XML.CreateElement("EstadoDescarga")).InnerText = [Enum].GetName(GetType(Estado), EstadoDescarga)

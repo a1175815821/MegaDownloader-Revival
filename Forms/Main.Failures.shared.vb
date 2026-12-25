@@ -34,10 +34,12 @@ Partial Public Class Main
     Friend Sub ApplyFailureBanner(snapshot As Generic.List(Of KeyValuePair(Of Paquete, Generic.List(Of Fichero))))
         Try
             If IsDisposed OrElse failureBannerPanel Is Nothing Then Return
-            Dim count As Integer = CountBannerFailures(snapshot)
+            Dim canRetry As Boolean
+            Dim count As Integer = CountBannerFailures(snapshot, canRetry)
             Dim showBanner As Boolean = count > 0 AndAlso dismissedFailures Is Nothing
             If showBanner Then
                 failureBannerLabel.Text = Language.GetText("Downloads_Failed_Banner").Replace("%N%", count.ToString())
+                failureRetryButton.Enabled = canRetry
             End If
             If failureBannerPanel.Visible <> showBanner Then
                 failureBannerPanel.Visible = showBanner
@@ -47,7 +49,7 @@ Partial Public Class Main
         End Try
     End Sub
 
-    Private Function CountBannerFailures(snapshot As Generic.List(Of KeyValuePair(Of Paquete, Generic.List(Of Fichero))), Optional dismiss As Boolean = False) As Integer
+    Private Function CountBannerFailures(snapshot As Generic.List(Of KeyValuePair(Of Paquete, Generic.List(Of Fichero))), Optional ByRef canRetry As Boolean = False, Optional dismiss As Boolean = False) As Integer
         Dim previousDismissed = dismissedFailures
         Dim nextDismissed As Dictionary(Of Fichero, Date?) = Nothing
         Dim matches As Boolean = True
@@ -56,6 +58,7 @@ Partial Public Class Main
             For Each fic As Fichero In kv.Value
                 If fic.DescargaEstado <> Estado.Erroneo Then Continue For
                 count += 1
+                If Not fic.EsErrorPermanente Then canRetry = True
                 If dismiss Then
                     If nextDismissed Is Nothing Then nextDismissed = New Dictionary(Of Fichero, Date?)()
                     nextDismissed(fic) = fic.FechaUltimoError
@@ -168,10 +171,6 @@ Partial Public Class Main
         If String.IsNullOrEmpty(failureRetryButton.Text) Then failureRetryButton.Text = "Retry now"
     End Sub
 
-    ''' <summary>失败横幅“重试”：与 Retry All Failed 菜单同语义——重置全部非永久 Erroneo 回 EnCola。
-    ''' 永久错误（EsErrorPermanente=True）不重试：链接已失效/密钥错误，自动重下只会烧配额（与自愈调度一致）。
-    ''' 配额失败保留断点（ResetearDescarga(preserveProgress:=True)），普通失败全量重置。
-    ''' 已交付过文件的任务同样保留:重试只重跑失败的后处理,不会再下一遍并留下副本。 </summary>
     Private Sub FailureRetry_Click(sender As Object, e As EventArgs)
         Try
             Dim retried As Integer = 0
@@ -186,10 +185,7 @@ Partial Public Class Main
                 Next
             End SyncLock
             For Each fic As Fichero In pend
-                fic.ResetearDescarga(preserveProgress:=fic.FailedByQuota OrElse fic.MegaDriveNodeHandle.HasValue OrElse
-                                     fic.HasDeliveredOutput)
-                fic.PausaIndividual = False
-                fic.SetDescargaEstado = Estado.EnCola
+                ResetFailedFile(fic)
                 retried += 1
             Next
             If retried > 0 Then Log.WriteWarning("Failure banner retry: woke " & retried & " failed files.")

@@ -1410,32 +1410,11 @@ Public Class Main
                                      Try
                                          Dim cloudState = CloudQueueStatus(ele)
                                          If cloudState IsNot Nothing Then Return cloudState
-                                         Dim Estado As Estado = ele.DescargaEstado()
-                                         Select Case Estado
-                                             Case MegaDownloader.Estado.EnCola
-                                                 Return Language.GetText("In queue")
-                                             Case MegaDownloader.Estado.CreandoLocal
-                                                 Return Language.GetText("Creating files")
-                                             Case MegaDownloader.Estado.Verificando
-                                                 Return Language.GetText("Verifying")
-                                              Case MegaDownloader.Estado.Erroneo
-                                                  Dim errBase As String = Language.GetText("Error capital leters")
-                                                  Dim errReason As String = ShortErrorReason(ele)
-                                                  If String.IsNullOrEmpty(errReason) Then Return errBase
-                                                  Return errBase & ": " & errReason
-                                             Case MegaDownloader.Estado.Pausado
-                                                 Return Language.GetText("Paused")
-                                             Case MegaDownloader.Estado.Descomprimiendo
-                                                 Return Language.GetText("Extracting")
-                                             Case MegaDownloader.Estado.Descargando
-                                                 Return Language.GetText("Downloading")
-                                             Case MegaDownloader.Estado.ComprobandoMD5
-                                                 Return Language.GetText("Hashing MD5")
-                                             Case MegaDownloader.Estado.Completado
-                                                 Return Language.GetText("Completed")
-                                             Case Else
-                                                 Return "---"
-                                         End Select
+                                         Dim state As Estado = ele.DescargaEstado()
+                                         Dim statusText As String = EstadoDisplayText(state)
+                                         If state <> Estado.Erroneo Then Return statusText
+                                         Dim errReason As String = ShortErrorReason(ele)
+                                         Return If(String.IsNullOrEmpty(errReason), statusText, statusText & ": " & errReason)
                                      Catch ex As Exception
                                          ' AspectGetter 在列表每次重绘时高频执行:只记日志并返回安全占位值。
                                          ' 此处弹窗/重新抛出会让每一行重绘都弹一次错误框并最终闪退。
@@ -2344,14 +2323,8 @@ Public Class Main
             Dim lista As Generic.List(Of Fichero) = CollectErroneoFiles()
             Dim retried As Integer = 0
             For Each fic As Fichero In lista
-                ' Match the failure banner and self-healing: permanent failures are
-                ' not retried, quota failures keep their resumable progress, and a
-                ' manual individual pause must not keep the task out of the queue.
                 If fic.EsErrorPermanente Then Continue For
-                fic.ResetearDescarga(preserveProgress:=fic.FailedByQuota OrElse fic.MegaDriveNodeHandle.HasValue OrElse
-                                     fic.HasDeliveredOutput)
-                fic.PausaIndividual = False
-                fic.SetDescargaEstado = Estado.EnCola
+                ResetFailedFile(fic)
                 retried += 1
             Next
             Log.WriteWarning("Retrying all failed files: " & retried & "/" & lista.Count)
@@ -2822,7 +2795,7 @@ Public Class Main
         End Try
     End Sub
 
-    ''' <summary>状态本地化文本(ColEstado AspectGetter 的只读镜像,供详情面板复用;改键时两处同步,热路径本身不动)。</summary>
+    ''' <summary>列表和详情面板共用的本地化状态文本。</summary>
     Private Shared Function EstadoDisplayText(st As Estado) As String
         Select Case st
             Case Estado.EnCola
@@ -3172,19 +3145,15 @@ Public Class Main
     Private Class VerifyJob
         Public Fic As Fichero
         Public Paq As Paquete
-        Public Seq As Long
         Public Err As Conexion.TipoError = Conexion.TipoError.SinErrores
         Public Fault As Exception = Nothing
         Public Task As System.Threading.Tasks.Task = Nothing
     End Class
 
     Private _verifyInflight As New Generic.Dictionary(Of Fichero, VerifyJob)
-    Private _verifySeq As Long = 0
 
     ''' <summary>
     ''' 验信息泵：挑新文件投递到池线程，收割已完成并串行后处理。
-    ''' 投递按列表顺序编号；包命名只认"同包最早投递且无更早在途者"的完成，
-    ''' 与串行时代"首个验完命名"结果一致。字典只在 worker 线程碰，无需加锁。
     ''' </summary>
     Private Sub PumpVerifyQueue(ByVal ct As System.Threading.CancellationToken, anonymousAllowed As Boolean)
         Try
@@ -3209,8 +3178,6 @@ Public Class Main
                             picked = New VerifyJob()
                             picked.Fic = fic
                             picked.Paq = paq
-                            picked.Seq = _verifySeq
-                            _verifySeq += 1
                             _verifyInflight(fic) = picked
                             Exit For
                         End If
@@ -3235,7 +3202,21 @@ Public Class Main
         End Try
     End Sub
 
-    ''' <summary>单个验完的后处理（worker 线程串行执行）：与原来单文件分支完全相同的语义。</summary>
+    ' The verification worker can publish DescargaProcesada before its result is collected.
+    ' Resolve the destination under the same queue lock used to start the transfer.
+    Private Function PreparePackageLocked(package As Paquete, file As Fichero) As Boolean
+        If Not package.PendienteNombrePaquete Then Return True
+        Try
+            DownloadPackageBuilder.ResolvePendingName(package, file)
+            PeticionGuardadoFichero = Now
+            Return True
+        Catch ex As Exception
+            Log.WriteError("Error creating package directory: " & Log.SafeException(ex))
+            file.EstablecerError("Error creating directory: " & ex.Message)
+            Return False
+        End Try
+    End Function
+
     Private Sub ProcessVerifyResult(ByVal job As VerifyJob)
         Try
             If job.Fault IsNot Nothing Then
@@ -3262,65 +3243,14 @@ Public Class Main
                 ' Guardamos!!
                 PeticionGuardadoFichero = Now
 
-                Dim canRename As Boolean = True
-                For Each other As VerifyJob In _verifyInflight.Values
-                    If other.Paq Is job.Paq AndAlso other.Seq < job.Seq Then
-                        canRename = False
-                        Exit For
-                    End If
-                Next
-                If job.Fic.DescargaProcesada AndAlso job.Paq.PendienteNombrePaquete AndAlso canRename Then
-                    ' Issue #4: 多文件包(文件夹/批量)不得取首个文件名当包名建子目录,
-                    ' 否则"一个文件名变成文件夹,所有文件挤进去",且原相对子目录被拍平、留下空目录。
-                    ' 只有单文件包才保留历史行为(无名包按文件名命名)。
-                    Dim filesInPack As Integer = 0
-                    Try
-                        filesInPack = job.Paq.SnapshotFicheros().Count
-                    Catch
-                        filesInPack = 0
-                    End Try
-                    job.Paq.PendienteNombrePaquete = False
-                    If filesInPack = 1 Then
-                        Dim singleName As String = job.Fic.ObtenerNombreSinExtension
-                        If String.IsNullOrEmpty(singleName) Then singleName = Language.GetText("New package")
-                        job.Paq.Nombre = singleName
-                        If job.Paq.CrearSubdirectorio Then
-                            Try
-                                job.Paq.RutaLocal = System.IO.Path.Combine(job.Paq.RutaLocal, job.Paq.Nombre)
-                                System.IO.Directory.CreateDirectory(job.Paq.RutaLocal)
-                                For Each fic As Fichero In job.Paq.SnapshotFicheros()
-                                    If Not fic.DescargaComenzada Then
-                                        Dim rel As String = If(fic.RutaRelativa, String.Empty)
-                                        If String.IsNullOrEmpty(rel) Then
-                                            fic.RutaLocal = job.Paq.RutaLocal
-                                        Else
-                                            Try
-                                                fic.RutaLocal = PathGuard.GetSafePathUnderRoot(job.Paq.RutaLocal, rel, allowRoot:=True)
-                                                System.IO.Directory.CreateDirectory(fic.RutaLocal)
-                                            Catch
-                                                fic.RutaLocal = job.Paq.RutaLocal
-                                            End Try
-                                        End If
-                                    End If
-                                Next
-                            Catch ex As Exception
-                                Log.WriteError("Error while creating directory for package " & job.Paq.Nombre & ": " & ex.ToString)
-                                ' 后台线程(DoWork)不能直接弹窗:无属主窗体会藏到主窗体后面,用户会以为卡死。
-                                ' 走 SafeShowError 编组回 UI 线程显示
-                                SafeShowError("Error creating directory: " & ex.Message)
-                            End Try
-                        End If
-                    Else
-                        ' 多文件包:包名不再跟随首个文件,文件保持 FinishAddPackage 时
-                        ' 已按 RutaRelativa 落好的位置,不再搬移/拍平。
-                        If String.IsNullOrEmpty(job.Paq.Nombre) Then
-                            Try
-                                job.Paq.Nombre = Language.GetText("New package")
-                            Catch
-                                job.Paq.Nombre = "New package"
-                            End Try
-                        End If
-                    End If
+                If job.Fic.DescargaProcesada AndAlso job.Paq.PendienteNombrePaquete Then
+                    Dim forced As Boolean
+                    SyncLock Mutex.ListaDescargas
+                        If Not QueueContainsFileLocked(job.Paq, job.Fic) OrElse job.Fic.DescargaEstado = Estado.Erroneo Then Return
+                        If Not PreparePackageLocked(job.Paq, job.Fic) Then Return
+                        forced = job.Fic.DescargaIndividual AndAlso job.Fic.DescargaEstado = Estado.EnCola
+                    End SyncLock
+                    If forced Then ForzarDescarga(job.Fic)
                 End If
             Else
                 Log.WriteWarning("Error retrieving file info " & job.Fic.FileID & ": " & Err.ToString)
@@ -3411,6 +3341,23 @@ Public Class Main
         End Try
     End Sub
 
+    Private Structure QueueCounts
+        Public Active, Queued, Failed, Completed As Integer
+
+        Public Sub Add(state As Estado)
+            Select Case DownloadEstadoFilter.ScopeOf(state)
+                Case DownloadEstadoFilter.NavScope.Downloading
+                    Active += 1
+                Case DownloadEstadoFilter.NavScope.Waiting
+                    Queued += 1
+                Case DownloadEstadoFilter.NavScope.Failed
+                    Failed += 1
+                Case DownloadEstadoFilter.NavScope.Completed
+                    Completed += 1
+            End Select
+        End Sub
+    End Structure
+
     Private Sub bgwActualizadorListaDescargas_DoWork(ByVal sender As Object, ByVal e As DoWorkEventArgs) Handles bgwActualizadorListaDescargas.DoWork
         Dim worker As BackgroundWorker = DirectCast(sender, BackgroundWorker)
         Dim sw As New System.Diagnostics.Stopwatch
@@ -3447,10 +3394,7 @@ Public Class Main
                 ' P0-2/P0-3/P0-4/P0-8:同一份引用快照跑完本 tick：
                 ' 活跃文件才进全局锁更新进度/ETA；计数在局部变量累加后一次写入；
                 ' 包聚合遍历快照、不取全局锁；非活跃文件只清瞬态速度/ETA。
-                Dim numActivas As Integer = 0
-                Dim numEnCola As Integer = 0
-                Dim numErroneas As Integer = 0
-                Dim numCompletadas As Integer = 0
+                Dim counts As New QueueCounts()
                 Dim pendingVerify As Integer = 0
                 For Each kv As KeyValuePair(Of Paquete, Generic.List(Of Fichero)) In snapshot
                     For Each fic As Fichero In kv.Value
@@ -3461,16 +3405,7 @@ Public Class Main
                         Else
                             fic.ClearTransientProgress()
                         End If
-                        Select Case estado
-                            Case Estado.Descargando, Estado.CreandoLocal, Estado.Verificando
-                                numActivas += 1
-                            Case Estado.EnCola, Estado.Pausado
-                                numEnCola += 1
-                            Case Estado.Erroneo
-                                numErroneas += 1
-                            Case Estado.Completado, Estado.ComprobandoMD5, Estado.Descomprimiendo, Estado.EsperandoVolumenes
-                                numCompletadas += 1
-                        End Select
+                        counts.Add(estado)
                         ' 失败且未处理的文件泵不会选（Erroneo 不满足 canVerify），不计入，
                         ' 否则计数永久 >0，验证泵的 250ms 全表扫描退不掉。
                         If Not fic.DescargaProcesada AndAlso estado <> Estado.Erroneo Then pendingVerify += 1
@@ -3478,10 +3413,10 @@ Public Class Main
                     kv.Key.ActualizarDatosDescarga(kv.Value)
                     VelocidadGlobal += kv.Key.DescargaVelocidadKBs()
                 Next
-                Me.NumDescargasActivas = numActivas
-                Me.NumDescargasEnCola = numEnCola
-                Me.NumDescargasErroneas = numErroneas
-                Me.NumDescargasCompletadas = numCompletadas
+                Me.NumDescargasActivas = counts.Active
+                Me.NumDescargasEnCola = counts.Queued
+                Me.NumDescargasErroneas = counts.Failed
+                Me.NumDescargasCompletadas = counts.Completed
                 System.Threading.Volatile.Write(_pendingVerifyCandidates, pendingVerify)
 
                 PublishQueueOverview(snapshot)
@@ -3549,7 +3484,7 @@ Public Class Main
                     .StatusVelocidad = VelocidadTxt,
                     .StatusConexiones = Config.ConexionesPorFichero & "/" & Config.DescargasSimultaneas,
                     .TrayText = trayText,
-                    .HasActiveDownloads = (numActivas > 0),
+                    .HasActiveDownloads = (counts.Active > 0),
                     .Snapshot = snapshot
                 }
                 PostUiTickFrame(frame)
@@ -3606,7 +3541,7 @@ Public Class Main
     ''' </summary>
     Private Sub CheckDownloadNotifications(ByVal snapshot As Generic.List(Of KeyValuePair(Of Paquete, Generic.List(Of Fichero))))
         Try
-            Dim now As Date = Now
+            Dim now As Date = Date.UtcNow
             While _recentBalloonTimes.Count > 0 AndAlso now.Subtract(_recentBalloonTimes(0)).TotalSeconds > 60
                 _recentBalloonTimes.RemoveAt(0)
             End While
@@ -3828,6 +3763,8 @@ Public Class Main
         For Each kv In snapshot
             For Each Fichero In kv.Value
                 If Fichero.DescargaEstado <> Estado.Erroneo OrElse Fichero.EsErrorPermanente Then Continue For
+                ' Repeating a complete transfer after a failed integrity check requires a manual retry.
+                If DownloadAdvice.IsIntegrityText(Fichero.DescripcionError) Then Continue For
                 Dim retryDue = Fichero.FechaUltimoError.GetValueOrDefault() < retryBefore
                 If Fichero.UsesMegaAccount Then
                     If CanRetryMegaAccountFailure(Fichero, retryDue, ResetearErrores) Then ColaReseteo.Add(New KeyValuePair(Of Paquete, Fichero)(kv.Key, Fichero))
@@ -3866,8 +3803,7 @@ Public Class Main
                     ColaDescarga.Add(New KeyValuePair(Of Paquete, Fichero)(kv.Key, Fichero))
                 ElseIf Fichero.DescargaEstado = Estado.Pausado AndAlso Not Fichero.PausaIndividual AndAlso backendAllowsStart Then
                     ColaDescargaPausa.Add(New KeyValuePair(Of Paquete, Fichero)(kv.Key, Fichero))
-                ElseIf Fichero.DescargaEstado = Estado.Descargando Or (Fichero.DescargaEstado = Estado.Pausado And Fichero.PausaIndividual) Then
-                    ' Las pausas individuales significa que el resto de ficheros está descargando, pero el fichero pausado no, por tanto no abrimos nuevas conexiones
+                ElseIf Fichero.DescargaEstado = Estado.Descargando Then
                     NumFicherosDescargando += 1
                     Dim NumConAbiertas As Integer = Fichero.NumeroConexionesAbiertas
                     If NumConAbiertas = 0 Then
@@ -3902,6 +3838,8 @@ Public Class Main
             For Each item In ColaDescarga
                 Dim Fichero As Fichero = item.Value
                 If ConexionesPorAbrir > 0 AndAlso FicherosPorAbrir > 0 AndAlso QueueContainsFileLocked(item.Key, Fichero) Then
+                    If Fichero.DescargaEstado <> Estado.EnCola OrElse Not Fichero.DescargaProcesada OrElse
+                       Not PreparePackageLocked(item.Key, Fichero) Then Continue For
                     ' One logical queue slot per SDK transfer; socket scheduling belongs to the SDK.
                     Dim ConexionesParaEstaDescarga As Integer = If(Fichero.UsesMegaAccount, 1, configConexionesPorFichero)
                     If ConexionesPorAbrir < ConexionesParaEstaDescarga Then ConexionesParaEstaDescarga = ConexionesPorAbrir
@@ -3935,16 +3873,21 @@ Public Class Main
                 Fichero.DescargaIndividual = True
                 Fichero.Resume()
                 realizado = True
-            ElseIf Fichero.DescargaEstado = Estado.EnCola And Fichero.DescargaProcesada Then
+            ElseIf (Fichero.DescargaEstado = Estado.EnCola AndAlso Fichero.DescargaProcesada) OrElse
+                   (Fichero.DescargaEstado = Estado.Erroneo AndAlso Not Fichero.EsErrorPermanente) Then
+                If Fichero.DescargaEstado = Estado.Erroneo Then ResetFailedFile(Fichero)
                 Fichero.PausaIndividual = False
                 Fichero.DescargaIndividual = True
-                Fichero.Start(Me.Config, Me.Config.ConexionesPorFichero)
-                realizado = True
-            ElseIf Fichero.DescargaEstado = Estado.Erroneo AndAlso Not Fichero.EsErrorPermanente Then
-                Fichero.ResetearDescarga(preserveProgress:=Fichero.FailedByQuota OrElse Fichero.MegaDriveNodeHandle.HasValue OrElse Fichero.HasDeliveredOutput)
-                Fichero.PausaIndividual = False
-                Fichero.SetDescargaEstado = Estado.EnCola
-                Fichero.DescargaIndividual = True
+                For Each package In ListaPaquetes
+                    If Not package.PendienteNombrePaquete OrElse package.ListaFicheros.Count <> 1 OrElse package.ListaFicheros(0) IsNot Fichero Then Continue For
+                    ' A forced retry after failed metadata lookup must first obtain the filename.
+                    If Not Fichero.DescargaProcesada Then
+                        System.Threading.Volatile.Write(_pendingVerifyCandidates, 1)
+                        Return Nothing
+                    End If
+                    If Not PreparePackageLocked(package, Fichero) Then Return Fichero.DescripcionError
+                    Exit For
+                Next
                 Fichero.Start(Me.Config, Me.Config.ConexionesPorFichero)
                 realizado = True
             End If
@@ -4840,32 +4783,32 @@ Public Class Main
         Return plan.OnceStart.ToString("yyyy-MM-dd HH:mm") & " - " & plan.OnceEnd.ToString("yyyy-MM-dd HH:mm")
     End Function
 
+    ' 包和文件共用一个编号序列。弱键按对象识别任务，重排后编号不变，移除后可正常回收。
+    Private NotInheritable Class RemoteTaskIdentity
+        ' 浏览器会按包 ID 保存展开状态，随机起点可避免每次启动都复用相同编号。
+        Private Shared lastId As Long = New Random().Next(1 << 28, 1 << 30)
+        Public ReadOnly Id As Long = System.Threading.Interlocked.Increment(lastId)
+    End Class
+    Private Shared ReadOnly remoteTaskIds As New System.Runtime.CompilerServices.ConditionalWeakTable(Of IDescarga, RemoteTaskIdentity)()
+
     ''' <summary>Web 远控队列快照。持 Mutex.ListaDescargas 只读字段拷贝(与
-    ''' BuildQueueSnapshot 同口径),序列化为 JSON;id 用 RuntimeHelpers 身份哈希,
-    ''' 进程内稳定,重启或重排后由前端重新拉取。每个任务另带 pausable/reanudable/
+    ''' BuildQueueSnapshot 同口径),序列化为 JSON。每个任务另带 pausable/reanudable/
     ''' reintentable 三个布尔量,与 ControlRemotoAccionCola 的判定口径完全一致,
     ''' 前端不再自行猜状态。顶层附带调度窗口与全局限速,远程页面可解释「为什么
     ''' 现在恢复不了」。</summary>
     Public Function ControlRemotoObtenerCola() As String Implements IDownloaderService.ControlRemotoObtenerCola
         Dim paquetes As New Generic.List(Of Object)
+        Dim totals As New QueueCounts()
         SyncLock Mutex.ListaDescargas
             For Each paq As Paquete In Me.ListaPaquetes
                 Dim ficheros As New Generic.List(Of Object)
-                Dim total As Integer = 0, completados As Integer = 0, conError As Integer = 0, activos As Integer = 0
+                Dim counts As New QueueCounts()
                 Dim pausable As Boolean = False, reanudable As Boolean = False, reintentable As Boolean = False
                 If paq.ListaFicheros IsNot Nothing Then
                     For Each fic As Fichero In paq.ListaFicheros
-                        total += 1
                         Dim estado As Estado = fic.EstadoDescarga
-                        If estado = Estado.Completado Then
-                            completados += 1
-                        ElseIf estado = Estado.Erroneo Then
-                            conError += 1
-                        ElseIf estado = Estado.Descargando OrElse estado = Estado.CreandoLocal OrElse
-                               estado = Estado.ComprobandoMD5 OrElse estado = Estado.Descomprimiendo OrElse
-                               estado = Estado.Verificando Then
-                            activos += 1
-                        End If
+                        counts.Add(estado)
+                        totals.Add(estado)
                         Dim esPausable As Boolean = (estado = Estado.Descargando)
                         Dim esReintentable As Boolean = (estado = Estado.Erroneo AndAlso Not fic.EsErrorPermanente)
                         Dim esReanudable As Boolean = (estado = Estado.Pausado) OrElse
@@ -4874,7 +4817,7 @@ Public Class Main
                         If esReanudable Then reanudable = True
                         If esReintentable Then reintentable = True
                         ficheros.Add(New With {
-                            .id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(fic),
+                            .id = remoteTaskIds.GetOrCreateValue(fic).Id,
                             .nombre = fic.NombreFichero,
                             .estado = ControlRemotoEstadoTexto(estado),
                             .porcentaje = Math.Round(fic.Porcentaje, 1),
@@ -4893,17 +4836,17 @@ Public Class Main
                     Next
                 End If
                 paquetes.Add(New With {
-                    .id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(paq),
+                    .id = remoteTaskIds.GetOrCreateValue(paq).Id,
                     .nombre = paq.Nombre,
                     .estado = ControlRemotoEstadoTexto(paq.DescargaEstado()),
                     .porcentaje = Math.Round(paq.Porcentaje, 1),
                     .tamano = paq.TamanoBytes,
                     .velocidad = Math.Round(paq.DescargaVelocidadKBs(), 1),
                     .carpeta = If(paq.RutaLocal, ""),
-                    .ficherosTotal = total,
-                    .ficherosCompletados = completados,
-                    .ficherosConError = conError,
-                    .ficherosActivos = activos,
+                    .ficherosTotal = ficheros.Count,
+                    .ficherosCompletados = counts.Completed,
+                    .ficherosConError = counts.Failed,
+                    .ficherosActivos = counts.Active,
                     .pausable = pausable,
                     .reanudable = reanudable,
                     .reintentable = reintentable,
@@ -4943,10 +4886,10 @@ Public Class Main
             .ok = True,
             .estado = estadoApp,
             .velocidad = Me.VelocidadGlobalDescarga,
-            .activas = Me.NumDescargasActivas,
-            .enCola = Me.NumDescargasEnCola,
-            .erroneas = Me.NumDescargasErroneas,
-            .completadas = Me.NumDescargasCompletadas,
+            .activas = totals.Active,
+            .enCola = totals.Queued,
+            .erroneas = totals.Failed,
+            .completadas = totals.Completed,
             .cuotaSegundos = cuotaSegundos,
             .planActivo = planActivo,
             .planPermitido = planPermitido,
@@ -4983,8 +4926,8 @@ Public Class Main
         If accionNorm = "reintentarfallidos" OrElse accionNorm = "limpiarcompletados" OrElse accionNorm = "reintentarcuota" Then
             Return ControlRemotoAccionGlobal(accionNorm)
         End If
-        Dim objetivoId As Integer
-        If Not Integer.TryParse(If(Id, "").Trim(), objetivoId) Then Return "Invalid task id"
+        Dim objetivoId As Long
+        If Not Long.TryParse(If(Id, "").Trim(), objetivoId) Then Return "Invalid task id"
         If accionNorm <> "pausar" AndAlso accionNorm <> "reanudar" AndAlso accionNorm <> "reintentar" AndAlso accionNorm <> "eliminar" Then
             Return "Unknown action"
         End If
@@ -4993,13 +4936,14 @@ Public Class Main
         Dim fichero As Fichero = Nothing
         SyncLock Mutex.ListaDescargas
             For Each paq As Paquete In Me.ListaPaquetes
-                If System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(paq) = objetivoId Then
+                Dim identity As RemoteTaskIdentity = Nothing
+                If remoteTaskIds.TryGetValue(paq, identity) AndAlso identity.Id = objetivoId Then
                     paquete = paq
                     Exit For
                 End If
                 If paq.ListaFicheros IsNot Nothing Then
                     For Each fic As Fichero In paq.ListaFicheros
-                        If System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(fic) = objetivoId Then
+                        If remoteTaskIds.TryGetValue(fic, identity) AndAlso identity.Id = objetivoId Then
                             fichero = fic
                             paquete = paq
                             Exit For
@@ -5586,7 +5530,6 @@ Public Class Main
             For Each o As Object In ListaDescargas.SelectedObjects
                 If TypeOf (o) Is IDescarga AndAlso CType(o, IDescarga).DescargaEstado = Estado.Erroneo Then
                     VerErrorToolStripMenuItem.Visible = True
-                    ResetToolStripMenuItem.Visible = True
                     ' "强制下载"与 Reset 都跳过永久错误(死链/坏 key),对单文件直接隐藏;
                     ' 包分支里含可重试成员时仍显示,执行时逐个跳过永久错误。
                     Dim esPermanente As Boolean = True
@@ -5598,6 +5541,7 @@ Public Class Main
                         esPermanente = False
                     End If
                     If Not esPermanente Then
+                        ResetToolStripMenuItem.Visible = True
                         ForceDownloadStripMenuItem.Visible = True
                     End If
                 ElseIf TypeOf (o) Is Fichero AndAlso CType(o, Fichero).DescargaEstado = Estado.Descargando Then
@@ -6040,11 +5984,9 @@ Public Class Main
 
     End Sub
 
-    ' Reset 与"全部重试"/"强制下载"同一语义：永久错误跳过（死链点了立刻变红只添困惑），
-    ' 配额失败/云盘节点/已交付成品保留断点，其余才清零重下。
     Private Shared Sub ResetFailedFile(fic As Fichero)
         If fic.EsErrorPermanente Then Return
-        fic.ResetearDescarga(preserveProgress:=fic.FailedByQuota OrElse fic.MegaDriveNodeHandle.HasValue OrElse fic.HasDeliveredOutput)
+        fic.ResetearDescarga(preserveProgress:=Not DownloadAdvice.IsIntegrityText(fic.DescripcionError))
         fic.PausaIndividual = False
         fic.SetDescargaEstado = Estado.EnCola
     End Sub

@@ -210,6 +210,10 @@ public partial class RegressionTests {
             new CaseDef("library_save_suspend","audit",LibrarySaveSuspendCases),
             new CaseDef("web_session_absolute_cap","audit",WebSessionAbsoluteCapCases),
             new CaseDef("final_review_round","audit",FinalReviewRoundCases),
+            new CaseDef("transfer_outcomes","audit",TransferOutcomeCases),
+            new CaseDef("import_corrections","audit",ImportCorrectionsCases),
+            new CaseDef("web_corrections","audit",WebCorrectionsCases),
+            new CaseDef("queue_corrections","audit",QueueCorrectionsCases),
         };
     }
     static void ExtensionlessCollisionCases(){
@@ -280,10 +284,17 @@ public partial class RegressionTests {
     }
     static void DelayedSuccessCases(){
         using(var file=new Fichero()) {
-            foreach(var state in new[]{Estado.Descomprimiendo,Estado.ComprobandoMD5}) {
+            foreach(var state in new[]{Estado.Descomprimiendo,Estado.EsperandoVolumenes,Estado.ComprobandoMD5}) {
                 file.EstadoDescarga=state;
                 typeof(Fichero).GetMethod("downloader_FileDownloadSucceeded",hidden).Invoke(file,new object[]{null,EventArgs.Empty});
                 Check(file.EstadoDescarga==state,"delayed success preserves post-processing state "+state);
+            }
+            foreach(bool extract in new[]{false,true}) {
+                file.EstadoDescarga=Estado.Descargando;
+                file.ExtraccionFicheroAutomatica=extract;
+                file.MD5=extract?"":new string('0',32);
+                InvokePrivate(file,"downloader_FileDownloadSucceeded",null,EventArgs.Empty);
+                Check(file.EstadoDescarga!=Estado.Completado,"file delivery is not queue completion while post-processing is pending");
             }
         }
     }
@@ -3555,7 +3566,7 @@ public partial class RegressionTests {
         var quota=typeof(Fichero).GetMethod("IsQuotaErrorText",shared);
         Func<string,bool> isPerm=s=>(bool)permanent.Invoke(null,new object[]{s});
         Func<string,bool> isQuota=s=>(bool)quota.Invoke(null,new object[]{s});
-        foreach(string s in new[]{"ENOENT [-9]","EACCESS [-11]","EKEY [-14]","EBLOCKED [-16]","MetaMAC verification failed"})
+        foreach(string s in new[]{"ENOENT [-9]","EACCESS [-11]","EKEY [-14]","EBLOCKED [-16]"})
             Check(isPerm(s)&&!isQuota(s),"permanent error recognised: "+s);
         foreach(string s in new[]{"EOVERQUOTA [-5]","MegaQuotaExceededException","transfer quota exceeded"})
             Check(isQuota(s)&&!isPerm(s),"quota error recognised: "+s);
@@ -3660,7 +3671,7 @@ public partial class RegressionTests {
                     normal.EstadoDescarga=Estado.EnCola;
                     permanent.EstadoDescarga=Estado.Erroneo;
                     Refresh();
-                    Check(panel.Visible&&label.Text.Contains("1"),"a different failure re-shows the banner even with the same count");
+                    Check(panel.Visible&&label.Text.Contains("1")&&!retry.Enabled,"a permanent failure re-shows the banner without offering retry");
                     normal.EstadoDescarga=Estado.Erroneo;
                     quota.EstadoDescarga=Estado.Erroneo;
                     delivered.EstadoDescarga=Estado.Erroneo;
@@ -3670,7 +3681,7 @@ public partial class RegressionTests {
                     Check(normal.EstadoDescarga==Estado.EnCola,"retry wakes an ordinary failure");
                     Check(permanent.EstadoDescarga==Estado.Erroneo,"retry never re-downloads a permanent failure");
                     Check(quota.EstadoDescarga==Estado.EnCola&&quota.DatosPartes.GetTotalProgress()==2048,"retry wakes a quota failure and preserves its resume progress");
-                    Check(normal.DatosPartes.GetTotalProgress()==0,"ordinary retry resets progress for a clean restart");
+                    Check(normal.DatosPartes.GetTotalProgress()==2048,"ordinary retry keeps resume progress");
                     Check((bool)typeof(Fichero).GetProperty("HasDeliveredOutput",hidden).GetValue(delivered) &&
                           delivered.EstadoDescarga==Estado.EnCola&&delivered.DatosPartes.GetTotalProgress()==4096,
                         "retry of a delivered file keeps its completed progress so the downloader reuses it instead of downloading again");
@@ -4180,7 +4191,7 @@ public partial class RegressionTests {
         Check(true,"review: exactly-enough free space admits the download despite the 64MiB reserve");
 
         // (2) Reset menu semantics: permanent failures are skipped entirely;
-        // quota/delivered-progress failures keep their resumable state.
+        // ordinary, quota and delivered-file failures keep their resumable state.
         string resetDir=Path.Combine(root,"review-reset"); Directory.CreateDirectory(resetDir);
         using(var permanent=new Fichero()) {
             permanent.EsErrorPermanente=true; permanent.EstadoDescarga=Estado.Erroneo; permanent.RutaLocal=resetDir; permanent.NombreFichero="perm.bin";
@@ -4203,10 +4214,10 @@ public partial class RegressionTests {
             plain.BytesDescargados=2048; plain.DescripcionError="boom";
             plain.DatosPartes=new FileDownloader.DataPart(4096,1); plain.DatosPartes.SetProgress(0,2048);
             string part=FileDownloader.GetPartialFilePath(resetDir,"plain.bin",plain.PartialFileName);
-            File.WriteAllBytes(part,new byte[2048]);
+            File.WriteAllBytes(part,new byte[4096]);
             ReviewedResetFailedFile(plain);
-            Check(plain.EstadoDescarga==Estado.EnCola && plain.BytesDescargados==0 && !File.Exists(part) && plain.DescripcionError==null,
-                  "review: Reset fully restarts an ordinary failure");
+            Check(plain.EstadoDescarga==Estado.EnCola && plain.BytesDescargados==2048 && File.Exists(part) && plain.DescripcionError==null,
+                  "review: Reset keeps ordinary resume progress and its .part");
         }
 
         // (3) Same archive, two tasks, different passwords: never merged into one

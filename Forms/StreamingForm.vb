@@ -77,6 +77,16 @@ Public Class StreamingForm
     ' 在途解析数(仅 UI 线程读写):>0 时不做 5 秒重试,避免慢请求叠加弹窗/网络请求。
     Private _resolvePending As Integer = 0
 
+    Private Sub txtUrlMEGA_TextChanged(sender As Object, e As EventArgs) Handles txtUrlMEGA.TextChanged
+        ' 在下一次轮询前就作废旧结果，避免旧链接被复制或被在途解析重新填回。
+        SyncLock _resolveGenLock
+            _resolveGeneration += 1
+        End SyncLock
+        PreviousURLMega = String.Empty
+        ValidURLMega = False
+        txtUrlStreaming.Clear()
+    End Sub
+
     Delegate Sub ActualizarDatosCallback()
     Private Sub ActualizarDatos()
         If Me.IsDisposed OrElse Not Me.IsHandleCreated Then Exit Sub
@@ -97,16 +107,14 @@ Public Class StreamingForm
         End If
 
         Dim URLMega As String = Me.txtUrlMEGA.Text
+        If String.IsNullOrWhiteSpace(URLMega) Then Exit Sub
         ' P3-10: 解析失败后要能重试。此前这里在发起解析前就把 PreviousURLMega
         ' 记成新 URL,失败后轮询认为"文本没变"就不再重试,用户不动输入框就永远
         ' 拿不到正确结果。改为:文本变了立即解析;文本没变但仍无有效链接时,
         ' 按 _resolveRetryAfterUtc 节流后重试(默认 5 秒一次,避免 150ms 轮询
         ' 把解析请求打成网络风暴)。
         Dim textoCambiado As Boolean = (URLMega <> PreviousURLMega)
-        ' 重试只在输入框非空时进行:空 URL 解析必然失败,否则会变成每 5 秒一次
-        ' 的无谓联网请求。
         Dim tocaReintentar As Boolean = (Not ValidURLMega) AndAlso _resolvePending = 0 AndAlso _
-                                       Not String.IsNullOrWhiteSpace(URLMega) AndAlso _
                                        DateTime.UtcNow >= _resolveRetryAfterUtc
         If textoCambiado OrElse tocaReintentar Then
             PreviousURLMega = URLMega
@@ -133,7 +141,7 @@ Public Class StreamingForm
                                     If Me.IsDisposed OrElse Not Me.IsHandleCreated Then Exit Sub
                                     Me.BeginInvoke(New Action(
                                         Sub()
-                                            If Me.IsDisposed Then Exit Sub
+                                            If Me.IsDisposed OrElse gen <> _resolveGeneration Then Exit Sub
                                             MessageBox.Show(Me, notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
                                         End Sub))
                                 Catch

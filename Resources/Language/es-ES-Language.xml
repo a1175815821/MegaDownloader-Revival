@@ -670,6 +670,7 @@ Sino, podrá descargarlos pero no verlos.]]></Text>
   <Text key="A web server password is required to allow LAN access"><![CDATA[Se requiere una contraseña del servidor web para permitir el acceso LAN.]]></Text>
   <Text key="Advice_Connection"><![CDATA[Errores de conexión. Reintentando automáticamente — no se requiere ninguna acción.]]></Text>
   <Text key="Advice_Permanent"><![CDATA[El enlace está muerto o el acceso está prohibido. Reintentar no servirá — elimine la tarea.]]></Text>
+  <Text key="Advice_Integrity"><![CDATA[Falló la comprobación de integridad del archivo. Reintente la descarga manualmente desde el principio.]]></Text>
   <Text key="Advice_Quota"><![CDATA[Cuota de transferencia de MEGA agotada. Las descargas se reanudarán automáticamente; cambie la IP o el proxy y use «Reintentar ahora» para continuar de inmediato.]]></Text>
   <Text key="Allow LAN access"><![CDATA[Permitir acceso LAN]]></Text>
   <Text key="Archive is incomplete: one or more volumes are missing"><![CDATA[El archivo está incompleto: falta uno o más volúmenes.]]></Text>
@@ -813,7 +814,7 @@ Sino, podrá descargarlos pero no verlos.]]></Text>
   <Text key="Delete_UnverifiedOutputConfirm"><![CDATA[These {COUNT} downloaded file(s) come from older links without an integrity checksum, so their ownership cannot be verified automatically. Delete them anyway? Files with the same name and size in the task folder will be removed.]]></Text>
   <Text key="Delete_UnverifiedOutputKept"><![CDATA[Operation cancelled. No tasks or files were deleted.]]></Text>
   <Text key="Delete_OutputOwnershipChanged"><![CDATA[Se han conservado algunos archivos locales porque no se ha podido comprobar que pertenecieran a las descargas seleccionadas.]]></Text>
-  <Text key="Downloads_Failed_Banner"><![CDATA[Descargas con errores: %N%. Haga clic con el botón derecho en una fila afectada para ver los detalles o vuelva a intentarlo abajo.]]></Text>
+  <Text key="Downloads_Failed_Banner"><![CDATA[Descargas con errores: %N%. Haga clic con el botón derecho en una fila afectada para ver los detalles.]]></Text>
   <Text key="Preflight_SubscribeDirectory"><![CDATA[Subscribe to this folder…]]></Text>
   <Text key="Preflight_ViewSubscription"><![CDATA[View subscription]]></Text>
   <Text key="Preflight_Subscribed"><![CDATA[Subscribed]]></Text>

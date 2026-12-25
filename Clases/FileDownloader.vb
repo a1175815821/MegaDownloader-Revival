@@ -321,7 +321,6 @@ Public Class FileDownloader
         FileDownloadAttempting
         FileDownloadStarted
         FileDownloadStopped
-        FileDownloadSucceeded
 
         ProgressChanged
     End Enum
@@ -331,7 +330,6 @@ Public Class FileDownloader
     ''' <summary>Holder for the action that needs to be invoked</summary>
     Private Enum InvokeType
         EventRaiser
-        FileDownloadFailedRaiser
         ChunkDownloadFailedRaiser
         CalculatingFileNrRaiser
         StartDownloaderRaiser
@@ -389,7 +387,7 @@ Public Class FileDownloader
     Public Event DeletingFilesAfterCancel As EventHandler
     ''' <summary>Occurs when the file downloading has been canceled by the user</summary>
     Public Event Canceled As EventHandler
-    ''' <summary>Occurs when the file downloading has been completed (without canceling it)</summary>
+    ''' <summary>Occurs after the worker reports success or failure, except when canceled.</summary>
     Public Event Completed As EventHandler
     ''' <summary>Occurs when the file downloading has been stopped by either cancellation or completion</summary>
     Public Event Stopped As EventHandler
@@ -710,7 +708,7 @@ Public Class FileDownloader
 
             If Not bgwDownloader.CancellationPending Then
 
-                downloadFile()
+                e.Result = downloadFile()
 
                 If bgwDownloader.CancellationPending Then
                     If DeleteFilesAfterCancel Then
@@ -730,18 +728,11 @@ Public Class FileDownloader
             End If
         Catch ex As Exception
             Log.WriteError("Error in bgwDownloader.DoWork: " & ex.ToString)
-            ' Do not call MessageBox.Show from a background thread — it has no parent window,
-            ' blocks the worker, and can hang the download pipeline. Surface the failure via
-            ' the standard progress channel so the UI thread can present it.
-            Try
-                bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser, ex)
-            Catch reportEx As Exception
-                Log.WriteError("Failed to report bgwDownloader.DoWork error: " & reportEx.ToString)
-            End Try
+            Throw
         End Try
     End Sub
 
-    Private Sub downloadFile()
+    Private Function downloadFile() As Exception
 
         Dim file As FileInfo = Me.m_file
 
@@ -789,9 +780,7 @@ Public Class FileDownloader
             ' Check errors
             If exc IsNot Nothing Then
                 Log.WriteError("Error downloading file " & file.Name & " - " & Log.SafeException(exc))
-                bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser, exc)
-                exc = Nothing
-                Exit Try
+                Return exc
             End If
 
             ' Claim old name.part downloads once, then recover completed output
@@ -800,7 +789,7 @@ Public Class FileDownloader
                 MigrateLegacyPartial(file, file.GetDataPart)
                 If file.GetDataPart.ValidateAndNormalize(file.Size) AndAlso file.GetDataPart.AllFinished AndAlso
                    Not System.IO.File.Exists(FicheroPART) AndAlso TryReuseCompletedFile(FicheroReal, file) Then
-                    Return
+                    Return Nothing
                 End If
             End If
 
@@ -818,9 +807,7 @@ Public Class FileDownloader
             End Try
             If exc IsNot Nothing Then
                 Log.WriteError("Error preparing download " & file.Name & " - " & Log.SafeException(exc))
-                bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser, exc)
-                exc = Nothing
-                Exit Try
+                Return exc
             End If
 
             ' B1-③:0 字节空文件短路。探活后仍为 0 即 MEGA 占位空文件:不建 DataPart
@@ -854,12 +841,11 @@ Public Class FileDownloader
                     End SyncLock
                     If Not String.IsNullOrEmpty(finalNameEmpty) Then RaiseEvent FileRenamed(Me, New FileRenamedEventArgs(finalNameEmpty))
                     Log.WriteWarning("File downloaded successfully")
-                    fireEventFromBgw([Event].FileDownloadSucceeded)
                 Catch emptyEx As Exception
                     Log.WriteError("Error finalizing empty file " & file.Name & " - " & Log.SafeException(emptyEx))
-                    bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser, emptyEx)
+                    Return emptyEx
                 End Try
-                Exit Try
+                Return Nothing
             End If
 
             ' Validate resume metadata before trusting AllFinished
@@ -928,9 +914,7 @@ Public Class FileDownloader
             ' Check errors
             If exc IsNot Nothing Then
                 Log.WriteError("Error creating file on disk " & file.Name & " - " & Log.SafeException(exc))
-                bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser, exc)
-                exc = Nothing
-                Exit Try
+                Return exc
             End If
 
             ' Actualizamos el estado descargado (por si hemos parado)
@@ -942,7 +926,7 @@ Public Class FileDownloader
             fireEventFromBgw([Event].FilesLocalCreated)
             If bgwDownloader.CancellationPending Then
                 Log.WriteWarning("File download stopped - " & file.Name)
-                Exit Sub
+                Return Nothing
             End If
 
             ' Already fully downloaded on disk with valid metadata — still verify MAC before success
@@ -1060,34 +1044,23 @@ Public Class FileDownloader
                 ' B2:排空后已 AllFinished 则不报(交由下述重命名流程成功)。
                 If timedOut AndAlso Not bgwDownloader.CancellationPending AndAlso Not file.GetDataPart.AllFinished Then
                     If MegaQuotaManager.IsQuarantined() Then
-                        bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser,
-                            New MegaQuotaExceededException("MEGA transfer quota exceeded (EOVERQUOTA / HTTP 509). Download paused during quota quarantine; use Retry now after changing IP/proxy or wait for auto-resume. Progress preserved."))
+                        Return New MegaQuotaExceededException("MEGA transfer quota exceeded (EOVERQUOTA / HTTP 509). Download paused during quota quarantine; use Retry now after changing IP/proxy or wait for auto-resume. Progress preserved.")
                     Else
-                        bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser,
-                            New ApplicationException("Download stalled with no progress (idle watchdog 120s; pause not counted; progress resets the timer). Progress preserved, retry resumes from the .part file."))
+                        Return New ApplicationException("Download stalled with no progress (idle watchdog 120s; pause not counted; progress resets the timer). Progress preserved, retry resumes from the .part file.")
                     End If
                 ElseIf timedOut AndAlso file.GetDataPart.AllFinished Then
                     Log.WriteWarning("Download watchdog timed out but all chunks finished during drain for " & file.Name & "; proceeding to finalize instead of failing.")
                 End If
             End If
         Catch ex As Exception
-            exc = ex
-        Finally
-            ' If all chunks finished despite an earlier non-fatal error, the download itself succeeded.
-            ' Do NOT report FileDownloadFailed — that would wrongly mark a completed file as error.
-            If exc IsNot Nothing AndAlso file.Size > 0 AndAlso file.GetDataPart.AllFinished AndAlso Not bgwDownloader.CancellationPending Then
-                Log.WriteWarning("Non-fatal error during download of " & file.Name & " but all chunks finished. Suppressing failure: " & Log.SafeException(exc))
-                exc = Nothing
+            If file.Size <= 0 OrElse Not file.GetDataPart.AllFinished OrElse bgwDownloader.CancellationPending Then
+                Log.WriteError("Error trying to download file " & file.Name & " - " & Log.SafeException(ex))
+                Return ex
             End If
-            If exc IsNot Nothing Then
-                Log.WriteError("Error trying to download file " & file.Name & " - " & Log.SafeException(exc))
-                bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser, exc)
-            End If
+            Log.WriteWarning("Non-fatal error during download of " & file.Name & " but all chunks finished. Suppressing failure: " & Log.SafeException(ex))
         End Try
 
         Try
-            ' file.Size=0(远端探活失败)时 GetDataPart 会抛 "Must specify size",
-            ' 掩盖上一步已通过 FileDownloadFailed 报告的真实错误(连接失败/404 等),必须前置短路
             If file.Size > 0 AndAlso file.GetDataPart.AllFinished AndAlso Not bgwDownloader.CancellationPending Then
                 SyncLock MutexFile
                     ' 终结前必须先关复用流：VerifyMegaMetaMac 以 FileShare.Read 打开 .part，
@@ -1120,7 +1093,7 @@ Public Class FileDownloader
                 If Not String.IsNullOrEmpty(keyForMac) Then
                     Log.WriteInfo("Verifying MEGA MetaMAC for " & file.Name)
                     If Not Criptografia.VerifyMegaMetaMac(FicheroPART, keyForMac) Then
-                        Throw New ApplicationException("MEGA MetaMAC verification failed: the downloaded data does not match the uploaded file (size was exact: " & partInfo.Length & " bytes). The partial file has been reset; the download will restart from the beginning.")
+                        Throw New ApplicationException("MEGA MetaMAC verification failed: the downloaded data does not match the uploaded file (size was exact: " & partInfo.Length & " bytes). Retry manually to download the file again from the beginning.")
                     End If
                 End If
 
@@ -1133,11 +1106,9 @@ Public Class FileDownloader
                 End SyncLock
                 If Not String.IsNullOrEmpty(finalName) Then RaiseEvent FileRenamed(Me, New FileRenamedEventArgs(finalName))
                 Log.WriteWarning("File downloaded successfully")
-                fireEventFromBgw([Event].FileDownloadSucceeded)
             End If
         Catch ex As Exception
             Log.WriteError("Error finalizing download " & file.Name & " - " & Log.SafeException(ex))
-            bgwDownloader.ReportProgress(InvokeType.FileDownloadFailedRaiser, ex)
 
             ' 修复：验证/重命名失败后必须重置 AllFinished 和 chunk 状态，
             ' 否则下次启动会因 AllFinished=True 跳过下载直接进入验证，导致
@@ -1149,12 +1120,18 @@ Public Class FileDownloader
                     c.SyncedIndex = 0
                     c.Available = True
                 Next
+                SyncLock Mutex
+                    m_currentFileProgress = 0
+                    m_totalProgress = 0
+                End SyncLock
                 Log.WriteWarning("Reset chunk state after finalization failure for " & file.Name)
             Catch cleanupEx As Exception
                 Log.WriteWarning("Error during cleanup after finalization failure: " & Log.SafeException(cleanupEx))
             End Try
+            Return ex
         End Try
-    End Sub
+        Return Nothing
+    End Function
 
     Friend Shared Sub EnsureDownloadSpace(partialPath As String, fileSize As Long, availableSpace As Long)
         Dim reserved As Long = If(System.IO.File.Exists(partialPath), New System.IO.FileInfo(partialPath).Length, 0L)
@@ -1192,7 +1169,6 @@ Public Class FileDownloader
             End SyncLock
             m_completedFilePath = completedPath
             Log.WriteInfo("Reusing verified completed file " & file.Name)
-            fireEventFromBgw([Event].FileDownloadSucceeded)
             Return True
         Catch ex As Exception
             Log.WriteWarning("Could not reuse completed file " & file.Name & ": " & Log.SafeException(ex))
@@ -1207,7 +1183,7 @@ Public Class FileDownloader
     ''' </summary>
     Private Function RenamePartToReal(ByVal FicheroPART As String, ByVal FicheroReal As String) As String
         SyncLock FinalFileLock
-            If Not System.IO.File.Exists(FicheroPART) Then Return ""
+            If Not System.IO.File.Exists(FicheroPART) Then Throw New FileNotFoundException("Download reported finished but partial file is missing.", FicheroPART)
             Dim directory As String = Path.GetDirectoryName(FicheroReal)
             Dim leaf As String = Path.GetFileName(FicheroReal)
             Dim dot As Integer = leaf.LastIndexOf("."c)
@@ -1265,13 +1241,9 @@ Public Class FileDownloader
                         RaiseEvent FileDownloadStarted(Me, New EventArgs)
                     Case [Event].FileDownloadStopped
                         RaiseEvent FileDownloadStopped(Me, New EventArgs)
-                    Case [Event].FileDownloadSucceeded
-                        RaiseEvent FileDownloadSucceeded(Me, New EventArgs)
                     Case [Event].ProgressChanged
                         RaiseEvent ProgressChanged(Me, New EventArgs)
                 End Select
-            Case InvokeType.FileDownloadFailedRaiser
-                RaiseEvent FileDownloadFailed(Me, CType(e.UserState, Exception))
             Case InvokeType.CalculatingFileNrRaiser
                 RaiseEvent CalculatingFileSize(Me)
             Case InvokeType.StartDownloaderRaiser
@@ -1290,10 +1262,22 @@ Public Class FileDownloader
         End SyncLock
 
         Try
-            If canceled Then
+            If canceled OrElse e.Cancelled Then
                 RaiseEvent Canceled(Me, New EventArgs)
             Else
-                RaiseEvent Completed(Me, New EventArgs)
+                ' Progress callbacks can arrive after completion on a thread pool. Publish the
+                ' final result and the worker completion in order on this one callback.
+                Dim failure As Exception = e.Error
+                If failure Is Nothing Then failure = TryCast(e.Result, Exception)
+                If failure Is Nothing AndAlso String.IsNullOrEmpty(m_completedFilePath) Then
+                    failure = If(m_sizeProbeError, New IOException("Download ended without a verified output file."))
+                End If
+                If failure Is Nothing Then
+                    RaiseEvent FileDownloadSucceeded(Me, EventArgs.Empty)
+                Else
+                    RaiseEvent FileDownloadFailed(Me, failure)
+                End If
+                RaiseEvent Completed(Me, EventArgs.Empty)
             End If
         Finally
             System.Threading.Volatile.Write(m_stopCompletionPending, False)
@@ -1321,8 +1305,6 @@ Public Class FileDownloader
                         RaiseEvent FileDownloadStarted(Me, New EventArgs)
                     Case [Event].FileDownloadStopped
                         RaiseEvent FileDownloadStopped(Me, New EventArgs)
-                    Case [Event].FileDownloadSucceeded
-                        RaiseEvent FileDownloadSucceeded(Me, New EventArgs)
                     Case [Event].ProgressChanged
                         RaiseEvent ProgressChanged(Me, New EventArgs)
                 End Select

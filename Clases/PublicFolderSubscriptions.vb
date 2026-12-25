@@ -73,9 +73,8 @@ Friend NotInheritable Class PublicFolderSubscriptions
             Dim item = previous.Copy()
             Dim normalizedExtensions As String = MegaDriveSubscription.NormalizeExtensions(settings.Extensions)
             Dim previousExtensions As String = MegaDriveSubscription.NormalizeExtensions(item.Extensions)
-            Dim extensionsChanged As Boolean = Not String.Equals(
-                previousExtensions, normalizedExtensions,
-                StringComparison.OrdinalIgnoreCase)
+            Dim oldExt As New HashSet(Of String)(previousExtensions.Split({", "}, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase)
+            Dim newExt As New HashSet(Of String)(normalizedExtensions.Split({", "}, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase)
             item.Destination = settings.Destination
             item.Extensions = normalizedExtensions
             item.AutoQueue = settings.AutoQueue
@@ -84,29 +83,16 @@ Friend NotInheritable Class PublicFolderSubscriptions
                 item.CheckMinutes = settings.CheckMinutes
                 item.ScheduleFromUtc = Date.UtcNow
             End If
-            If extensionsChanged Then
-                Dim visibleBeforeClear As New HashSet(Of ULong)(item.Files.Select(Function(file) file.Handle))
+            If Not oldExt.SetEquals(newExt) Then
                 item.Files.Clear()
-                ' Forget baseline entries whose names the new filter newly admits:
-                ' ApplySnapshot can only surface an unchanged same-version file
-                ' that reaches it as unknown (the rename-into-filter branch needs
-                ' a name change, which widening does not have). Entries that were
-                ' already visible keep their baseline, so widening does not flood
-                ' the report with every already-known file.
+                ' A future-only subscription also tracks matching files that never appeared in a report.
+                ' Forget only files excluded by the old filter and admitted by the new one.
                 If item.KnownPublicFiles IsNot Nothing Then
-                    Dim oldExt As New HashSet(Of String)(previousExtensions.Split({", "}, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase)
-                    Dim visibleBefore As HashSet(Of ULong) = visibleBeforeClear
-                    Dim newExt As New HashSet(Of String)(normalizedExtensions.Split({", "}, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase)
                     Dim newlyVisible As New List(Of ULong)()
                     For Each kv In item.KnownPublicFiles
                         Dim leaf As String = If(String.IsNullOrEmpty(kv.Value.RelativeName), "", Path.GetFileName(kv.Value.RelativeName))
                         If leaf = "" Then Continue For
-                        ' Baseline entries outside the old report are exactly the
-                        ' newly admitted ones: KnownPublicFiles covers the whole
-                        ' snapshot, Files only the old filter. Extension matching
-                        ' on the leaf alone misses compound names, so membership
-                        ' in the just-cleared report is the reliable test.
-                        If Not visibleBefore.Contains(kv.Key) AndAlso
+                        If Not MegaDriveSubscription.MatchesExtension(leaf, oldExt) AndAlso
                            MegaDriveSubscription.MatchesExtension(leaf, newExt) Then
                             newlyVisible.Add(kv.Key)
                         End If

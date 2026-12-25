@@ -522,6 +522,7 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="AddLinks_CueBanner"><![CDATA[在此貼上 MEGA 連結，每行一個...]]></Text>
   <Text key="Advice_Connection"><![CDATA[連線錯誤。正在自動重試——無需任何操作。]]></Text>
   <Text key="Advice_Permanent"><![CDATA[連結已失效或存取被拒。重試沒有幫助——請移除該任務。]]></Text>
+  <Text key="Advice_Integrity"><![CDATA[檔案完整性驗證失敗。請手動重試，從頭下載此檔案。]]></Text>
   <Text key="Advice_Quota"><![CDATA[MEGA 傳輸配額已用盡。下載會自動恢復；更換 IP 或代理後使用「立即重試」可馬上繼續。]]></Text>
   <Text key="Allow LAN access"><![CDATA[允許區域網路存取]]></Text>
   <Text key="Archive is incomplete: one or more volumes are missing"><![CDATA[壓縮檔不完整：缺少一個或多個分卷。]]></Text>
@@ -751,7 +752,7 @@ Please note that only basic support for ZIP and RAR files is currently provided.
   <Text key="Delete_UnverifiedOutputConfirm"><![CDATA[有 {COUNT} 個已下載檔案來自不含完整性校驗資訊的舊連結，無法自動確認歸屬。仍要刪除嗎？任務目錄中同名且大小一致的檔案將被移除。]]></Text>
   <Text key="Delete_UnverifiedOutputKept"><![CDATA[操作已取消，未刪除任何工作或檔案。]]></Text>
   <Text key="Delete_OutputOwnershipChanged"><![CDATA[部分本機檔案無法確認屬於所選工作的下載成品，已保留。]]></Text>
-  <Text key="Downloads_Failed_Banner"><![CDATA[有 %N% 項下載失敗。以滑鼠右鍵按一下失敗的項目即可查看詳細資料，或在下方重試。]]></Text>
+  <Text key="Downloads_Failed_Banner"><![CDATA[有 %N% 項下載失敗。以滑鼠右鍵按一下失敗的項目即可查看詳細資料。]]></Text>
   <Text key="Preflight_SubscribeDirectory"><![CDATA[訂閱此資料夾…]]></Text>
   <Text key="Preflight_ViewSubscription"><![CDATA[查看訂閱]]></Text>
   <Text key="Preflight_Subscribed"><![CDATA[已訂閱]]></Text>
