@@ -1881,6 +1881,9 @@ public partial class RegressionTests {
             Check(grid.RowCount==2 && grid.Columns["Location"].Visible && Enumerable.Range(0,grid.RowCount).All(i=>(bool)grid[0,i].Value),"review keeps selections from different folders and shows their locations");
             ApplyFeatureTheme(form,ConfiguracionUI.ThemeModeType.Light);
             DrawFeatureDialog(form,"mega-drive-selected-light.png");
+            ApplyFeatureTheme(form,ConfiguracionUI.ThemeModeType.Dark);
+            DrawFeatureDialog(form,"mega-drive-selected-dark.png");
+            ApplyFeatureTheme(form,ConfiguracionUI.ThemeModeType.Light);
             navigate.Invoke(form,new object[]{2UL,null});
             search.Text="剪辑";
             browserType.GetMethod("RefreshRows",hidden).Invoke(form,null);
@@ -2292,7 +2295,7 @@ public partial class RegressionTests {
                     typeof(Fichero).GetField("MegaAccountTransferEmail",hidden).SetValue(child,"other@example.invalid");
                     type.GetMethod("RefreshListaDescargas",hidden).Invoke(main,new object[]{false});
                     Check(list.Items[1].SubItems[identity.Index].Text==removed+"other@example.invalid" && list.Items[2].SubItems[identity.Index].Text=="匿名","periodic refresh updates the rotated identity and the anonymous package label");
-                    if(mode==ConfiguracionUI.ThemeModeType.Light) DrawFeatureDialog(main,"mega-account-queue.png");
+                    DrawFeatureDialog(main,mode==ConfiguracionUI.ThemeModeType.Light?"mega-account-queue.png":"mega-account-queue-dark.png");
                     list.Collapse(packages[0]);
                     Check(list.Items.Count==6,"collapsing a package restores the six root rows");
                     packages[0].ListaFicheros.Clear();
@@ -2380,6 +2383,8 @@ public partial class RegressionTests {
                 step.Text=Language.GetText("AddLinks_StepSelection");
                 ThemeManager.ApplyTheme(add,ConfiguracionUI.ThemeModeType.Light);
                 DrawFeatureDialog(add,"add-preflight-Light.png");
+                ThemeManager.ApplyTheme(add,ConfiguracionUI.ThemeModeType.Dark);
+                DrawFeatureDialog(add,"add-preflight-Dark.png");
                 CheckActionButtons("preflight", preview);
                 host.Controls.Remove(preview);
             }
