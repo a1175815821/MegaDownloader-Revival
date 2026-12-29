@@ -76,6 +76,20 @@ Public Class StreamingForm
     Private _resolveGeneration As Integer = 0
     ' 在途解析数(仅 UI 线程读写):>0 时不做 5 秒重试,避免慢请求叠加弹窗/网络请求。
     Private _resolvePending As Integer = 0
+    Private _streamingActive As Boolean
+    Private _streamingPort As Integer
+    Private _streamingPassword As String = String.Empty
+
+    Private Sub RefreshStreamingConfiguration()
+        If _streamingActive = Config.ServidorStreamingActivo AndAlso
+           _streamingPort = Config.ServidorStreamingPuerto AndAlso
+           String.Equals(_streamingPassword, Config.ServidorStreamingPassword, StringComparison.Ordinal) Then Return
+
+        _streamingActive = Config.ServidorStreamingActivo
+        _streamingPort = Config.ServidorStreamingPuerto
+        _streamingPassword = Config.ServidorStreamingPassword
+        txtUrlMEGA_TextChanged(txtUrlMEGA, EventArgs.Empty)
+    End Sub
 
     Private Sub txtUrlMEGA_TextChanged(sender As Object, e As EventArgs) Handles txtUrlMEGA.TextChanged
         ' 在下一次轮询前就作废旧结果，避免旧链接被复制或被在途解析重新填回。
@@ -101,7 +115,8 @@ Public Class StreamingForm
             Exit Sub
         End If
 
-        If Not Config.ServidorStreamingActivo Then
+        RefreshStreamingConfiguration()
+        If Not _streamingActive Then
             ValidURLMega = False
             Exit Sub
         End If
@@ -130,18 +145,21 @@ Public Class StreamingForm
             End SyncLock
             _resolvePending += 1
             Dim urlCopy As String = URLMega
+            Dim portCopy As Integer = _streamingPort
             Threading.ThreadPool.QueueUserWorkItem(
                 Sub(state As Object)
                     Dim StreamingLink As String = String.Empty
                     Try
-                        StreamingLink = StreamingHelper.CreateStreamingLink(urlCopy, Config.ServidorStreamingPuerto, Config,
+                        StreamingLink = StreamingHelper.CreateStreamingLink(urlCopy, portCopy, Config,
                             Sub(notice As String)
                                 ' 提示必须回 UI 线程弹,且要属主窗体;线程池直接 MessageBox 会无主、可被压在后面。
                                 Try
                                     If Me.IsDisposed OrElse Not Me.IsHandleCreated Then Exit Sub
                                     Me.BeginInvoke(New Action(
                                         Sub()
-                                            If Me.IsDisposed OrElse gen <> _resolveGeneration Then Exit Sub
+                                             If Me.IsDisposed Then Exit Sub
+                                             RefreshStreamingConfiguration()
+                                             If gen <> _resolveGeneration Then Exit Sub
                                             WorkspacePrompt.Ask(Me, notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
                                         End Sub))
                                 Catch
@@ -156,6 +174,7 @@ Public Class StreamingForm
                         Me.BeginInvoke(New Action(
                             Sub()
                                 _resolvePending = Math.Max(0, _resolvePending - 1)
+                                 RefreshStreamingConfiguration()
                                 SyncLock _resolveGenLock
                                     If gen <> _resolveGeneration Then Exit Sub ' 过期结果丢弃
                                 End SyncLock
@@ -178,6 +197,8 @@ Public Class StreamingForm
     ''' 尚未返回时不误报)。递增流水号作废在途的后台解析结果,防旧结果覆盖。
     ''' </summary>
     Private Sub ResolveNow()
+        RefreshStreamingConfiguration()
+        If Not _streamingActive Then Exit Sub
         Dim URLMega As String = Me.txtUrlMEGA.Text
         If ValidURLMega AndAlso URLMega = PreviousURLMega Then Exit Sub
         ' P3-10: 此前在解析之前就把 PreviousURLMega 更新掉,于是后台轮询认为
@@ -189,7 +210,7 @@ Public Class StreamingForm
         SyncLock _resolveGenLock
             _resolveGeneration += 1
         End SyncLock
-        Dim StreamingLink As String = StreamingHelper.CreateStreamingLink(URLMega, Config.ServidorStreamingPuerto, Config)
+        Dim StreamingLink As String = StreamingHelper.CreateStreamingLink(URLMega, _streamingPort, Config)
         If String.IsNullOrEmpty(StreamingLink) Then
             Log.WriteWarning("Streaming link resolution returned an empty link for the entered MEGA URL.")
             Exit Sub

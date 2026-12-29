@@ -1221,9 +1221,13 @@ Public Class FileDownloader
                 PathGuard.EnsurePathUnderRoot(Me.LocalDirectory, candidate, allowRoot:=False)
                 If Not System.IO.File.Exists(candidate) AndAlso Not IO.Directory.Exists(candidate) Then
                     Log.WriteInfo("Rename from " & FicheroPART & " to " & candidate)
-                    System.IO.File.Move(FicheroPART, candidate)
-                    m_completedFilePath = candidate
-                    Return Path.GetFileName(candidate)
+                    Try
+                        System.IO.File.Move(FicheroPART, candidate)
+                        m_completedFilePath = candidate
+                        Return Path.GetFileName(candidate)
+                    Catch ex As IOException When System.IO.File.Exists(candidate) OrElse IO.Directory.Exists(candidate)
+                        ' The account backend can deliver the same name after the existence check.
+                    End Try
                 End If
                 i += 1
                 Dim suffix As String = If(i <= 9999, i.ToString(), Guid.NewGuid().ToString("N").Substring(0, 8))
