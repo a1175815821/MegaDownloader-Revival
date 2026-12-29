@@ -212,7 +212,7 @@ Friend NotInheritable Class MegaAccountService
            store.Accounts.Any(Function(saved) saved Is Nothing OrElse String.IsNullOrWhiteSpace(saved.Email)) Then
             Throw New InvalidDataException("Invalid saved MEGA account list.")
         End If
-        Dim sessionAvailable As Boolean = Availability() = 0
+        Dim sessionAvailable As Boolean = store.Accounts.Any(Function(saved) Not String.IsNullOrEmpty(saved.Session)) AndAlso Availability() = 0
         SyncLock gate
             For Each saved In store.Accounts
                 Dim entry As New AccountEntry With {
@@ -933,10 +933,11 @@ End Class
 Friend Module MegaAccountNative
     Friend Const Library As String = "MegaAccountBridge.dll"
 
-    ' 正式版优先使用内嵌模块。仅当本地构建没有内嵌模块时，才尝试使用旁置 DLL。
+    ' Each build has one explicit, integrity-checked source for its native DLLs.
     Private ReadOnly nativeGate As New Object()
     Private nativeReady As Integer
-    Private Const LoadWithAlteredSearchPath As UInteger = &H8UI
+    Private Const LoadLibrarySearchDllLoadDir As UInteger = &H100UI
+    Private Const LoadLibrarySearchSystem32 As UInteger = &H800UI
 
     Friend ReadOnly Property IsReady As Boolean
         Get
@@ -951,16 +952,16 @@ Friend Module MegaAccountNative
             If nativeReady <> 0 Then Return
             If Not Environment.Is64BitProcess Then Return
             Try
-                Dim modulePath As String
-                Using bridge = ResourceHelper.OpenBundledDll(Library)
-                    If bridge IsNot Nothing Then
-                        modulePath = ExtractEmbedded(bridge)
-                    Else
-                        modulePath = IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Library)
-                        If Not IO.File.Exists(modulePath) Then Return
-                    End If
-                End Using
-                Preload(modulePath)
+                Dim directory = DependencyLoader.PrepareNativeDirectory()
+                If directory Is Nothing Then Return
+                Dim locked = DependencyLoader.LockNativeFiles(directory)
+                Try
+                    Preload(IO.Path.Combine(directory, Library))
+                Finally
+                    For Each file In locked
+                        file.Dispose()
+                    Next
+                End Try
                 Threading.Volatile.Write(nativeReady, 1)
             Catch ex As Exception
                 Log.WriteWarning("Could not prepare the MEGA account module: " & Log.SafeException(ex))
@@ -968,46 +969,14 @@ Friend Module MegaAccountNative
         End SyncLock
     End Sub
 
-    Private Function ExtractEmbedded(bridge As IO.Stream) As String
-        Dim target As String = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MegaDownloader", "native", GetType(MegaAccountService).Assembly.GetName().Version.ToString())
-        IO.Directory.CreateDirectory(target)
-        For Each runtime As String In New String() {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"}
-            Using source = ResourceHelper.OpenBundledDll(runtime)
-                ExtractResource(source, IO.Path.Combine(target, runtime))
-            End Using
-        Next
-        Dim modulePath = IO.Path.Combine(target, Library)
-        ExtractResource(bridge, modulePath)
-        Return modulePath
-    End Function
-
-    Private Sub ExtractResource(source As IO.Stream, destination As String)
-        Dim bytes As Byte()
-        Using buffer As New IO.MemoryStream()
-            source.CopyTo(buffer)
-            bytes = buffer.ToArray()
-        End Using
-        ' A rebuild of the same version can replace a DLL with different bytes of the same size.
-        Dim existing As New IO.FileInfo(destination)
-        If existing.Exists AndAlso existing.Length = bytes.Length AndAlso IO.File.ReadAllBytes(destination).SequenceEqual(bytes) Then Return
-        Dim temp As String = destination & "." & Guid.NewGuid().ToString("N") & ".tmp"
-        Try
-            IO.File.WriteAllBytes(temp, bytes)
-            If existing.Exists Then
-                IO.File.Replace(temp, destination, Nothing)
-            Else
-                IO.File.Move(temp, destination)
-            End If
-        Finally
-            If IO.File.Exists(temp) Then IO.File.Delete(temp)
-        End Try
-    End Sub
-
     Private Sub Preload(modulePath As String)
-        ' Resolve the VC++ runtime from the module's directory for this load.
-        Dim handle = LoadLibraryExW(modulePath, IntPtr.Zero, LoadWithAlteredSearchPath)
-        If handle = IntPtr.Zero Then Throw New IO.IOException("Could not load " & Library & " (" & Marshal.GetLastWin32Error() & ").")
+        ' Search only this module's directory and System32, never CWD or PATH.
+        Dim handle = LoadLibraryExW(modulePath, IntPtr.Zero, LoadLibrarySearchDllLoadDir Or LoadLibrarySearchSystem32)
+        If handle = IntPtr.Zero Then
+            Dim errorCode = Marshal.GetLastWin32Error()
+            Throw New IO.IOException("Could not load " & Library & ": " & New ComponentModel.Win32Exception(errorCode).Message &
+                                     " (" & errorCode.ToString() & "). Windows 7 requires KB2533623 or a superseding update for secure DLL loading.")
+        End If
     End Sub
 
     <System.Runtime.InteropServices.DllImport("kernel32", ExactSpelling:=True, CharSet:=System.Runtime.InteropServices.CharSet.Unicode, SetLastError:=True)>

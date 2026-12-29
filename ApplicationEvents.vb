@@ -35,7 +35,9 @@ Namespace My
             Global.MegaDownloader.Conexion.EnsureGlobalNetworkSettings()
 
             My.Application.MinimumSplashScreenDisplayTime = 600
-            AddHandler AppDomain.CurrentDomain.AssemblyResolve, AddressOf LoadDLLFromStream
+            If DependencyLoader.IsSingleFile Then
+                AddHandler AppDomain.CurrentDomain.AssemblyResolve, AddressOf ResolveBundledAssembly
+            End If
             ' 后台线程未处理异常至少留下日志,否则进程直接消失且无任何线索
             AddHandler AppDomain.CurrentDomain.UnhandledException, AddressOf OnDomainUnhandledException
         End Sub
@@ -82,15 +84,8 @@ Namespace My
             End Try
         End Sub
 
-        Private Function LoadDLLFromStream(sender As Object, args As ResolveEventArgs) As Assembly
-            Dim fileName = New AssemblyName(args.Name).Name & ".dll"
-            Using source = ResourceHelper.OpenBundledDll(fileName)
-                If source Is Nothing Then Return Nothing
-                Using assemblyData As New IO.MemoryStream()
-                    source.CopyTo(assemblyData)
-                    Return Assembly.Load(assemblyData.ToArray())
-                End Using
-            End Using
+        Private Function ResolveBundledAssembly(sender As Object, args As ResolveEventArgs) As Assembly
+            Return DependencyLoader.ResolveManagedAssembly(sender, args)
         End Function
 
 

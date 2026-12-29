@@ -1,190 +1,198 @@
 param(
     [string]$BuildOutput = 'bin\Release',
+    [string]$PortableBuildOutput = 'bin\Release\portable',
     [string]$Destination = 'artifacts',
-    [switch]$TestStartup
+    [switch]$TestStartup,
+    [string]$VerifyDirectory,
+    [ValidateSet('Single', 'Portable')][string]$ExpectedFlavor = 'Single'
 )
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$build = (Resolve-Path -LiteralPath $BuildOutput).Path
-$stage = (New-Item -ItemType Directory -Path $Destination -Force).FullName
 $exeName = 'MegaDownloader.exe'
 $configName = "$exeName.config"
 $licenseName = 'MEGA-SDK-LICENSE.txt'
 $nativeRoot = Join-Path $projectRoot 'Native\MegaAccount\prebuilt\x64'
 $nativeNames = @('MegaAccountBridge.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
-$exe = Join-Path $stage $exeName
-$zip = Join-Path $stage 'MegaDownloader-Revival-win-x86.zip'
-$checksums = Join-Path $stage 'SHA256SUMS.txt'
-$config = Join-Path $build $configName
-$license = Join-Path $nativeRoot $licenseName
-
-Copy-Item -LiteralPath (Join-Path $build $exeName) -Destination $exe -Force
-Compress-Archive -LiteralPath $exe, $config, $license -DestinationPath $zip -Force
-
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive = [IO.Compression.ZipFile]::OpenRead($zip)
-try {
-    if ($archive.Entries.Count -ne 3) { throw "Unexpected ZIP contents: $($archive.Entries.FullName -join ', ')" }
-    foreach ($file in @($exe, $config, $license)) {
-        $entry = $archive.GetEntry([IO.Path]::GetFileName($file))
-        if ($null -eq $entry) { throw "Missing ZIP entry for $file" }
-        $stream = $entry.Open()
-        try {
-            if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $file).Hash) {
-                throw "ZIP entry differs from $file"
-            }
-        } finally { $stream.Dispose() }
-    }
-} finally { $archive.Dispose() }
-
-# Use Windows PowerShell so the staged .NET Framework executable loads in its native runtime.
-$assembly = [Reflection.Assembly]::LoadFrom($exe)
 [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot 'MegaDownloader.vbproj') -Raw
 $managedFiles = @($project.Project.ItemGroup.Reference | Where-Object HintPath | ForEach-Object {
     Join-Path $projectRoot $_.HintPath
 })
-$dllFiles = $managedFiles + @($nativeNames | ForEach-Object { Join-Path $nativeRoot $_ })
-foreach ($file in $dllFiles) {
-    $name = [IO.Path]::GetFileName($file)
-    $resource = $assembly.GetManifestResourceStream("MegaDownloader.Dependencies.$name.gz")
-    if ($null -eq $resource) { throw "Missing embedded DLL: $name" }
-    $stream = [IO.Compression.GZipStream]::new($resource, [IO.Compression.CompressionMode]::Decompress)
-    try {
-        if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $file).Hash) {
-            throw "Embedded DLL differs from $file"
-        }
-    } finally { $stream.Dispose() }
-}
-$notice = $assembly.GetManifestResourceStream("MegaDownloader.$licenseName")
-if ($null -eq $notice) { throw "Missing embedded SDK license" }
-try {
-    if ((Get-FileHash -InputStream $notice).Hash -ne (Get-FileHash -LiteralPath $license).Hash) {
-        throw "Embedded SDK license differs from $license"
-    }
-} finally { $notice.Dispose() }
-
+$nativeFiles = @($nativeNames | ForEach-Object { Join-Path $nativeRoot $_ })
+$dllFiles = $managedFiles + $nativeFiles
+$license = Join-Path $nativeRoot $licenseName
 $static = [Reflection.BindingFlags]'Static, NonPublic'
-$appType = $assembly.GetType('MegaDownloader.My.MyApplication', $true)
-$app = [Activator]::CreateInstance($appType, $true)
-$resolver = [Delegate]::CreateDelegate([ResolveEventHandler], $app,
-    $appType.GetMethod('LoadDLLFromStream', [Reflection.BindingFlags]'Instance, NonPublic'))
-[AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
-try {
-    # Exercise the standalone embedded views without starting the application,
-    # opening a user's queue or relying on loose XAML in the build directory.
-    Add-Type -AssemblyName PresentationFramework, WindowsFormsIntegration
-    $options = [Activator]::CreateInstance($assembly.GetType('MegaDownloader.ConfiguracionUI', $true), $true)
-    $viewType = $assembly.GetType('MegaDownloader.WorkspaceUi', $true)
-    $views = @{ Desktop = 'QueueList'; Preflight = 'Files'; Dialog = 'PageContent'; Status = 'StatusText' }
-    foreach ($name in $views.Keys) {
-        $elementHost = New-Object System.Windows.Forms.Integration.ElementHost
-        try {
-            $view = [Activator]::CreateInstance($viewType, [object[]]@($name, $options))
-            $elementHost.Child = $view.Root
-            $view.Root.Measure([Windows.Size]::new(1080, 720))
-            $view.Root.Arrange([Windows.Rect]::new(0, 0, 1080, 720))
-            if ($null -eq $view.Root.FindName($views[$name]) -or $view.Root.ActualWidth -le 0) {
-                throw "Packaged WPF view cannot be laid out: $name"
-            }
-        } finally { $elementHost.Dispose() }
+
+function Assert-SameFile([string]$Actual, [string]$Expected) {
+    if ((Get-FileHash -LiteralPath $Actual -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $Expected -Algorithm SHA256).Hash) {
+        throw "Packaged file differs from its build input: $Actual"
     }
+}
 
-    $service = $assembly.GetType('MegaDownloader.MegaAccountService', $true)
-    $availability = $service.GetMethod('Availability', $static).Invoke($null, $null)
-    if ($availability -ne 0) { throw "Packaged MEGA account module failed to load: $availability" }
-    $native = $assembly.GetType('MegaDownloader.MegaAccountNative', $true)
-    $cache = [IO.Path]::Combine([IO.Path]::GetTempPath(), 'MegaDownloader-sdk-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $cache | Out-Null
-    try {
-        $sessionHandle = $native.GetMethod('md_open', $static).Invoke($null, [string[]]@('', $cache, '', '', ''))
+function Remove-VerificationDirectory([string]$Path) {
+    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\')
+    $parent = [IO.Path]::GetDirectoryName($full)
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
+    if ($parent -ne $tempRoot -or [IO.Path]::GetFileName($full) -notmatch '^MegaDownloader-(sdk|package)-[a-f0-9]{32}$') {
+        throw "Refusing to remove a directory outside the verification temp root: $full"
+    }
+    if (Test-Path -LiteralPath $full) { Remove-Item -LiteralPath $full -Recurse -Force }
+}
+
+function Assert-Version([string]$Path) {
+    $actual = [Diagnostics.FileVersionInfo]::GetVersionInfo($Path).FileVersion
+    $expected = @($project.Project.PropertyGroup.ApplicationVersion | Where-Object { $_ })[0]
+    if ($actual -ne $expected) { throw "Stale build: $Path is $actual; expected $expected" }
+}
+
+# Each flavor needs its own .NET Framework process: one AppDomain would reuse
+# the first assembly with the same name and silently test the wrong flavor.
+if ($VerifyDirectory) {
+    $VerifyDirectory = (Resolve-Path -LiteralPath $VerifyDirectory).Path
+    $exe = Join-Path $VerifyDirectory $exeName
+    Assert-Version $exe
+    $assembly = [Reflection.Assembly]::LoadFrom($exe)
+    $loader = $assembly.GetType('MegaDownloader.DependencyLoader', $true)
+    $single = [bool]$loader.GetField('IsSingleFile', $static).GetRawConstantValue()
+    if ($single -ne ($ExpectedFlavor -eq 'Single')) { throw 'Wrong dependency build flavor.' }
+        $manifestStream = $assembly.GetManifestResourceStream('MegaDownloader.Dependencies.sha256')
+        if ($null -eq $manifestStream) { throw 'Dependency manifest is missing.' }
+        $reader = [IO.StreamReader]::new($manifestStream)
         try {
-            if ($sessionHandle.IsInvalid) { throw 'Packaged MEGA SDK could not open a client.' }
-        } finally { $sessionHandle.Dispose() }
-    } finally { Remove-Item -LiteralPath $cache -Recurse -Force }
-
-    $dialog = [Activator]::CreateInstance($assembly.GetType('MegaDownloader.MegaAccountForm', $true), $true)
-    try {
-        $signIn = $dialog.Controls.Find('MegaAccountAction', $true)
-        if ($signIn.Count -ne 1 -or -not $signIn[0].Enabled) { throw 'Packaged MEGA sign-in button is unavailable.' }
-    } finally { $dialog.Dispose() }
-} finally { [AppDomain]::CurrentDomain.remove_AssemblyResolve($resolver) }
-
-Write-Host "Verified $($dllFiles.Count) embedded DLLs, all four embedded WPF views, MEGA SDK initialization, sign-in dialog and ZIP contents."
-
-if (-not ('MegaDownloaderRelease.WindowEnumerator' -as [type])) {
-    Add-Type -TypeDefinition @'
-using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Text;
-namespace MegaDownloaderRelease {
-    public static class WindowEnumerator {
-        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
-        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
-        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-        public static string FindTitle(int processId, string pattern) {
-            string found = null;
-            EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
-                uint owner;
-                GetWindowThreadProcessId(hWnd, out owner);
-                if (owner == (uint)processId && IsWindowVisible(hWnd)) {
-                    var text = new StringBuilder(512);
-                    GetWindowText(hWnd, text, text.Capacity);
-                    string title = text.ToString();
-                    if (System.Text.RegularExpressions.Regex.IsMatch(title, pattern)) {
-                        found = title;
-                        return false;
+            $manifest = @{}
+            foreach ($line in ($reader.ReadToEnd() -split "\r?\n")) {
+                if ($line) { $parts = $line.Split('|'); $manifest.Add($parts[0], $parts[1]) }
+            }
+        } finally { $reader.Dispose() }
+        if ($manifest.Count -ne $dllFiles.Count) { throw 'Unexpected dependency manifest contents.' }
+        $notice = $assembly.GetManifestResourceStream("MegaDownloader.$licenseName")
+        if ($null -eq $notice) { throw 'Embedded SDK license is missing.' }
+        try {
+            if ((Get-FileHash -InputStream $notice -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $license -Algorithm SHA256).Hash) {
+                throw 'Embedded SDK license differs from its source.'
+            }
+        } finally { $notice.Dispose() }
+        $bundled = @($assembly.GetManifestResourceNames() | Where-Object { $_ -like 'MegaDownloader.Dependencies.*.gz' })
+        if ($single -and $bundled.Count -ne $dllFiles.Count) { throw 'Incomplete embedded dependencies.' }
+        if (-not $single -and $bundled.Count -ne 0) { throw 'Portable executable still embeds dependency payloads.' }
+        foreach ($file in $dllFiles) {
+            $name = [IO.Path]::GetFileName($file)
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($manifest[$name] -ne $hash) { throw "Incorrect dependency manifest hash: $name" }
+            if ($single) {
+                $resource = $assembly.GetManifestResourceStream("MegaDownloader.Dependencies.$name.gz")
+                if ($null -eq $resource) { throw "Missing embedded DLL: $name" }
+                $stream = [IO.Compression.GZipStream]::new($resource, [IO.Compression.CompressionMode]::Decompress)
+                try {
+                    if ((Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) {
+                        throw "Embedded DLL differs from its build input: $name"
                     }
-                }
-                return true;
-            }, IntPtr.Zero);
-            return found;
-        }
-    }
-}
-'@
-}
-
-function Test-MainWindow([string]$Path) {
-    $process = Start-Process -FilePath $Path -WorkingDirectory (Split-Path -Parent $Path) -PassThru
-    try {
-        $timeout = [Diagnostics.Stopwatch]::StartNew()
-        do {
-            $process.Refresh()
-            if ($process.HasExited) { throw "Application exited before showing its main window: $Path ($($process.ExitCode))" }
-            $title = [MegaDownloaderRelease.WindowEnumerator]::FindTitle($process.Id, '^MegaDownloader v\d')
-            if ($title) {
-                Write-Host "Started: $Path ($title)"
-                return
-            }
-            Start-Sleep -Milliseconds 200
-        } while ($timeout.Elapsed.TotalSeconds -lt 30)
-        throw "Application did not show its main window: $Path"
-    } finally {
-        if (-not $process.HasExited) {
-            if (-not $process.CloseMainWindow() -or -not $process.WaitForExit(2000)) {
-                $process.Kill()
-                $process.WaitForExit()
+                } finally { $stream.Dispose() }
+            } else {
+                $relative = if ($nativeNames -contains $name) { 'native\x64\' + $name } else { $name }
+                Assert-SameFile (Join-Path $VerifyDirectory $relative) $file
             }
         }
-        $process.Dispose()
-    }
-}
-
-if ($TestStartup) {
-    Test-MainWindow $exe
-    $unpacked = Join-Path ([IO.Path]::GetTempPath()) ('MegaDownloader-release-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $unpacked | Out-Null
+    $probeRoot = Join-Path ([IO.Path]::GetTempPath()) ('MegaDownloader-package-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $probeRoot | Out-Null
     try {
-        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $unpacked)
-        Test-MainWindow (Join-Path $unpacked $exeName)
-    } finally { Remove-Item -LiteralPath $unpacked -Recurse -Force }
+        $probe = Join-Path $probeRoot 'PackageProbe.exe'
+        $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+        $probeArgs = @('/nologo', '/target:exe', ('/out:' + $probe), '/r:System.Windows.Forms.dll',
+            '/r:System.Drawing.dll', '/r:System.Core.dll', '/r:System.Xaml.dll')
+        foreach ($name in @('PresentationCore', 'PresentationFramework', 'WindowsBase', 'WindowsFormsIntegration')) {
+            $probeArgs += '/r:' + (Join-Path $framework "WPF\$name.dll")
+        }
+        $probeArgs += Join-Path $PSScriptRoot 'PackageProbe.cs'
+        & (Join-Path $framework 'csc.exe') @probeArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Could not compile isolated package probe.' }
+        # A single EXE must work without a sidecar config. Portable uses its own.
+        if (-not $single) { Copy-Item -LiteralPath (Join-Path $VerifyDirectory $configName) -Destination "$probe.config" }
+        $runArgs = @($exe, $ExpectedFlavor)
+        if ($TestStartup) { $runArgs += 'main' }
+        & $probe @runArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Isolated package runtime verification failed.' }
+        if (-not $single) {
+            $broken = Join-Path $probeRoot 'broken-portable'
+            Copy-Item -LiteralPath $VerifyDirectory -Destination $broken -Recurse
+            $bridge = Join-Path $broken 'native\x64\MegaAccountBridge.dll'
+            $bytes = [IO.File]::ReadAllBytes($bridge)
+            $bytes[$bytes.Length - 1] = $bytes[$bytes.Length - 1] -bxor 1
+            [IO.File]::WriteAllBytes($bridge, $bytes)
+            & $probe (Join-Path $broken $exeName) Portable native-reject
+            if ($LASTEXITCODE -ne 0) { throw 'Corrupt native dependency was not rejected.' }
+            Remove-Item -LiteralPath $bridge
+            & $probe (Join-Path $broken $exeName) Portable native-reject
+            if ($LASTEXITCODE -ne 0) { throw 'Missing native dependency was not rejected.' }
+        }
+        Write-Host "Verified $ExpectedFlavor payloads: $($dllFiles.Count) dependencies."
+    } finally { Remove-VerificationDirectory $probeRoot }
+    exit 0
 }
 
-@($exe, $zip) | ForEach-Object {
-    (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_)
-} | Set-Content -LiteralPath $checksums -Encoding Ascii
-Get-Item -LiteralPath $exe, $zip, $checksums | Select-Object Name, Length
+$build = (Resolve-Path -LiteralPath $BuildOutput).Path
+$portableBuild = (Resolve-Path -LiteralPath $PortableBuildOutput).Path
+Assert-Version (Join-Path $build $exeName)
+Assert-Version (Join-Path $portableBuild $exeName)
+$stage = (New-Item -ItemType Directory -Path $Destination -Force).FullName
+$work = Join-Path ([IO.Path]::GetTempPath()) ('MegaDownloader-package-' + [Guid]::NewGuid().ToString('N'))
+$singleStage = Join-Path $work 'single file'
+$portableStage = Join-Path $work 'portable folder'
+$unpacked = Join-Path $work 'unpacked folder'
+New-Item -ItemType Directory -Path $singleStage, (Join-Path $portableStage 'native\x64') | Out-Null
+try {
+    Copy-Item -LiteralPath (Join-Path $build $exeName) -Destination $singleStage
+    foreach ($name in @($exeName, $configName)) {
+        Copy-Item -LiteralPath (Join-Path $portableBuild $name) -Destination $portableStage
+    }
+    foreach ($file in $managedFiles) {
+        $name = [IO.Path]::GetFileName($file)
+        Assert-SameFile (Join-Path $portableBuild $name) $file
+        Copy-Item -LiteralPath (Join-Path $portableBuild $name) -Destination $portableStage
+    }
+    foreach ($name in $nativeNames) {
+        $relative = 'native\x64\' + $name
+        Assert-SameFile (Join-Path $portableBuild $relative) (Join-Path $nativeRoot $name)
+        Copy-Item -LiteralPath (Join-Path $portableBuild $relative) -Destination (Join-Path $portableStage 'native\x64')
+    }
+    Copy-Item -LiteralPath $license -Destination $portableStage
+    $portableManifest = Join-Path $portableStage 'SHA256SUMS.txt'
+    Get-ChildItem -LiteralPath $portableStage -File -Recurse | Sort-Object FullName | ForEach-Object {
+        $relative = $_.FullName.Substring($portableStage.Length + 1).Replace('\', '/')
+        (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $relative
+    } | Set-Content -LiteralPath $portableManifest -Encoding Ascii
+
+    $zipName = 'MegaDownloader-Revival-win-x86.zip'
+    $zip = Join-Path $work $zipName
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory($portableStage, $zip)
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $unpacked)
+    $entries = @(Get-ChildItem -LiteralPath $unpacked -File -Recurse)
+    if ($entries.Count -ne ($dllFiles.Count + 4)) { throw 'Unexpected portable ZIP contents.' }
+    foreach ($file in $entries) {
+        $relative = $file.FullName.Substring($unpacked.Length + 1)
+        Assert-SameFile $file.FullName (Join-Path $portableStage $relative)
+    }
+    $powershell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    foreach ($flavor in @('Single', 'Portable')) {
+        $directory = if ($flavor -eq 'Single') { $singleStage } else { $unpacked }
+        $verifyArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath,
+                        '-VerifyDirectory', $directory, '-ExpectedFlavor', $flavor)
+        if ($TestStartup) { $verifyArgs += '-TestStartup' }
+        & $powershell @verifyArgs
+        if ($LASTEXITCODE -ne 0) { throw "$flavor package verification failed." }
+    }
+    $singleExe = Join-Path $singleStage $exeName
+    if ((Get-FileHash -LiteralPath $singleExe).Hash -eq (Get-FileHash -LiteralPath (Join-Path $unpacked $exeName)).Hash) {
+        throw 'Single-file and portable executables must be independently built.'
+    }
+    Copy-Item -LiteralPath $singleExe -Destination (Join-Path $stage $exeName) -Force
+    Copy-Item -LiteralPath $zip -Destination (Join-Path $stage $zipName) -Force
+    @($exeName, $zipName) | ForEach-Object {
+        (Get-FileHash -LiteralPath (Join-Path $stage $_) -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_
+    } | Set-Content -LiteralPath (Join-Path $stage 'SHA256SUMS.txt') -Encoding Ascii
+    Get-Item -LiteralPath (Join-Path $stage $exeName), (Join-Path $stage $zipName), (Join-Path $stage 'SHA256SUMS.txt') | Select-Object Name, Length
+} finally {
+    # Only this invocation's fresh temp directory is removed.
+    Remove-VerificationDirectory $work
+}

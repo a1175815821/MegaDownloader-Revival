@@ -30,6 +30,11 @@
     <IsWebBootstrapper>false</IsWebBootstrapper>
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>false</BootstrapperEnabled>
+    <EmbedDependencies Condition="'$(EmbedDependencies)' == ''">true</EmbedDependencies>
+    <DependencyFlavor Condition="'$(EmbedDependencies)' == 'true'">single</DependencyFlavor>
+    <DependencyFlavor Condition="'$(EmbedDependencies)' != 'true'">portable</DependencyFlavor>
+    <BaseIntermediateOutputPath>obj\$(DependencyFlavor)\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)$(Configuration)\</IntermediateOutputPath>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -60,6 +65,8 @@
   </PropertyGroup>
   <PropertyGroup>
     <OptionExplicit>Off</OptionExplicit>
+    <OutputPath Condition="'$(EmbedDependencies)' != 'true'">bin\$(Configuration)\portable\</OutputPath>
+    <DefineConstants Condition="'$(EmbedDependencies)' == 'true'">$(DefineConstants),EMBED_DEPENDENCIES=True</DefineConstants>
   </PropertyGroup>
   <PropertyGroup>
     <OptionCompare>Binary</OptionCompare>
@@ -168,6 +175,7 @@
     </Compile>
     <Compile Include="Clases\ApplicationInstanceManager.vb" />
     <Compile Include="Clases\ClipBoardViewer.vb" />
+    <Compile Include="Clases\DependencyLoader.vb" />
     <Compile Include="Clases\Conexion.vb" />
     <Compile Include="Clases\Configuracion.vb" />
     <Compile Include="Clases\ConfiguracionUI.vb" />
@@ -568,23 +576,23 @@
     <EmbeddedResource Include="Resources\Language\zh-CN-Language.xml" />
     <EmbeddedResource Include="Resources\Language\ru-RU-Language.xml" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MegaAccountBridgePath)' != ''">
-    <Content Include="$(MegaAccountBridgePath)">
-      <Link>MegaAccountBridge.dll</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
   <!-- 预构建原生模块用于日常打包。没有预构建目录时仍可进行匿名下载开发。 -->
   <PropertyGroup>
     <MegaAccountPrebuiltDir Condition="'$(MegaAccountPrebuiltDir)' == ''">$(MSBuildProjectDirectory)\Native\MegaAccount\prebuilt\x64</MegaAccountPrebuiltDir>
     <_BundledBridge>$(MegaAccountPrebuiltDir)\MegaAccountBridge.dll</_BundledBridge>
     <_BundledBridge Condition="'$(MegaAccountBridgePath)' != ''">$(MegaAccountBridgePath)</_BundledBridge>
   </PropertyGroup>
-  <ItemGroup Condition="Exists('$(MegaAccountPrebuiltDir)\MegaAccountBridge.dll')">
+  <ItemGroup Condition="Exists('$(_BundledBridge)')">
     <_NativeRuntime Include="$(MegaAccountPrebuiltDir)\msvcp140.dll;$(MegaAccountPrebuiltDir)\vcruntime140.dll;$(MegaAccountPrebuiltDir)\vcruntime140_1.dll" />
     <EmbeddedResource Include="Native\MegaAccount\prebuilt\x64\MEGA-SDK-LICENSE.txt">
       <LogicalName>$(RootNamespace).MEGA-SDK-LICENSE.txt</LogicalName>
     </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup Condition="'$(EmbedDependencies)' != 'true' And Exists('$(_BundledBridge)')">
+    <Content Include="@(_NativeRuntime);$(_BundledBridge)">
+      <Link>native\x64\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
   <UsingTask TaskName="CompressEmbeddedDll" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
@@ -606,6 +614,29 @@
       ]]></Code>
     </Task>
   </UsingTask>
+  <UsingTask TaskName="WriteDependencyManifest" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(Path.GetDirectoryName(Destination));
+        var lines = Files.Select(file => {
+            using (var hash = SHA256.Create())
+            using (var source = File.OpenRead(file.GetMetadata("FullPath")))
+                return file.GetMetadata("BundleName") + "|" + System.BitConverter.ToString(hash.ComputeHash(source)).Replace("-", "").ToLowerInvariant();
+        }).OrderBy(line => line, System.StringComparer.Ordinal).ToArray();
+        var text = string.Join("\n", lines) + "\n";
+        if (!File.Exists(Destination) || File.ReadAllText(Destination) != text)
+            File.WriteAllText(Destination, text, new UTF8Encoding(false));
+      ]]></Code>
+    </Task>
+  </UsingTask>
   <Target Name="PackEmbeddedDlls" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <_BundledDll Include="@(Reference->'%(HintPath)');@(_NativeRuntime)" />
@@ -620,8 +651,16 @@
         <WithCulture>false</WithCulture>
       </_BundledDll>
     </ItemGroup>
-    <CompressEmbeddedDll Source="%(_BundledDll.FullPath)" Destination="$(IntermediateOutputPath)embedded\%(_BundledDll.BundleName).gz" />
+    <WriteDependencyManifest Files="@(_BundledDll)" Destination="$(IntermediateOutputPath)dependencies.sha256" />
     <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)dependencies.sha256">
+        <LogicalName>$(RootNamespace).Dependencies.sha256</LogicalName>
+        <WithCulture>false</WithCulture>
+      </EmbeddedResource>
+      <FileWrites Include="$(IntermediateOutputPath)dependencies.sha256" />
+    </ItemGroup>
+    <CompressEmbeddedDll Condition="'$(EmbedDependencies)' == 'true'" Source="%(_BundledDll.FullPath)" Destination="$(IntermediateOutputPath)embedded\%(_BundledDll.BundleName).gz" />
+    <ItemGroup Condition="'$(EmbedDependencies)' == 'true'">
       <EmbeddedResource Include="@(_BundledDll->'$(IntermediateOutputPath)embedded\%(BundleName).gz')" />
       <FileWrites Include="@(_BundledDll->'$(IntermediateOutputPath)embedded\%(BundleName).gz')" />
     </ItemGroup>

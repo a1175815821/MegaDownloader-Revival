@@ -159,11 +159,18 @@ Partial Public Class Main
         RefreshWorkspace(True)
     End Sub
 
-    Private Sub TransferRightClick(sender As Object, e As WI.MouseButtonEventArgs)
+    Private Sub TransferRightMouseDown(sender As Object, e As WI.MouseButtonEventArgs)
         Dim container = WorkspaceUi.FindAncestor(Of WC.ListBoxItem)(e.OriginalSource)
         If container Is Nothing Then Return
         If Not container.IsSelected Then taskList.SelectedItem = container.DataContext
         e.Handled = True
+    End Sub
+
+    Private Sub TransferRightClick(sender As Object, e As WI.MouseButtonEventArgs)
+        If WorkspaceUi.FindAncestor(Of WC.ListBoxItem)(e.OriginalSource) Is Nothing Then Return
+        e.Handled = True
+        ' Open after release: a light-dismiss Popup can treat the opening button's
+        ' mouse-up outside its surface as a dismissal when opened on mouse-down.
         ShowTransferMenu(Cursor.Position)
     End Sub
 

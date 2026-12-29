@@ -132,6 +132,8 @@ public partial class RegressionTests {
     // is timed and isolated so one failure no longer hides the rest of the round.
     static List<CaseDef> BuildCases(){
         return new List<CaseDef>{
+            new CaseDef("account_metadata_restore","startup",AccountMetadataRestoreCases),
+            new CaseDef("dependency_cache","startup",DependencyCacheCases),
             new CaseDef("extensionless_collision","core",ExtensionlessCollisionCases),
             new CaseDef("zip_collision","core",ZipCollisionCases),
             new CaseDef("path_guard","core",PathGuardCases),

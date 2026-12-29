@@ -4,7 +4,7 @@ This native DLL connects the WinForms app to the official [MEGA SDK v10.21.1](ht
 
 ## Prebuilt copy
 
-`prebuilt/x64/` contains `MegaAccountBridge.dll`, its three VC++ runtime DLLs (`msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`), and `MEGA-SDK-LICENSE.txt`. MSBuild compresses and embeds the DLLs. Both release downloads use the same EXE, which unpacks the native files to `%LOCALAPPDATA%\MegaDownloader\native\<version>\` on first use. Ordinary releases reuse the prebuilt files. Rebuild when the bridge source, SDK pin, or native dependencies or build options change.
+`prebuilt/x64/` contains `MegaAccountBridge.dll`, its three VC++ runtime DLLs (`msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`), and `MEGA-SDK-LICENSE.txt`. The default single EXE embeds and verifies these files, caching them by content hash under `%LOCALAPPDATA%\MegaDownloader\dependencies\native\` before loading. `/p:EmbedDependencies=false` builds a separate portable executable with these DLLs in `native/x64`; it verifies their hashes and loads only from that directory. Both modes restrict dependency searches to the module directory and System32. Ordinary releases reuse the prebuilt files. Rebuild when the bridge source, SDK pin, or native dependencies or build options change. See [packaging and signing order](../../docs/guides/RELEASE-PACKAGING.zh-CN.md).
 
 ## Build
 

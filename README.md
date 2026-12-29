@@ -78,8 +78,8 @@ Choose either file from [Releases](../../releases/latest):
 
 | File | Choose it when… |
 | --- | --- |
-| **`MegaDownloader.exe`** (single file) | You want the simplest path: download and double-click — all dependencies are embedded — 15 managed DLLs plus the x64 MEGA account module and its VC++ runtime |
-| **`MegaDownloader-Revival-win-x86.zip`** (portable) | You prefer an archive: extract it and run the executable |
+| **`MegaDownloader.exe`** (single file) | Download and run; embedded DLLs are verified and cached on disk before loading |
+| **`MegaDownloader-Revival-win-x86.zip`** (portable folder) | Extract the complete archive; this separately built executable loads the supplied DLLs, with the account module in `native/x64` |
 | **`SHA256SUMS.txt`** | Verify a downloaded file with `Get-FileHash` in PowerShell |
 
 Requires Windows 7 SP1 or later and .NET Framework 4.8 (built into Windows 10 1903+; older systems are offered the installer). No installer or admin rights are needed.
@@ -245,7 +245,7 @@ Output goes to `bin/<Configuration>/MegaDownloader.exe`. Build configurations: `
 
 Regression checks: run `.\Tests\Run-RegressionTests.ps1` in PowerShell (requires the .NET SDK). Tests use temporary files and a local HTTP server; no MEGA account is needed. See [Tests/README.md](Tests/README.md).
 
-The build compresses and embeds the prebuilt x64 MEGA account module from `Native/MegaAccount/prebuilt/x64/`. Regular releases reuse it. See [Native/MegaAccount/README.md](Native/MegaAccount/README.md) for rebuild instructions.
+The default build embeds dependencies; `/p:EmbedDependencies=false` builds the portable folder edition with separate intermediate files. Both reuse the prebuilt x64 account module from `Native/MegaAccount/prebuilt/x64/`. See [release packaging](docs/guides/RELEASE-PACKAGING.zh-CN.md) and [native module rebuild instructions](Native/MegaAccount/README.md).
 
 **Tech stack**: VB.NET · .NET Framework 4.8 · WPF / WinForms · BouncyCastle (crypto) · Newtonsoft.Json · ObjectListView · SharpCompress (decompression) · HttpServer/Fadd (web) · F5Lib (steganography)
 

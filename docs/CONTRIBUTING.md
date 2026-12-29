@@ -221,11 +221,11 @@ git push origin v<version>
 ```
 
 On a `v*` tag, CI automatically:
-- Builds the Release configuration
-- Runs `Tests\Stage-ReleaseAssets.ps1 -TestStartup`: verifies all 19 embedded dependencies (15 managed DLLs plus the x64 account module and its VC++ runtime) and the SDK license byte-for-byte, initializes the MEGA SDK and sign-in dialog, and starts both the standalone exe and the extracted ZIP until the main window appears
+- Builds Release twice: the single EXE and `/p:EmbedDependencies=false` portable folder edition, using separate intermediate directories
+- Runs `Tests\Stage-ReleaseAssets.ps1 -TestStartup`: checks both dependency manifests and payloads, verifies four WPF views, SDK initialization, sign-in dialog and isolated main-form construction in separate .NET Framework processes; user settings are not loaded
 - Packages the zip and uploads it to the GitHub Release
 
-The ZIP uses an explicit file list: `MegaDownloader.exe`, `MegaDownloader.exe.config` and `MEGA-SDK-LICENSE.txt` (3 files). The SDK license is embedded as well. Before announcing a release, verify the published ZIP contains exactly those 3 files, that its executable matches the standalone asset, and that no logs, PDBs, user configuration, temporary screenshots or local tooling files were committed or uploaded. Release assets keep their established names: `MegaDownloader.exe` and `MegaDownloader-Revival-win-x86.zip`.
+The ZIP uses an explicit file list: its separately compiled EXE, config, 15 managed DLLs, four native DLLs in `native/x64`, SDK license and SHA256SUMS.txt (23 files). Its executable must differ from the single-file asset, and must contain no embedded DLL payloads. Logs, PDBs, user configuration, screenshots and tooling are excluded. Asset names remain `MegaDownloader.exe` and `MegaDownloader-Revival-win-x86.zip`. See [packaging commands and signing order](guides/RELEASE-PACKAGING.zh-CN.md).
 
 ### Writing the release notes
 

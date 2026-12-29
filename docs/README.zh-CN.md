@@ -78,8 +78,8 @@
 
 | 文件 | 适合你，如果…… |
 | --- | --- |
-| **`MegaDownloader.exe`**（单文件） | 想要最省事：下载后直接双击运行，依赖已全部内嵌——15 个托管 DLL、x64 MEGA 账号模块与 VC++ 运行库 |
-| **`MegaDownloader-Revival-win-x86.zip`**（免安装包） | 喜欢压缩包：解压后运行程序 |
+| **`MegaDownloader.exe`**（单文件） | 下载后直接运行；内嵌 DLL 校验后缓存到磁盘，再从明确路径加载 |
+| **`MegaDownloader-Revival-win-x86.zip`**（文件夹便携版） | 完整解压后运行；独立编译的 EXE 使用随包 DLL，账号模块位于 `native/x64` |
 | **`SHA256SUMS.txt`** | 可用 PowerShell 的 `Get-FileHash` 核对所下载文件的 SHA-256 |
 
 需要 Windows 7 SP1 及以上、.NET Framework 4.8（Windows 10 1903+ 已内置，旧系统按提示安装）；免安装、无需管理员权限。
@@ -248,7 +248,7 @@ msbuild MegaDownloader.sln /p:Configuration=Release /p:Platform=x86
 
 回归验证：在 PowerShell 中运行 `.\Tests\Run-RegressionTests.ps1`（需要 .NET SDK）。测试使用临时文件与本机 HTTP 服务，无需 MEGA 账号。详见 [Tests/README.md](../Tests/README.md)。
 
-构建时会压缩并内嵌 `Native/MegaAccount/prebuilt/x64/` 中预构建的 x64 MEGA 账号模块，常规发版直接复用。重建方法见 [Native/MegaAccount/README.md](../Native/MegaAccount/README.md)。
+默认构建内嵌依赖；使用 `/p:EmbedDependencies=false` 生成文件夹便携版，两种构建使用独立中间目录。两者均复用 `Native/MegaAccount/prebuilt/x64/` 中的预构建账号模块。见[双构建打包说明](guides/RELEASE-PACKAGING.zh-CN.md)和[原生模块重建方法](../Native/MegaAccount/README.md)。
 
 **技术栈**：VB.NET · .NET Framework 4.8 · WPF / WinForms · BouncyCastle（加密）· Newtonsoft.Json · ObjectListView · SharpCompress（解压）· HttpServer/Fadd（Web）· F5Lib（隐写）
 

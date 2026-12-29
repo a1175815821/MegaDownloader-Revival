@@ -211,7 +211,8 @@ Partial Public Class Main
                                                  UpdateDesktopDetails()
                                              End Sub
         AddHandler taskList.MouseDoubleClick, AddressOf TransferDoubleClick
-        AddHandler taskList.PreviewMouseRightButtonDown, AddressOf TransferRightClick
+        AddHandler taskList.PreviewMouseRightButtonDown, AddressOf TransferRightMouseDown
+        AddHandler taskList.PreviewMouseRightButtonUp, AddressOf TransferRightClick
         taskList.AddHandler(WC.Primitives.ButtonBase.ClickEvent, New W.RoutedEventHandler(AddressOf ToggleDesktopGroup))
         AddHandler taskList.PreviewMouseLeftButtonDown, AddressOf TransferMouseDown
         AddHandler taskList.PreviewMouseMove, AddressOf TransferMouseMove

@@ -310,6 +310,41 @@ public partial class RegressionTests {
         var back=WorkspaceVisual<WC.Button>(panel);back.RaiseEvent(new W.RoutedEventArgs(WC.Button.ClickEvent,back));WorkspacePump(panel);
         Check(WorkspaceVisual<WC.Primitives.UniformGrid>(panel)==tiles,"return from tool group");((IDisposable)menu).Dispose();WorkspacePump(view);
     }
+    static void WorkspaceTransferContextMenu(Main main,WC.UserControl view,WC.ListBox list) {
+        Action<int,W.RoutedEvent> rightButton=(index,evt)=> {
+            var row=(WC.ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(index);
+            Check(row!=null,"right-click target is realized");
+            row.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount,System.Windows.Input.MouseButton.Right){RoutedEvent=evt});
+            WorkspacePump(view);
+        };
+        Func<WC.Primitives.Popup> popup=()=> {
+            var menu=WorkspaceField(main,"currentMenu");
+            return menu==null?null:(WC.Primitives.Popup)menu.GetType().GetField("flyout",hidden).GetValue(menu);
+        };
+        list.SelectedIndex=0;list.SelectedItems.Add(list.Items[1]);
+        rightButton(0,System.Windows.Input.Mouse.PreviewMouseDownEvent);
+        Check(list.SelectedItems.Count==2&&popup()==null,"right press preserves a multi-selection without opening a popup");
+        rightButton(0,System.Windows.Input.Mouse.PreviewMouseUpEvent);
+        Check(popup()!=null&&popup().IsOpen&&!popup().StaysOpen,"right release opens a dismissible context menu");
+        Check(((System.Collections.ICollection)WorkspaceField(main,"savedDesktopSelection")).Count==2,"context commands retain the multi-selection");
+        InvokeMain(main,"RefreshWorkspace",false,null);WorkspacePump(view);
+        Check(popup().IsOpen,"an idle refresh leaves the context menu open");
+        var surface=(WC.Border)popup().Child;
+        surface.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,W.PresentationSource.FromVisual(surface),Environment.TickCount,System.Windows.Input.Key.Escape){RoutedEvent=System.Windows.Input.Keyboard.PreviewKeyDownEvent});
+        WorkspacePump(view);
+        Check(!popup().IsOpen&&WorkspaceField(main,"savedDesktopSelection")==null,"Escape dismisses the menu and clears its command snapshot");
+
+        rightButton(3,System.Windows.Input.Mouse.PreviewMouseDownEvent);
+        Check(list.SelectedItems.Count==1&&list.SelectedIndex==3&&!popup().IsOpen,"right press selects an unselected row without opening early");
+        rightButton(3,System.Windows.Input.Mouse.PreviewMouseUpEvent);
+        Check(popup().IsOpen,"a subsequent quick right-click reopens the menu");
+        surface=(WC.Border)popup().Child;var focus=WorkspaceVisual<WC.Button>(surface);
+        Check(focus!=null&&focus.IsEnabled,"context focus command is available for the selected row");
+        focus.RaiseEvent(new W.RoutedEventArgs(WC.Button.ClickEvent,focus));WorkspacePump(view);
+        Check(WorkspaceField(main,"activeFocus")!=null&&!popup().IsOpen&&WorkspaceField(main,"savedDesktopSelection")==null,"context command executes and dismisses the menu");
+        InvokeMain(main,"EndFocus");
+        list.UnselectAll();
+    }
     static void WorkspaceDesktop() {
         var languageFields=new[]{"LanguageFileDisk","LanguageFileInternal","LanguageFileEnUs","culture"}.Select(n=>typeof(Language).GetField(n,shared)).ToArray();
         var saved=languageFields.Select(f=>f.GetValue(null)).ToArray();var context=System.Threading.SynchronizationContext.Current;
@@ -360,6 +395,7 @@ public partial class RegressionTests {
                 var snapshot=InvokeMain(main,"BuildQueueSnapshot");InvokeMain(main,"PublishQueueOverview",snapshot);
                 InvokeMain(main,"RefreshListaDescargas",true);WorkspacePump(view);
                 var list=(WC.ListBox)view.FindName("QueueList");Check(list.Items.Count==5,"real package roots in WPF");
+                WorkspaceTransferContextMenu(main,view,list);
                 var samples=(Queue<KeyValuePair<double,double>>)WorkspaceField(main,"samples");samples.Clear();
                 var time=((Stopwatch)WorkspaceField(main,"plotClock")).Elapsed.TotalSeconds;
                 for(int i=0;i<96;i++)samples.Enqueue(new KeyValuePair<double,double>(time-59+i*0.61,18000+4800*Math.Sin(i*0.19)+7500*Math.Cos(i*0.08)+900*Math.Sin(i*1.9)));

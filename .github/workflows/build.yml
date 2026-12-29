@@ -51,6 +51,9 @@ jobs:
       - name: Build solution (Release)
         run: msbuild MegaDownloader.sln /p:Configuration=Release /p:Platform=x86 /m /v:minimal /nr:false
 
+      - name: Build portable executable and sidecar dependencies
+        run: msbuild MegaDownloader.vbproj /p:Configuration=Release /p:Platform=x86 /p:EmbedDependencies=false /m /v:minimal /nr:false
+
       - name: Package and verify release assets
         shell: powershell
         run: .\Tests\Stage-ReleaseAssets.ps1 -TestStartup
@@ -90,7 +93,7 @@ jobs:
       - name: List artifacts
         run: ls -la artifacts/
 
-      # 上传同一份 EXE 的单文件版和便携 ZIP。ZIP 附带运行配置和 SDK 许可证。
+      # Independently built single EXE and portable folder ZIP, verified before upload.
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

@@ -79,7 +79,7 @@
 | Файл | Когда выбирать |
 | --- | --- |
 | **`MegaDownloader.exe`** (один файл) | Нужен самый простой путь: скачал и дважды кликнул — все зависимости встроены — 15 управляемых DLL, x64-модуль аккаунта MEGA и VC++ runtime |
-| **`MegaDownloader-Revival-win-x86.zip`** (портативный) | Предпочитаете архив: распакуйте и запустите исполняемый файл |
+| **`MegaDownloader-Revival-win-x86.zip`** (портативная папка) | Распакуйте весь архив: отдельная сборка EXE использует DLL из комплекта; модуль аккаунтов находится в `native/x64` |
 | **`SHA256SUMS.txt`** | Проверьте SHA-256 скачанного файла командой `Get-FileHash` в PowerShell |
 
 Требуются Windows 7 SP1 или новее и .NET Framework 4.8 (встроен в Windows 10 1903+; на старых системах предлагается установщик). Установка и права администратора не нужны.
@@ -245,7 +245,7 @@ msbuild MegaDownloader.sln /p:Configuration=Release /p:Platform=x86
 
 Регрессионные проверки: выполните `.\Tests\Run-RegressionTests.ps1` в PowerShell (нужен .NET SDK). Тесты используют временные файлы и локальный HTTP-сервер; аккаунт MEGA не требуется. См. [Tests/README.md](../Tests/README.md).
 
-При сборке готовый модуль аккаунтов MEGA (x64) из `Native/MegaAccount/prebuilt/x64/` сжимается и встраивается в EXE. Обычные выпуски используют этот модуль повторно. Инструкции по пересборке приведены в [Native/MegaAccount/README.md](../Native/MegaAccount/README.md).
+По умолчанию зависимости встроены в EXE: перед загрузкой они проверяются и сохраняются в дисковом кэше. `/p:EmbedDependencies=false` создаёт портативную папку с отдельными DLL и промежуточными файлами сборки. Обе сборки используют готовый модуль из `Native/MegaAccount/prebuilt/x64/`. См. [описание упаковки](guides/RELEASE-PACKAGING.zh-CN.md) и [пересборку модуля](../Native/MegaAccount/README.md).
 
 **Технологический стек**: VB.NET · .NET Framework 4.8 · WPF / WinForms · BouncyCastle (криптография) · Newtonsoft.Json · ObjectListView · SharpCompress (распаковка) · HttpServer/Fadd (веб) · F5Lib (стеганография)
 
