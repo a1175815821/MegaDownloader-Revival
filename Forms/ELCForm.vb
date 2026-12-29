@@ -26,25 +26,10 @@ Public Partial Class ELCForm
 			Me.btnExaminar.Enabled = False
 			
 			
-			dim AccountH As New ELCAccountHelper(MainForm.Config)
-			comboELCAccounts.DataSource = AccountH.GetAccounts.OrderBy(Function(c) c.Alias _
-				).Select(Function(c As ELCAccountHelper.Account) New With { _
-				.Url = c.URL, _
-				.AccountName = c.Alias} _
-				).ToList()
+			LoadAccounts()
 			
-			comboELCAccounts.DisplayMember = "AccountName"
-			comboELCAccounts.ValueMember = "Url"
-			
-			Dim DefAccount As ELCAccountHelper.Account = AccountH.GetDefaultAccount
-			If DefAccount IsNot Nothing Then
-				comboELCAccounts.SelectedValue = DefAccount.Url
-			End If
-			
-			AccountH.Dispose()
-			
-			If comboELCAccounts.Items.Count = 0 Then
-				MessageBox.Show(Language.GetText("No ELC accounts configured. Go to Configuration in order to add an ELC account"), _
+			If comboELCAccounts.Items.Count = 0 AndAlso WorkspaceDialog.OptionsFor(Me) Is Nothing Then
+				WorkspacePrompt.Ask(Me, Language.GetText("No ELC accounts configured. Go to Configuration in order to add an ELC account"), _
 					Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error) 
 			End If
 			
@@ -56,10 +41,29 @@ Public Partial Class ELCForm
 			' Centramos la pantalla
 			' http://stackoverflow.com/questions/7892090/how-to-set-winform-start-position-at-top-right
 			Dim scr = Screen.FromPoint(Me.Location)
-			Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
+			If Me.StartPosition <> FormStartPosition.Manual AndAlso WorkspaceDialog.OptionsFor(Me) Is Nothing Then Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
 		End if
 	End Sub	
 	
+	Private Sub LoadAccounts()
+		Dim AccountH As New ELCAccountHelper(MainForm.Config)
+		comboELCAccounts.DataSource = AccountH.GetAccounts.OrderBy(Function(c) c.Alias _
+			).Select(Function(c As ELCAccountHelper.Account) New With { _
+			.Url = c.URL, _
+			.AccountName = c.Alias} _
+			).ToList()
+
+		comboELCAccounts.DisplayMember = "AccountName"
+		comboELCAccounts.ValueMember = "Url"
+
+		Dim DefAccount As ELCAccountHelper.Account = AccountH.GetDefaultAccount
+		If DefAccount IsNot Nothing Then
+			comboELCAccounts.SelectedValue = DefAccount.Url
+		End If
+
+		AccountH.Dispose()
+	End Sub
+
 	Private Sub Cerrando() Handles Me.FormClosed
 		ClosingForm = True
 		Try
@@ -74,7 +78,7 @@ Public Partial Class ELCForm
 	End Sub
 	
 	Private Sub PantallaMsg_Shown(sender As Object, e As EventArgs) Handles Me.Shown	
-		PonerFoco()
+		If WorkspaceDialog.Attached(Me) Is Nothing Then PonerFoco()
 	End Sub
 	
 	Public Sub PonerFoco()
@@ -109,12 +113,12 @@ Public Partial Class ELCForm
         Try
 
             If comboELCAccounts.SelectedValue Is Nothing OrElse String.IsNullOrEmpty(CStr(comboELCAccounts.SelectedValue)) Then
-                MessageBox.Show(Language.GetText("Please select a valid ELC account"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("Please select a valid ELC account"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             End If
 
             If BackgroundWorkerBusy Then
-                MessageBox.Show(Language.GetText("There is an ELC being processed, please wait"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("There is an ELC being processed, please wait"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             End If
 
@@ -162,7 +166,7 @@ Public Partial Class ELCForm
                 ' Check data
                 Dim linkList As Generic.List(Of String) = URLExtractor.ExtraerURLs(Me.txtMegaURLs.Text)
                 If linkList.Count = 0 Then
-                    MessageBox.Show(Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    WorkspacePrompt.Ask(Me, Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                     Exit Sub
                 End If
 
@@ -194,7 +198,7 @@ Public Partial Class ELCForm
 
         Catch ex As Exception
             Log.WriteError("Error generating ELC: " & ex.ToString)
-            MessageBox.Show(ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
 
 	End Sub
@@ -204,17 +208,17 @@ Public Partial Class ELCForm
 			
 			' Check data
 			If String.IsNullOrEmpty(Me.ELCResult) Then
-				MessageBox.Show(Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+				WorkspacePrompt.Ask(Me, Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 				Exit sub
 			End If
 			
 			If String.IsNullOrEmpty (Me.txtExaminar.Text) Then
-				MessageBox.Show(Language.GetText("The ELC path is not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+				WorkspacePrompt.Ask(Me, Language.GetText("The ELC path is not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 				Exit sub
 			End If
 			
 			If BackgroundWorkerBusy Then
-				MessageBox.Show(Language.GetText("There is an ELC being processed, please wait"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error) 
+				WorkspacePrompt.Ask(Me, Language.GetText("There is an ELC being processed, please wait"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 				Exit sub
 			End If
 			
@@ -225,7 +229,7 @@ Public Partial Class ELCForm
 			
 		Catch ex As Exception
 			Log.WriteError("Error generating ELC: " & ex.ToString)
-			MessageBox.Show(ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+			WorkspacePrompt.Ask(Me, ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 		End Try
 		
 	End Sub
@@ -369,7 +373,7 @@ Public Partial Class ELCForm
                     Me.btnCrearELC.Text = Language.GetText("Generate ELC")
                     Me.btnCrearELC.Enabled = True
                     If ErrorGeneratingELC IsNot Nothing Then
-                        MessageBox.Show(Language.GetText("Error generating ELC") & ": " & _
+                        WorkspacePrompt.Ask(Me, Language.GetText("Error generating ELC") & ": " & _
                             ErrorGeneratingELC.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                         ErrorGeneratingELC = Nothing
                     Else
@@ -381,14 +385,14 @@ Public Partial Class ELCForm
 			Case "SaveELC"
 				Action = String.Empty
 				If ErrorGeneratingELC IsNot Nothing Then
-					MessageBox.Show(Language.GetText("Error generating ELC") & ": " & _
+					WorkspacePrompt.Ask(Me, Language.GetText("Error generating ELC") & ": " & _
 						ErrorGeneratingELC.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 					' N-P1-1: clear the flag here too (the generate branch does it at :371);
 					' otherwise the next successful generate shows this stale error and skips
 					' updating txtELCUrl / enabling the save buttons.
 					ErrorGeneratingELC = Nothing
 				Else
-					MessageBox.Show(Language.GetText("ELC created successfully"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+					WorkspacePrompt.Ask(Me, Language.GetText("ELC created successfully"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 				End If
 			End Select
 			

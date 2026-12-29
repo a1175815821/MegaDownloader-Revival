@@ -33,6 +33,11 @@ Partial Public Class Main
         btnPlay.Enabled = ready
         btnPause.Enabled = ready
         btnStop.Enabled = ready
+        If ModernDesktop Then
+            RefreshWorkspace(False)
+            If desktopMode = WorkspaceMode.Inbox Then RefreshInbox()
+            If ready Then ProcessInboxQueue()
+        End If
     End Sub
 
     ''' <summary>Removes the "Downloads could not be loaded" banner when the queue becomes

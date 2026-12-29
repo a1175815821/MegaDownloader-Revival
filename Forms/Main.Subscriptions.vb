@@ -29,7 +29,7 @@ Partial Public Class Main
         Try
             If Not Await WaitForStartupQueueAsync() Then Return
             Using dialog As New MegaDriveSubscriptionsForm(Me, SubscriptionService)
-                dialog.ShowDialog(Me)
+                dialog.ShowPageDialog(Me)
             End Using
         Finally
             openingDriveSubscriptions = False

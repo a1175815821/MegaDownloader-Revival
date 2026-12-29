@@ -28,7 +28,7 @@ Public Class StreamingForm
    		' Centramos la pantalla
         ' http://stackoverflow.com/questions/7892090/how-to-set-winform-start-position-at-top-right
         Dim scr = Screen.FromPoint(Me.Location)
-        Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
+        If Me.StartPosition <> FormStartPosition.Manual AndAlso WorkspaceDialog.OptionsFor(Me) Is Nothing Then Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
         
     End Sub
 
@@ -142,7 +142,7 @@ Public Class StreamingForm
                                     Me.BeginInvoke(New Action(
                                         Sub()
                                             If Me.IsDisposed OrElse gen <> _resolveGeneration Then Exit Sub
-                                            MessageBox.Show(Me, notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+                                            WorkspacePrompt.Ask(Me, notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
                                         End Sub))
                                 Catch
                                     ' 窗口正在关闭
@@ -220,11 +220,11 @@ Public Class StreamingForm
             If Not String.IsNullOrEmpty(errorMessage) Then
                 msg &= " (" & errorMessage & ")"
             End If
-            MessageBox.Show(msg, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, msg, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Return
         End If
         If Not StreamingHelper.WatchOnline(Config.VLCPath, txtUrlStreaming.Text) Then
-            MessageBox.Show(Language.GetText("VLC could not be started"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("VLC could not be started"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
         End If
 
     End Sub

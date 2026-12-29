@@ -123,6 +123,32 @@ Public Class FileDownloader
         End Function
 
 
+        ' A bounded display snapshot, grouped for narrow detail panes. Never expose
+        ' a mutable Chunk or hold the downloader lock while painting WPF controls.
+        Friend Function DisplaySegments() As Double()
+            If Not Threading.Monitor.TryEnter(_Mutex) Then Return Nothing
+            Try
+                If ChunkList Is Nothing OrElse ChunkList.Count = 0 Then Return Array.Empty(Of Double)()
+                Dim count = Math.Min(24, ChunkList.Count)
+                Dim values(count - 1) As Double
+                For i As Integer = 0 To count - 1
+                    Dim length As Double = 0, done As Double = 0
+                    Dim first = CInt(CLng(i) * ChunkList.Count \ count)
+                    Dim after = CInt(CLng(i + 1) * ChunkList.Count \ count)
+                    For j As Integer = first To after - 1
+                        Dim part = ChunkList(j)
+                        If part Is Nothing OrElse part.Size <= 0 Then Continue For
+                        length += part.Size
+                        done += Math.Max(0L, Math.Min(part.Size, part.Index))
+                    Next
+                    values(i) = If(length > 0, 100.0 * done / length, 0.0)
+                Next
+                Return values
+            Finally
+                Threading.Monitor.Exit(_Mutex)
+            End Try
+        End Function
+
         Public ReadOnly Property NextAvailablePartIndex As Int32?
             Get
                 SyncLock _Mutex

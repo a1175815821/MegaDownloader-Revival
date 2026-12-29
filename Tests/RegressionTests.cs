@@ -82,10 +82,11 @@ public partial class RegressionTests {
             System.Windows.Forms.Application.EnableVisualStyles();
             System.Windows.Forms.Application.SetUnhandledExceptionMode(System.Windows.Forms.UnhandledExceptionMode.ThrowException);
             var cases=BuildCases();
-            if(uiOnly)cases=cases.Where(c=>c.Name=="ui_feature_dialogs").ToList();
+            if(uiOnly)cases=cases.Where(c=>c.Name=="ui_feature_dialogs"||c.Name=="workspace_desktop"||c.Name=="workspace_preflight"||c.Name=="workspace_locales"||c.Name=="workspace_page_locales"||c.Name=="workspace_cloud"||c.Name=="workspace_tools"||c.Name=="workspace_notices"||c.Name=="workspace_pages").ToList();
             if(startupOnly)cases=cases.Where(c=>c.Name=="startup_performance").ToList();
             if(categoryFilter!=null){var set=new HashSet<string>(categoryFilter.Split(','),StringComparer.OrdinalIgnoreCase);cases=cases.Where(c=>set.Contains(c.Category)).ToList();}
             if(casesFilter!=null){var pats=casesFilter.Split(',');cases=cases.Where(c=>pats.Any(p=>c.Name.IndexOf(p,StringComparison.OrdinalIgnoreCase)>=0)).ToList();}
+            if(cases.Count==0)throw new ArgumentException("No regression cases matched the requested filter.");
             if(list){foreach(var c in cases)Console.WriteLine(c.Category.PadRight(10)+c.Name);return;}
             InitFixture();
             RunCases(cases);
@@ -214,6 +215,18 @@ public partial class RegressionTests {
             new CaseDef("import_corrections","audit",ImportCorrectionsCases),
             new CaseDef("web_corrections","audit",WebCorrectionsCases),
             new CaseDef("queue_corrections","audit",QueueCorrectionsCases),
+            new CaseDef("workspace_selection","workspace",WorkspaceSelection),
+            new CaseDef("workspace_comparison","workspace",WorkspaceComparison),
+            new CaseDef("workspace_focus","workspace",WorkspaceFocus),
+            new CaseDef("workspace_inbox","workspace",WorkspaceInbox),
+            new CaseDef("workspace_desktop","workspace",WorkspaceDesktop),
+            new CaseDef("workspace_page_locales","workspace",()=>TestWorkspacePages(WorkspacePageLocales)),
+            new CaseDef("workspace_cloud","workspace",()=>TestWorkspacePages(WorkspaceCloud)),
+            new CaseDef("workspace_tools","workspace",()=>TestWorkspacePages(WorkspaceTools)),
+            new CaseDef("workspace_notices","workspace",()=>TestWorkspacePages(WorkspaceNotices)),
+            new CaseDef("workspace_pages","workspace",WorkspacePages),
+            new CaseDef("workspace_preflight","workspace",WorkspacePreflight),
+            new CaseDef("workspace_locales","workspace",WorkspaceLocales),
         };
     }
     static void ExtensionlessCollisionCases(){
@@ -1122,8 +1135,29 @@ public partial class RegressionTests {
             return xml.DocumentElement.SelectNodes("Text").Cast<System.Xml.XmlElement>().Select(e=>e.GetAttribute("key")).ToArray();
         };
         var expected=new HashSet<string>(readKeys(packs.Single(path=>Path.GetFileName(path)=="en-US-Language.xml")));
+        var workspaceKeys=expected.Where(k=>k.StartsWith("Studio_",StringComparison.Ordinal)).ToList();
+        var assembly=typeof(Main).Assembly;
+        foreach(string name in new[]{"Desktop","Preflight","Styles"}){
+            using(var stream=assembly.GetManifestResourceStream("MegaDownloader.Workspace."+name+".xaml")){
+                Check(stream!=null,"embedded WPF "+name);
+                using(var input=new StreamReader(stream)){
+                    var labels=System.Text.RegularExpressions.Regex.Matches(input.ReadToEnd(),@"\{DynamicResource Tx_([^}]+)\}").Cast<System.Text.RegularExpressions.Match>()
+                        .Select(m=>m.Groups[1].Value.Replace("__"," ")).Distinct();
+                    foreach(var key in labels)Check(expected.Contains(key),"translation for WPF resource "+name+"/"+key);
+                }
+            }
+        }
+        Func<string,Dictionary<string,string>> placeholders=file=>{
+            var document=new System.Xml.XmlDocument();document.Load(file);
+            return document.DocumentElement.SelectNodes("Text").Cast<System.Xml.XmlElement>().Where(el=>workspaceKeys.Contains(el.GetAttribute("key")))
+                .ToDictionary(el=>el.GetAttribute("key"),el=>String.IsNullOrWhiteSpace(el.InnerText)?"<blank>":String.Join(" ",
+                    System.Text.RegularExpressions.Regex.Matches(el.InnerText,@"%[A-Z]+%").Cast<System.Text.RegularExpressions.Match>().Select(m=>m.Value).OrderBy(p=>p)));
+        };
+        var reference=placeholders(packs.Single(path=>Path.GetFileName(path)=="en-US-Language.xml"));
         foreach(string pack in packs) {
             var keys=readKeys(pack);
+            var values=placeholders(pack);
+            foreach(string key in workspaceKeys)Check(values.ContainsKey(key)&&values[key]!="<blank>"&&values[key]==reference[key],Path.GetFileName(pack)+" preserves placeholders for "+key);
             Check(keys.Length==expected.Count && expected.SetEquals(keys),Path.GetFileName(pack)+" has every built-in language key exactly once");
         }
     }

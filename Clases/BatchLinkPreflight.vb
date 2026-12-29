@@ -45,6 +45,7 @@ Public NotInheritable Class BatchLinkPreflight
                     Case ".mp4", ".mkv", ".avi", ".mov", ".webm", ".m4v", ".wmv", ".ts" : categoryName = "Video"
                     Case ".mp3", ".flac", ".wav", ".aac", ".ogg", ".m4a", ".opus" : categoryName = "Audio"
                     Case ".zip", ".rar", ".7z", ".gz", ".bz2", ".tar", ".xz" : categoryName = "Archives"
+                    Case ".jpg", ".jpeg", ".png", ".gif", ".heic", ".webp", ".bmp", ".tiff", ".tif", ".avif", ".svg" : categoryName = "Images"
                     Case ".pdf", ".txt", ".md", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".epub" : categoryName = "Documents"
                     Case Else : categoryName = "Other"
                 End Select

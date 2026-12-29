@@ -11,16 +11,37 @@ Partial Public Class AddLinks
     Private importTotal As Integer
     Private importCommitting As Boolean
 
+    Friend Property ReviewOnShown As Boolean
+
+    Private Function TryReviewOnShown() As Boolean
+        If Not ReviewOnShown Then Return False
+        ReviewOnShown = False
+        If Main Is Nothing OrElse Not Main.ModernDesktop OrElse String.IsNullOrWhiteSpace(txtLinks.Text) OrElse String.IsNullOrWhiteSpace(txtRuta.Text) Then Return False
+        ShowSelectionPage()
+        Return onSelectionPage
+    End Function
+
+    Private Sub SyncReviewOptions()
+        If preflightView Is Nothing Then Return
+        Dim identity = If(String.IsNullOrWhiteSpace(previewMegaAccountEmail), Language.GetText("MegaAccount_Anonymous"), previewMegaAccountEmail)
+        preflightView.SetReviewOptions(identity, chkCrearDirectorio.Checked, chkStartDownload.Checked, chkUnZip.Checked,
+            Sub(makeFolder, start, unpack)
+                chkCrearDirectorio.Checked = makeFolder
+                chkStartDownload.Checked = start
+                chkUnZip.Checked = unpack
+            End Sub)
+    End Sub
+
     Private Sub ShowSelectionPage()
         If importBusy OrElse _watchResolving OrElse preflightDisposed Then Return
         If String.IsNullOrWhiteSpace(txtLinks.Text) Then
             ShowInputNotice(Language.GetText("Links not valid"), True)
-            txtLinks.Focus()
+            FocusInput()
             Return
         End If
         If String.IsNullOrWhiteSpace(txtRuta.Text) Then
             ShowInputNotice(Language.GetText("AddLinks_PathRequired"), True)
-            txtRuta.Focus()
+            FocusInput(True)
             Return
         End If
         ' Public folder inspection is anonymous even when the selected download
@@ -38,15 +59,25 @@ Partial Public Class AddLinks
             preflightView.ConfigurePublicSubscriptions(
                 Function(listing, handle, target) mainForm.ManagePublicSubscriptionAsync(Me, listing, handle, target, previewMegaAccountEmail),
                 AddressOf mainForm.HasPublicSubscription)
+            If mainForm IsNot Nothing AndAlso mainForm.ModernDesktop Then
+                preflightView.UseComparisonFolder = AddressOf UseReviewedDestination
+                preflightView.EnableBrowser(Config.ConfigUI)
+            End If
             AddHandler preflightView.BackRequested, AddressOf BackFromSelection
             AddHandler preflightView.CancelRequested, AddressOf DismissSelection
             AddHandler preflightView.ConfirmRequested, AddressOf SubmitSelection
-            addLinksPageHost.Controls.Add(preflightView)
+            If inputView Is Nothing Then
+                addLinksPageHost.Controls.Add(preflightView)
+            Else
+                Controls.Add(preflightView)
+            End If
         Else
             preflightView.UpdateDestination(txtRuta.Text)
         End If
+        SyncReviewOptions()
         onSelectionPage = True
         addLinksInputPage.Visible = False
+        If inputView IsNot Nothing Then inputView.Host.Visible = False
         preflightView.Visible = True
         preflightView.BringToFront()
         addLinksStepLabel.Text = Language.GetText("AddLinks_StepSelection")
@@ -56,10 +87,20 @@ Partial Public Class AddLinks
         ' cancels the build in place while an import is running.
         preflightView.DismissButton.DialogResult = DialogResult.None
         If created Then
-            ThemeManager.ApplyTheme(Me)
+            ' Reapplying colours to the RichTextBox can raise TextChanged and
+            ' invalidate the page we just created. Only this view is new.
+            ThemeManager.ApplyThemeToControl(preflightView)
             preflightView.StartInspection()
         End If
         preflightView.Focus()
+    End Sub
+
+    Private Sub UseReviewedDestination(folder As String)
+        If importBusy OrElse preflightDisposed OrElse preflightView Is Nothing Then Return
+        txtRuta.Text = folder
+        chkCrearDirectorio.Checked = False
+        SyncReviewOptions()
+        preflightView.UpdateDestination(folder)
     End Sub
 
     Private Sub BackFromSelection(sender As Object, e As EventArgs)
@@ -69,8 +110,13 @@ Partial Public Class AddLinks
     Private Sub ShowInputPage(Optional mergeDeferred As Boolean = True)
         onSelectionPage = False
         If preflightView IsNot Nothing Then preflightView.Visible = False
-        addLinksInputPage.Visible = True
-        addLinksInputPage.BringToFront()
+        If inputView Is Nothing Then
+            addLinksInputPage.Visible = True
+            addLinksInputPage.BringToFront()
+        Else
+            inputView.Host.Visible = True
+            inputView.Host.BringToFront()
+        End If
         addLinksStepLabel.Text = Language.GetText("AddLinks_StepInput")
         AcceptButton = btnAgregar
         CancelButton = addLinksCancel
@@ -97,7 +143,8 @@ Partial Public Class AddLinks
                 UpdateLinkCount()
             End If
         End If
-        txtLinks.Focus()
+        SyncInputMeter()
+        FocusInput()
     End Sub
 
     Private Sub InvalidateSelectionPage()
@@ -105,12 +152,13 @@ Partial Public Class AddLinks
         If onSelectionPage Then ShowInputPage(False)
         Dim obsolete As BatchPreflightView = preflightView
         preflightView = Nothing
-        addLinksPageHost.Controls.Remove(obsolete)
+        obsolete.Parent?.Controls.Remove(obsolete)
         obsolete.Dispose()
     End Sub
 
     Private Sub ShowInputNotice(text As String, Optional isError As Boolean = False)
         If addLinksFeedback Is Nothing Then Return
+        inputView?.Notice(text, isError)
         addLinksFeedback.Text = text
         addLinksFeedback.Visible = Not String.IsNullOrEmpty(text)
         UiStyles.SetRole(addLinksFeedback, If(isError, UiStyles.Role.ErrorText, UiStyles.Role.BodyText))

@@ -23,7 +23,7 @@ Partial Public Class Main
     Private Function SelectedCloudFiles() As Fichero()
         Dim files As New HashSet(Of Fichero)()
         SyncLock Mutex.ListaDescargas
-            For Each selected In ListaDescargas.SelectedObjects
+            For Each selected In SelectedTransfers
                 Dim file = TryCast(selected, Fichero)
                 Dim package = TryCast(selected, Paquete)
                 If file IsNot Nothing Then files.Add(file)
@@ -187,7 +187,7 @@ Partial Public Class Main
         Try
             If Not Await WaitForStartupQueueAsync() Then Return
             Using dialog As New MegaDriveForm(Me, Config, MegaAccountService.Current)
-                dialog.ShowDialog(Me)
+                dialog.ShowPageDialog(Me)
             End Using
         Finally
             openingMegaDrive = False
@@ -215,7 +215,7 @@ Partial Public Class Main
     Private Async Sub OpenMegaAccount(sender As Object, e As EventArgs)
         Dim signedInEmail As String
         Using dialog As New MegaAccountForm()
-            If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+            If dialog.ShowPageDialog(Me) <> DialogResult.OK Then Return
             signedInEmail = dialog.SignedInEmail
         End Using
         Await MegaAccountService.Current.RefreshQuotaAsync(signedInEmail)

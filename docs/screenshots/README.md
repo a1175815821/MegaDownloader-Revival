@@ -1,6 +1,6 @@
 # 界面截图
 
-以下图片来自 Release 编译产物的原生 WinForms 控件，通过隔离界面夹具与 `PrintWindow` 截取（含 MEGA 账号身份列与云盘浏览视图；详情面板紧凑同行、设置分组分割线、对话框按钮不重叠）。任务、元数据和下载路径均为示例；不加载真实账号或队列，也不启动 MEGA 下载。界面语言为简体中文。`banner.png` 与 `social-preview.png` 为沿用的项目宣传图。
+2.7.0 的新版截图使用 WPF 的 `RenderTargetBitmap` 从真实视觉树导出。旧版截图使用 WinForms 和 `PrintWindow`。两组图片均来自 Release 构建的隔离窗口，使用示例账号、路径和任务。项目宣传图沿用原素材。
 
 在仓库根目录运行：
 
@@ -9,6 +9,24 @@
 ```
 
 终端最后会输出截图所在的临时目录。按清单复制图片，不提交整个临时目录：
+
+## 2.7.0 新版界面
+
+| 临时截图 | 文档图片 |
+| --- | --- |
+| `desktop-transfers.png` | `workspace-light.png` |
+| `desktop-dark.png` | `workspace-dark.png` |
+| `desktop-collection.png` | `workspace-collection.png` |
+| `desktop-inbox.png` | `workspace-inbox.png` |
+| `desktop-tools.png` | `workspace-tools.png` |
+| `settings-general.png` | `workspace-settings.png` |
+| `add-links.png` | `workspace-add.png` |
+| `browser-compare.png` | `workspace-preflight.png` |
+| `drive.png` | `workspace-drive.png` |
+| `subscriptions.png` | `workspace-subscriptions.png` |
+| `schedule-once.png` | `workspace-schedule.png` |
+
+## 经典界面存档
 
 | 临时截图 | 文档图片 |
 | --- | --- |
@@ -36,4 +54,4 @@
 - [云盘浏览与批量选择](mega-drive.png)
 - [队列中的下载身份](mega-account.png)
 
-`mega-account.png` 与 `mega-drive.png` 使用示例账号与示例节点，不连接真实 MEGA 账号；登录窗口未收录为文档图，因为默认构建会提示缺少 x64 账号模块。截图不代表真实网络传输、多显示器切换或其他设备的高 DPI 场景已经验收。
+`mega-account.png` 与 `mega-drive.png` 使用示例账号与示例节点，不连接真实 MEGA 账号。截图不代表真实网络传输、多显示器切换或其他设备的高 DPI 场景已经验收。

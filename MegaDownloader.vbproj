@@ -26,7 +26,7 @@
     <UpdateEnabled>false</UpdateEnabled>
     <MapFileExtensions>true</MapFileExtensions>
     <ApplicationRevision>0</ApplicationRevision>
-    <ApplicationVersion>2.6.9.0</ApplicationVersion>
+    <ApplicationVersion>2.7.0.0</ApplicationVersion>
     <IsWebBootstrapper>false</IsWebBootstrapper>
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>false</BootstrapperEnabled>
@@ -134,6 +134,11 @@
     <Reference Include="System.Security" />
     <Reference Include="System.Web" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsFormsIntegration" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Core" />
   </ItemGroup>
@@ -166,6 +171,38 @@
     <Compile Include="Clases\Conexion.vb" />
     <Compile Include="Clases\Configuracion.vb" />
     <Compile Include="Clases\ConfiguracionUI.vb" />
+    <Compile Include="Clases\DownloadFocus.vb" />
+    <Compile Include="Forms\Main.Focus.vb" />
+    <Compile Include="Clases\PreflightQuery.vb" />
+    <Compile Include="Clases\LocalComparison.vb" />
+    <Compile Include="Clases\LinkInbox.vb" />
+    <Compile Include="Workspace\WorkspaceUi.vb" />
+    <Compile Include="Workspace\TransferModels.vb" />
+    <Compile Include="Forms\Main.Workspace.vb" />
+    <Compile Include="Forms\Main.Inbox.vb" />
+    <Compile Include="Forms\Main.TransferView.vb" />
+    <Compile Include="Forms\Main.WorkspaceActions.vb" />
+    <Compile Include="Forms\BatchPreflightView.Workspace.vb" />
+    <Compile Include="Forms\BatchPreflightView.Rows.vb" />
+    <Compile Include="Workspace\LocalThumbnail.vb" />
+    <Compile Include="Workspace\CollectionReview.vb" />
+    <Compile Include="Forms\Main.Collections.vb" />
+    <Compile Include="Forms\BatchPreflightView.Thumbnails.vb" />
+    <Compile Include="Workspace\WorkspaceMenu.vb" />
+    <Compile Include="Workspace\WorkspaceDialog.vb" />
+    <Compile Include="Workspace\WorkspaceFields.vb" />
+    <Compile Include="Forms\Configuration.Workspace.vb" />
+    <Compile Include="Controls\ELCAccountControl.Workspace.vb" />
+    <Compile Include="Forms\AddLinks.Workspace.vb" />
+    <Compile Include="Forms\PropiedadesDescarga.Workspace.vb" />
+    <Compile Include="Forms\MegaAccountForm.Workspace.vb" />
+    <Compile Include="Workspace\WorkspaceRows.vb" />
+    <Compile Include="Forms\MegaDriveForm.Workspace.vb" />
+    <Compile Include="Forms\MegaDriveSubscriptionsForm.Workspace.vb" />
+    <Compile Include="Forms\Tools.Workspace.vb" />
+    <Compile Include="Stegano\Wizards.Workspace.vb" />
+    <Compile Include="Workspace\WorkspacePrompt.vb" />
+    <Compile Include="Workspace\WorkspaceStatus.vb" />
     <Compile Include="Clases\ThemeManager.vb" />
     <Compile Include="Clases\UiStyles.vb" />
     <Compile Include="Clases\UiControls.vb" />
@@ -457,6 +494,21 @@
     <None Include="Resources\icono.ico" />
     <EmbeddedResource Include="Resources\InternalConfig.xml">
       <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Workspace\Styles.xaml">
+      <LogicalName>MegaDownloader.Workspace.Styles.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Workspace\Desktop.xaml">
+      <LogicalName>MegaDownloader.Workspace.Desktop.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Workspace\Preflight.xaml">
+      <LogicalName>MegaDownloader.Workspace.Preflight.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Workspace\Dialog.xaml">
+      <LogicalName>MegaDownloader.Workspace.Dialog.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Workspace\Status.xaml">
+      <LogicalName>MegaDownloader.Workspace.Status.xaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Resources\Language\hu-HU-Language.xml" />
   </ItemGroup>

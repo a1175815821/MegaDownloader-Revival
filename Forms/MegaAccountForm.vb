@@ -355,6 +355,7 @@ Friend NotInheritable Class MegaAccountForm
         storageValue.Text = FormatUsage(status.StorageUsed, status.StorageTotal)
         transferValue.Text = FormatUsage(status.TransferUsed, status.TransferTotal)
         UpdateManagerButtons()
+        refreshAccountPage?.Invoke()
     End Sub
 
     Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
@@ -405,7 +406,7 @@ Friend NotInheritable Class MegaAccountForm
 
     Private Async Sub RemoveSelected(sender As Object, e As EventArgs)
         Dim selected = SelectedAccount()
-        If MessageBox.Show(Me, Language.GetText("MegaAccount_RemoveConfirm").Replace("%NAME%", selected.DisplayName),
+        If WorkspacePrompt.Ask(Me, Language.GetText("MegaAccount_RemoveConfirm").Replace("%NAME%", selected.DisplayName),
                            Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
         Await RunAccountOperationAsync(account.RemoveAsync(selected.Email))
     End Sub
@@ -414,7 +415,7 @@ Friend NotInheritable Class MegaAccountForm
         message.Text = ""
         Dim signedInEmail As String
         Using dialog As New MegaAccountForm(True, existing)
-            If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+            If dialog.ShowPageDialog(Me) <> DialogResult.OK Then Return
             signedInEmail = dialog.SignedInEmail
         End Using
         RefreshAccounts(signedInEmail)
@@ -440,9 +441,10 @@ Friend NotInheritable Class MegaAccountForm
         mfa = value
         code.Clear()
         Dim extra = LogicalToDeviceUnits(50)
-        ClientSize = New Size(ClientSize.Width, ClientSize.Height + If(value, extra, -extra))
+        If refreshLoginPage Is Nothing Then ClientSize = New Size(ClientSize.Width, ClientSize.Height + If(value, extra, -extra))
         codeLabel.Visible = value
         code.Visible = value
+        refreshLoginPage?.Invoke()
         If Not value Then message.Text = ""
     End Sub
 

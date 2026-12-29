@@ -15,6 +15,7 @@ $nativeRoot = Join-Path $projectRoot 'Native\MegaAccount\prebuilt\x64'
 $nativeNames = @('MegaAccountBridge.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
 $exe = Join-Path $stage $exeName
 $zip = Join-Path $stage 'MegaDownloader-Revival-win-x86.zip'
+$checksums = Join-Path $stage 'SHA256SUMS.txt'
 $config = Join-Path $build $configName
 $license = Join-Path $nativeRoot $licenseName
 
@@ -70,6 +71,25 @@ $resolver = [Delegate]::CreateDelegate([ResolveEventHandler], $app,
     $appType.GetMethod('LoadDLLFromStream', [Reflection.BindingFlags]'Instance, NonPublic'))
 [AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
 try {
+    # Exercise the standalone embedded views without starting the application,
+    # opening a user's queue or relying on loose XAML in the build directory.
+    Add-Type -AssemblyName PresentationFramework, WindowsFormsIntegration
+    $options = [Activator]::CreateInstance($assembly.GetType('MegaDownloader.ConfiguracionUI', $true), $true)
+    $viewType = $assembly.GetType('MegaDownloader.WorkspaceUi', $true)
+    $views = @{ Desktop = 'QueueList'; Preflight = 'Files'; Dialog = 'PageContent'; Status = 'StatusText' }
+    foreach ($name in $views.Keys) {
+        $elementHost = New-Object System.Windows.Forms.Integration.ElementHost
+        try {
+            $view = [Activator]::CreateInstance($viewType, [object[]]@($name, $options))
+            $elementHost.Child = $view.Root
+            $view.Root.Measure([Windows.Size]::new(1080, 720))
+            $view.Root.Arrange([Windows.Rect]::new(0, 0, 1080, 720))
+            if ($null -eq $view.Root.FindName($views[$name]) -or $view.Root.ActualWidth -le 0) {
+                throw "Packaged WPF view cannot be laid out: $name"
+            }
+        } finally { $elementHost.Dispose() }
+    }
+
     $service = $assembly.GetType('MegaDownloader.MegaAccountService', $true)
     $availability = $service.GetMethod('Availability', $static).Invoke($null, $null)
     if ($availability -ne 0) { throw "Packaged MEGA account module failed to load: $availability" }
@@ -90,7 +110,7 @@ try {
     } finally { $dialog.Dispose() }
 } finally { [AppDomain]::CurrentDomain.remove_AssemblyResolve($resolver) }
 
-Write-Host "Verified $($dllFiles.Count) embedded DLLs, MEGA SDK initialization, sign-in dialog and ZIP contents."
+Write-Host "Verified $($dllFiles.Count) embedded DLLs, all four embedded WPF views, MEGA SDK initialization, sign-in dialog and ZIP contents."
 
 if (-not ('MegaDownloaderRelease.WindowEnumerator' -as [type])) {
     Add-Type -TypeDefinition @'
@@ -164,4 +184,7 @@ if ($TestStartup) {
     } finally { Remove-Item -LiteralPath $unpacked -Recurse -Force }
 }
 
-Get-Item -LiteralPath $exe, $zip | Select-Object Name, Length
+@($exe, $zip) | ForEach-Object {
+    (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_)
+} | Set-Content -LiteralPath $checksums -Encoding Ascii
+Get-Item -LiteralPath $exe, $zip, $checksums | Select-Object Name, Length

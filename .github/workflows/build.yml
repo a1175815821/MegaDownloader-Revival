@@ -63,6 +63,7 @@ jobs:
           path: |
             artifacts/MegaDownloader.exe
             artifacts/MegaDownloader-Revival-win-x86.zip
+            artifacts/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -102,3 +103,4 @@ jobs:
           files: |
             artifacts/MegaDownloader-Revival-win-x86.zip
             artifacts/MegaDownloader.exe
+            artifacts/SHA256SUMS.txt

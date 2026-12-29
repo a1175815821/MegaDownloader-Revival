@@ -112,6 +112,15 @@ Public Class Fichero
     ' Empty means no delivered output; Nothing identifies an older queue entry.
     Private completedFileName As String = ""
 
+    ' Compare the name actually delivered after a collision, without probing or
+    ' opening an output on the UI thread.
+    Friend ReadOnly Property InventoryName As String
+        Get
+            Dim delivered = completedFileName
+            Return If(String.IsNullOrEmpty(delivered), NombreFichero, delivered)
+        End Get
+    End Property
+
     Private _verifiedOutputPath As String
     Private _verifiedOutputIdentity As String
     Private _outputConfirmationIdentity As String
@@ -547,7 +556,7 @@ Public Class Fichero
 			End SyncLock
 			If errorException IsNot Nothing Then
 				Log.WriteError("Error deleting local files - Path: " & Ruta & " - Error: " & errorException.ToString)
-				MessageBox.Show(Language.GetText("Error deleting local files - Path: %PATH% - Error: %ERROR%").Replace("%PATH%", Ruta).Replace("%ERROR%", errorException.Message), _
+				WorkspacePrompt.Ask(System.Windows.Forms.Form.ActiveForm, Language.GetText("Error deleting local files - Path: %PATH% - Error: %ERROR%").Replace("%PATH%", Ruta).Replace("%ERROR%", errorException.Message), _
 					Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 			End If
 		Catch e As Exception

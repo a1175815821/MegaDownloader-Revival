@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../../releases/latest"><img alt="下载最新发行版" src="https://img.shields.io/badge/%E5%85%8D%E8%B4%B9%E4%B8%8B%E8%BD%BD-%E6%9C%80%E6%96%B0%E7%89%88-FF6B1F?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="CHANGELOG.md"><img alt="更新日志" src="https://img.shields.io/badge/Changelog-2.6.9-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
+  <a href="CHANGELOG.md"><img alt="更新日志" src="https://img.shields.io/badge/Changelog-2.7.0-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
 </p>
 
 <p align="center"><sub><a href="../README.md">English</a> · <b>简体中文</b> · <a href="README.ru-RU.md">Русский</a></sub></p>
@@ -33,12 +33,12 @@
 2. 复制一个 MEGA 链接，程序会自动识别。
 3. 确认链接 → 勾选要的文件 → 开始下载。
 
-> v2.6.9 重点：Web 远控 2.0（11 种语言、队列动作、鉴权加固）、mega:// 协议改为按需注册，以及下载、解压、隐藏链接、设置与订阅的一轮加固修复。
+> 2.7.0 构建默认打开 WPF 传输中心。添加大型分享前，可以先和本地目录比对，再决定要下哪些文件。
 
 <table>
 <tr>
-  <td align="center" width="50%"><b>1. 粘贴链接</b><br><img src="screenshots/add-links.png" alt="添加链接窗口" width="100%"></td>
-  <td align="center" width="50%"><b>2. 预检并选择文件</b><br><img src="screenshots/preflight.png" alt="文件预检与选择窗口" width="100%"></td>
+  <td align="center" width="50%"><b>1. 粘贴链接</b><br><img src="screenshots/workspace-add.png" alt="添加链接窗口" width="100%"></td>
+  <td align="center" width="50%"><b>2. 预检并选择文件</b><br><img src="screenshots/workspace-preflight.png" alt="文件预检与选择窗口" width="100%"></td>
 </tr>
 </table>
 
@@ -46,7 +46,14 @@
 
 ---
 
-## ✨ 2.6.9 新在哪
+## ✨ 2.7.0 新在哪
+
+- **传输中心**可查看近 60 秒速度、队列进度和文件分块。选中任务后点「优先下完这个」，其他任务会暂时让位，手动暂停的文件保持暂停。
+- **资源收件箱和我的合集**支持先收集公开分享、收藏和重新检查，再选择要下载的内容。静默收集要单独开启，记录按当前 Windows 用户加密保存。
+- **添加前预检**支持按扩展名和大小筛选、撤销勾选、比对本地目录。「只勾选缺失项」会跳过冲突项。比对依据是相对路径和文件大小，内容是否一致仍需另行校验。
+- **二级页面**与主界面共用 WPF 主题，覆盖设置、账号、云盘、订阅、定时下载和工具窗口。从「工具 → 恢复推荐窗口大小」可按当前屏幕重置窗口。启动时加 `--classic` 可临时使用经典界面。
+
+## 2.6.9 更新回顾
 
 - **Web 远控 2.0** —— 内置浏览器页面支持全部 11 种界面语言，适配手机（安全区、16px 输入框、aria-live），快照增量渲染；新增加链预览、最近日志、浏览器通知与限速预设。队列动作（暂停 / 继续 / 重试 / 删除、重试全部失败、清理已完成、限速、配额恢复后重试）统一走 POST + CSRF。会话改为 HttpOnly/SameSite cookie，按来源 IP 锁定登录失败，并设绝对上限与闲置滑动超时；页面与接口带安全响应头和 no-store。流媒体库页面改用包内 jQuery/DataTables，不再依赖 CDN。
 - **`mega://` 协议改为按需注册** —— 启动时不再静默写注册表，首次启动询问一次（注册 / 跳过 / 不再提示）；设置中提供明确开关，读取与取消注册仅作用于 HKCU。
@@ -73,6 +80,7 @@
 | --- | --- |
 | **`MegaDownloader.exe`**（单文件） | 想要最省事：下载后直接双击运行，依赖已全部内嵌——15 个托管 DLL、x64 MEGA 账号模块与 VC++ 运行库 |
 | **`MegaDownloader-Revival-win-x86.zip`**（免安装包） | 喜欢压缩包：解压后运行程序 |
+| **`SHA256SUMS.txt`** | 可用 PowerShell 的 `Get-FileHash` 核对所下载文件的 SHA-256 |
 
 需要 Windows 7 SP1 及以上、.NET Framework 4.8（Windows 10 1903+ 已内置，旧系统按提示安装）；免安装、无需管理员权限。
 
@@ -143,32 +151,23 @@ mega://enc?_xlPqemSILarh5VBKbhSTFyQQQ0
 
 ## 🖼️ 界面
 
-**两步添加，下载前先看清**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/workspace-dark.png">
+  <img alt="传输中心" src="screenshots/workspace-light.png" width="100%">
+</picture>
 
 <table>
 <tr>
-  <td align="center" width="50%"><b>1. 粘贴链接</b><br><img src="screenshots/add-links.png" alt="添加链接窗口" width="100%"></td>
-  <td align="center" width="50%"><b>2. 预检并选择文件</b><br><img src="screenshots/preflight.png" alt="文件预检与选择窗口" width="100%"></td>
+<td align="center" width="50%"><b>设置</b><br><img src="screenshots/workspace-settings.png" alt="设置" width="100%"></td>
+<td align="center" width="50%"><b>我的合集</b><br><img src="screenshots/workspace-collection.png" alt="我的合集" width="100%"></td>
 </tr>
-</table>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="screenshots/settings-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="screenshots/settings-general.png">
-    <img alt="MegaDownloader 2.6.6 settings" src="screenshots/settings-general.png" width="85%">
-  </picture>
-</p>
-<p align="center"><sub>2.6.6 设置 · 语言跟随系统，表单可滚动。截图使用示例数据。</sub></p>
-
-<table>
 <tr>
-  <td align="center" width="50%"><b>云盘</b><br><img src="screenshots/mega-drive.png" alt="云盘浏览与批量选择" width="100%"></td>
-  <td align="center" width="50%"><b>按任务选择下载身份</b><br><img src="screenshots/mega-account.png" alt="队列中的匿名与账号下载身份" width="100%"></td>
+<td align="center" width="50%"><b>资源收件箱</b><br><img src="screenshots/workspace-inbox.png" alt="资源收件箱" width="100%"></td>
+<td align="center" width="50%"><b>我的云盘</b><br><img src="screenshots/workspace-drive.png" alt="我的云盘" width="100%"></td>
 </tr>
 </table>
 
-<p align="center"><sub>账号与云盘截图为示例数据，未连接真实 MEGA 账号。</sub></p>
+<p align="center"><sub>界面来自使用示例数据的离线测试，支持 11 种界面语言。</sub></p>
 
 ---
 
@@ -178,7 +177,7 @@ MegaDownloader 是西班牙开发者 **Andres Soliño** 制作的 MEGA 下载管
 
 本仓库把它救了回来：反编译 v1.8 拿到源码，在此基础上持续修复与重构 —— 至今累计 **200+ 项修复与加固**（崩溃、静默丢数据、安全、兼容性），并按语义化版本持续发布。
 
-|  | 原版 v1.8（2018 年停更） | **本仓库 v2.6.9** |
+|  | 原版 v1.8（2018 年停更） | **本仓库 v2.7.0** |
 | --- | --- | --- |
 | 新版 `mega.nz/file` / `/folder` 链接 | ❌ 无法识别 | ✅ v1.9 起支持 |
 | MEGA 配额耗尽 | 卡死、报错 | ✅ 自动熔断，倒计时恢复（v2.5） |
@@ -214,7 +213,7 @@ MEGA 对免费账户和 IP 有下载配额限制。v2.5 起程序会自动暂停
 不需要。免安装、免管理员。
 
 **有 Mac / Linux 版吗？**
-没有 —— 基于 WinForms，仅限 Windows。但可开启内置 Web 界面，用手机或其他设备的浏览器远程管理下载。
+桌面客户端使用 WPF 和 WinForms，运行于 Windows。开启内置 Web 界面后，可从其他设备的浏览器管理下载。
 
 **定时下载会唤醒电脑吗？**
 不会。程序必须保持运行，不注册唤醒定时器、也不作为后台服务运行。
@@ -251,7 +250,7 @@ msbuild MegaDownloader.sln /p:Configuration=Release /p:Platform=x86
 
 构建时会压缩并内嵌 `Native/MegaAccount/prebuilt/x64/` 中预构建的 x64 MEGA 账号模块，常规发版直接复用。重建方法见 [Native/MegaAccount/README.md](../Native/MegaAccount/README.md)。
 
-**技术栈**：VB.NET · .NET Framework 4.8 · WinForms · BouncyCastle（加密）· Newtonsoft.Json · ObjectListView · SharpCompress（解压）· HttpServer/Fadd（Web）· F5Lib（隐写）
+**技术栈**：VB.NET · .NET Framework 4.8 · WPF / WinForms · BouncyCastle（加密）· Newtonsoft.Json · ObjectListView · SharpCompress（解压）· HttpServer/Fadd（Web）· F5Lib（隐写）
 
 </details>
 
@@ -264,7 +263,8 @@ msbuild MegaDownloader.sln /p:Configuration=Release /p:Platform=x86
 MegaDownloader/
 ├── Clases/                 # 核心类库（加密、下载、配置、主题、预检、定时）
 ├── Controls/               # 自定义控件
-├── Forms/                  # WinForms 窗体（工作台、两步添加流程等）
+├── Forms/                  # 窗口宿主、操作逻辑与各页内容
+├── Workspace/              # WPF 界面布局、主题、对话框和列表
 ├── HttpModule/             # 内置 Web 服务器模块与 HTML 模板
 ├── Stegano/                # 隐写术窗体
 ├── Resources/
@@ -290,6 +290,7 @@ MegaDownloader/
 | [CONTRIBUTING](CONTRIBUTING.zh-CN.md) | 贡献流程、代码风格、发布流程 |
 | [SECURITY](../SECURITY.md) | 安全问题反馈方式 |
 | [CODE OF CONDUCT](../CODE_OF_CONDUCT.md) | 社区行为准则 |
+| [2.7.0 版本说明](RELEASE-2.7.0.zh-CN.md) | 新版操作、兼容性与离线验证范围 |
 | [2.6.9 发行说明](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.9) | v2.6.9 的更新亮点与下载 |
 
 README 为三种语言手动维护；CONTRIBUTING 有英文与简体中文两个版本，CHANGELOG 为简体中文。更新时请同步：

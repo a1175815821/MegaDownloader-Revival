@@ -52,6 +52,15 @@ Friend NotInheritable Class PublicFolderListing
         Me.ShareKey = shareKey
     End Sub
 
+    Friend Shared Function CanonicalShare(url As String) As String
+        Dim parsed = linkPattern.Match(If(url, ""))
+        If Not parsed.Success Then Return Nothing
+        Dim result = "https://mega.nz/folder/" & parsed.Groups("share").Value & "#" & parsed.Groups("key").Value
+        If parsed.Groups("folder").Success Then result &= "/folder/" & parsed.Groups("folder").Value
+        If parsed.Groups("file").Success Then result &= "/file/" & parsed.Groups("file").Value
+        Return result
+    End Function
+
     Friend Shared Function IsFolderLink(url As String) As Boolean
         Dim parsed = linkPattern.Match(If(url, ""))
         Return parsed.Success AndAlso Not parsed.Groups("file").Success

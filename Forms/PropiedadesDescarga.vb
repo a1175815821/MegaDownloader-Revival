@@ -170,7 +170,7 @@ Public Class PropiedadesDescarga
     End Sub
 
     Private Sub LinkLabel1_Click(sender As Object, e As System.EventArgs) Handles LinkLabel1.Click
-        MessageBox.Show(If(TypeOf (_Descarga) Is Fichero, MsgRutaFic, MsgRutaPaq), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(Me, If(TypeOf (_Descarga) Is Fichero, MsgRutaFic, MsgRutaPaq), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     End Sub
 
 
@@ -186,7 +186,7 @@ Public Class PropiedadesDescarga
     End Sub
 
     Private Sub LinkLabel2_Click(sender As Object, e As System.EventArgs) Handles LinkLabel2.Click
-        MessageBox.Show(MsgPasswordZip, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(Me, MsgPasswordZip, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     End Sub
 
 
@@ -215,7 +215,7 @@ Public Class PropiedadesDescarga
         Dim limiteActivo As Boolean = chkLimitarVelocidad.Checked AndAlso Not limiteIndeterminateUnchanged
         Dim LimiteVelocidad As Integer = 0
         If limiteActivo AndAlso Not Utils.TryParseSpeedLimit(txtLimiteVelocidad.Text, LimiteVelocidad) Then
-            MessageBox.Show(Language.GetText("Invalid speed limit"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("Invalid speed limit"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
@@ -236,7 +236,7 @@ Public Class PropiedadesDescarga
                 ' accepted anything — including an emptied box — and the download only
                 ' failed later with a cryptic IO exception. Align both branches.
                 If String.IsNullOrWhiteSpace(txtRuta.Text) Then
-                    MessageBox.Show(Language.GetText("Invalid directory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    WorkspacePrompt.Ask(Me, Language.GetText("Invalid directory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                     Exit Sub
                 End If
                 Try
@@ -245,7 +245,7 @@ Public Class PropiedadesDescarga
                     End If
                 Catch ex As Exception
                     Log.WriteError("PropiedadesDescarga: invalid single-file path: " & Log.SafeException(ex))
-                    MessageBox.Show(Language.GetText("Invalid directory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    WorkspacePrompt.Ask(Me, Language.GetText("Invalid directory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                     Exit Sub
                 End Try
                 f.RutaLocal = txtRuta.Text
@@ -265,7 +265,7 @@ Public Class PropiedadesDescarga
             Dim rootChanged As Boolean = (newRoot <> p.RutaLocal)
             If rootChanged AndAlso p.ListaFicheros IsNot Nothing AndAlso
                p.ListaFicheros.Any(Function(file) file.DescargaComenzada) Then
-                MessageBox.Show(Language.GetText("Can change file path if not downloaded"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("Can change file path if not downloaded"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             End If
             If rootChanged Then
@@ -273,7 +273,7 @@ Public Class PropiedadesDescarga
                 Try
                     System.IO.Directory.CreateDirectory(newRoot)
                 Catch ex As Exception
-                    MessageBox.Show(Language.GetText("Invalid directory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    WorkspacePrompt.Ask(Me, Language.GetText("Invalid directory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                     Exit Sub
                 End Try
             End If

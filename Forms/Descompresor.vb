@@ -59,6 +59,10 @@ Public Class Descompresor
                 Extraido += Extraido2
                 lblTamano.Text = Utils.FormatSizeText(Extraido.Value, 1) & " / " & Utils.FormatSizeText(Total.Value, 1)
             End If
+            If extractMeter IsNot Nothing Then
+                extractMeter.Value = If(Total.GetValueOrDefault() > 0, Math.Min(1.0, Extraido.GetValueOrDefault() / CDbl(Total.GetValueOrDefault())), 0.0)
+                extractMeter.IsIndeterminate = Not String.IsNullOrEmpty(lblFichero.Text) AndAlso Not Total.HasValue
+            End If
             If String.IsNullOrEmpty(lblFichero.Text) Then
                 lblFichero.Text = "-"
             End If
@@ -67,14 +71,14 @@ Public Class Descompresor
             End If
 
             ' Si el nombre del fichero es muy largo, evitamos que se corte
-            While lblFichero.Width + 65 >= gbEstado.Width And lblFichero.Text.Length > 10
+            While WorkspaceDialog.Attached(Me) Is Nothing AndAlso lblFichero.Width + 65 >= gbEstado.Width And lblFichero.Text.Length > 10
                 Dim Longi As Integer = lblFichero.Text.Length
                 Dim MitadLongi As Integer = CInt(Longi / 2)
                 lblFichero.Text = lblFichero.Text.Substring(0, MitadLongi - 3) & " ... " & lblFichero.Text.Substring(MitadLongi + 3, Longi - (MitadLongi + 3))
                 If lblFichero.Text.Length >= Longi Then Exit While
             End While
 
-            While lblActual.Width + 220 >= gbEstado.Width And lblActual.Text.Length > 15
+            While WorkspaceDialog.Attached(Me) Is Nothing AndAlso lblActual.Width + 220 >= gbEstado.Width And lblActual.Text.Length > 15
                 Dim Longi As Integer = lblActual.Text.Length
                 Dim MitadLongi As Integer = CInt(Longi / 2)
                 lblActual.Text = lblActual.Text.Substring(0, MitadLongi - 4) & " ... " & lblActual.Text.Substring(MitadLongi + 3, Longi - (MitadLongi + 4))

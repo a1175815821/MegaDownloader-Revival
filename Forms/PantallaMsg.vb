@@ -11,7 +11,7 @@ Public Class PantallaMsg
         chkCodificarEnlaces.Visible = MostrarCodificarEnlaces
         lklGenerarELC.Visible = MostrarCodificarEnlaces
 
-        Me.Text = Language.GetText("Information")
+        If WorkspaceDialog.OptionsFor(Me) Is Nothing OrElse String.IsNullOrWhiteSpace(Me.Text) Then Me.Text = Language.GetText("Information")
         Me.Button1.Text = Language.GetText("Close")
         Me.chkCodificarEnlaces.Text = Language.GetText("Encode Url")
         Me.lklGenerarELC.Text = Language.GetText("Generate ELC")
@@ -21,7 +21,7 @@ Public Class PantallaMsg
         ' Centramos la pantalla
         ' http://stackoverflow.com/questions/7892090/how-to-set-winform-start-position-at-top-right
         Dim scr = Screen.FromPoint(Me.Location)
-        Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
+        If Me.StartPosition <> FormStartPosition.Manual AndAlso WorkspaceDialog.OptionsFor(Me) Is Nothing Then Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
 
     End Sub
 
@@ -34,7 +34,7 @@ Public Class PantallaMsg
         Dim ventanaELC As New ELCForm
         ventanaELC.MegaURLs = TextoError
         ventanaELC.MainForm = CType(Me.Owner, Main)
-        ventanaELC.Show()
+        ventanaELC.ShowPage(Me)
         Me.Close()
     End Sub
 

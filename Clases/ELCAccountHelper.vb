@@ -191,7 +191,7 @@ Public Class ELCAccountHelper
     	If TempAccount.Count = 0 Then Return False
     	
     	MainForm.Activate
-        If MessageBox.Show(Language.GetText("Do you want to import the configuration for the following ELC accounts?") & vbNewLine & vbNewLine & Description, _
+        If WorkspacePrompt.Ask(MainForm, Language.GetText("Do you want to import the configuration for the following ELC accounts?") & vbNewLine & vbNewLine & Description, _
                            Language.GetText("Confirmation"), MessageBoxButtons.YesNo) = DialogResult.No Then
             Return False
         End If
@@ -202,7 +202,7 @@ Public Class ELCAccountHelper
     		End If
     	Next
     	
-    	MessageBox.Show(Language.GetText("Data saved successfully"), Language.GetText("Save"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(MainForm, Language.GetText("Data saved successfully"), Language.GetText("Save"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     	
     	Return True
     End Function

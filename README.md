@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img alt="Download latest release" src="https://img.shields.io/badge/Free%20download-Latest-FF6B1F?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="docs/CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/Changelog-2.6.9-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
+  <a href="docs/CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/Changelog-2.7.0-2D333B?style=for-the-badge&logo=gitbook&logoColor=white"></a>
 </p>
 
 <p align="center"><sub><b>English</b> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.ru-RU.md">Русский</a></sub></p>
@@ -33,12 +33,12 @@
 2. Copy a MEGA link — the app detects it automatically.
 3. Confirm the link → choose files → start the download.
 
-> v2.6.9: a feature release — Web remote 2.0 (11 languages, queue actions, auth hardening), mega:// protocol opt-in, and a broad hardening round across downloads, extraction, hidden links, settings and subscriptions.
+> The 2.7.0 build opens the WPF transfer center by default. You can review a large share against a local folder before adding files to the queue.
 
 <table>
 <tr>
-  <td align="center" width="50%"><b>1. Paste links</b><br><img src="docs/screenshots/add-links.png" alt="Add links window" width="100%"></td>
-  <td align="center" width="50%"><b>2. Preview and choose files</b><br><img src="docs/screenshots/preflight.png" alt="File pre-flight and selection window" width="100%"></td>
+  <td align="center" width="50%"><b>1. Paste links</b><br><img src="docs/screenshots/workspace-add.png" alt="Add links window" width="100%"></td>
+  <td align="center" width="50%"><b>2. Preview and choose files</b><br><img src="docs/screenshots/workspace-preflight.png" alt="File pre-flight and selection window" width="100%"></td>
 </tr>
 </table>
 
@@ -46,7 +46,14 @@
 
 ---
 
-## ✨ What's new in 2.6.9
+## ✨ What’s new in 2.7.0
+
+- **Transfer center.** See the last minute of transfer speed, queue progress and file segments. Choose **Finish this first** to give one transfer priority while preserving manual pauses.
+- **Link inbox and collections.** Paste public shares, star favorites and check them later. Optional clipboard collection stores links encrypted for your Windows account. Adding downloads still takes confirmation.
+- **File preview.** Filter by extension and size, undo a selection or compare relative paths and sizes against a local folder. **Select missing only** leaves conflicts for review. Matching sizes do not prove identical contents.
+- **Consistent WPF pages.** Settings, account sign-in, cloud browsing, subscriptions, scheduling and tools follow the desktop theme. **Tools → Recommended window size** fits the desktop to your display. Launch with `--classic` to use the classic interface for one session.
+
+## What was new in 2.6.9
 
 - **Web remote 2.0** — the built-in browser page now speaks all 11 UI languages, fits phones (safe areas, 16px inputs, aria-live), updates the DOM incrementally, and adds link preview, a recent-log viewer, browser notifications and speed presets. Queue actions (pause/resume/retry/delete, retry-all-failed, clear completed, speed limit, quota retry) go through POST + CSRF. Sessions use HttpOnly/SameSite cookies, per-IP login lockout, an absolute lifetime cap and idle sliding expiry; security headers and no-store responses cover API and page traffic. Streaming-library pages load bundled jQuery/DataTables with no CDN.
 - **`mega://` is opt-in now** — the app no longer writes the protocol registration silently at startup. On first launch it asks once with Register / Skip / Never ask; Settings has an explicit toggle, and the read/unregister path is HKCU-only.
@@ -73,6 +80,7 @@ Choose either file from [Releases](../../releases/latest):
 | --- | --- |
 | **`MegaDownloader.exe`** (single file) | You want the simplest path: download and double-click — all dependencies are embedded — 15 managed DLLs plus the x64 MEGA account module and its VC++ runtime |
 | **`MegaDownloader-Revival-win-x86.zip`** (portable) | You prefer an archive: extract it and run the executable |
+| **`SHA256SUMS.txt`** | Verify a downloaded file with `Get-FileHash` in PowerShell |
 
 Requires Windows 7 SP1 or later and .NET Framework 4.8 (built into Windows 10 1903+; older systems are offered the installer). No installer or admin rights are needed.
 
@@ -143,32 +151,23 @@ mega://enc?_xlPqemSILarh5VBKbhSTFyQQQ0
 
 ## 🖼️ Interface
 
-**Two steps from link to download**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/workspace-dark.png">
+  <img alt="Transfer center" src="docs/screenshots/workspace-light.png" width="100%">
+</picture>
 
 <table>
 <tr>
-  <td align="center" width="50%"><b>1. Paste links</b><br><img src="docs/screenshots/add-links.png" alt="Add links window" width="100%"></td>
-  <td align="center" width="50%"><b>2. Preview and select files</b><br><img src="docs/screenshots/preflight.png" alt="File selection and pre-flight window" width="100%"></td>
+<td align="center" width="50%"><b>Settings</b><br><img src="docs/screenshots/workspace-settings.png" alt="Settings" width="100%"></td>
+<td align="center" width="50%"><b>Collections</b><br><img src="docs/screenshots/workspace-collection.png" alt="Collections" width="100%"></td>
 </tr>
-</table>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/settings-general.png">
-    <img alt="MegaDownloader 2.6.6 settings" src="docs/screenshots/settings-general.png" width="85%">
-  </picture>
-</p>
-<p align="center"><sub>Settings in 2.6.6 · Automatic language selection and a scrollable layout. Demonstration data.</sub></p>
-
-<table>
 <tr>
-  <td align="center" width="50%"><b>Cloud drive</b><br><img src="docs/screenshots/mega-drive.png" alt="Cloud drive browser with batch selection" width="100%"></td>
-  <td align="center" width="50%"><b>Download identity per task</b><br><img src="docs/screenshots/mega-account.png" alt="Queue showing anonymous and account download identities" width="100%"></td>
+<td align="center" width="50%"><b>Link inbox</b><br><img src="docs/screenshots/workspace-inbox.png" alt="Link inbox" width="100%"></td>
+<td align="center" width="50%"><b>Cloud drive</b><br><img src="docs/screenshots/workspace-drive.png" alt="Cloud drive" width="100%"></td>
 </tr>
 </table>
 
-<p align="center"><sub>Account and cloud screens use sample data; no MEGA account is connected.</sub></p>
+<p align="center"><sub>The screenshots show sample data in the Simplified Chinese interface. The desktop and dialogs are available in eleven languages.</sub></p>
 
 ---
 
@@ -178,7 +177,7 @@ MegaDownloader is a MEGA download manager by Spanish developer **Andres Soliño*
 
 This repository brings it back: v1.8 was decompiled to recover the source, and fixes and refactoring have continued on that basis — **200+ fixes and hardening** so far (crashes, silent data loss, security, compatibility), released regularly under semantic versioning.
 
-| | Original v1.8 (abandoned 2018) | **This repo, v2.6.9** |
+| | Original v1.8 (abandoned 2018) | **This repo, v2.7.0** |
 | --- | --- | --- |
 | New `mega.nz/file` / `/folder` links | ❌ not recognised | ✅ supported since v1.9 |
 | MEGA quota exhausted | hangs / errors out | ✅ auto pause + countdown resume (v2.5) |
@@ -211,7 +210,7 @@ Yes — old and new formats, `mega://` encrypted links and ELC containers are al
 No. It's portable and runs without elevation.
 
 **Is there a Mac / Linux version?**
-No — it's built on WinForms and is Windows-only. You can, however, enable the built-in web interface and manage downloads from any device's browser.
+The desktop app uses WPF and WinForms on Windows. You can enable the built-in web interface to manage downloads from a browser on other devices.
 
 **Does scheduling keep my PC awake?**
 No. The app must be running; it doesn't register a wake timer or run as a service.
@@ -248,7 +247,7 @@ Regression checks: run `.\Tests\Run-RegressionTests.ps1` in PowerShell (requires
 
 The build compresses and embeds the prebuilt x64 MEGA account module from `Native/MegaAccount/prebuilt/x64/`. Regular releases reuse it. See [Native/MegaAccount/README.md](Native/MegaAccount/README.md) for rebuild instructions.
 
-**Tech stack**: VB.NET · .NET Framework 4.8 · WinForms · BouncyCastle (crypto) · Newtonsoft.Json · ObjectListView · SharpCompress (decompression) · HttpServer/Fadd (web) · F5Lib (steganography)
+**Tech stack**: VB.NET · .NET Framework 4.8 · WPF / WinForms · BouncyCastle (crypto) · Newtonsoft.Json · ObjectListView · SharpCompress (decompression) · HttpServer/Fadd (web) · F5Lib (steganography)
 
 </details>
 
@@ -261,7 +260,8 @@ The build compresses and embeds the prebuilt x64 MEGA account module from `Nativ
 MegaDownloader/
 ├── Clases/                 # Core classes (crypto, download, config, theme, pre-flight, scheduling)
 ├── Controls/               # Custom controls
-├── Forms/                  # WinForms forms, including the workbench and the two-step add flow
+├── Forms/                  # Window hosts, command handlers and desktop pages
+├── Workspace/              # WPF layouts, styles, dialogs and list views
 ├── HttpModule/             # Built-in web server modules & HTML templates
 ├── Stegano/                # Steganography forms
 ├── Resources/
@@ -287,6 +287,7 @@ See [CONTRIBUTING](docs/CONTRIBUTING.md) for the contribution workflow, code sty
 | [CONTRIBUTING](docs/CONTRIBUTING.md) | Contribution process, coding style, release process |
 | [SECURITY](SECURITY.md) | How to report a vulnerability |
 | [CODE OF CONDUCT](CODE_OF_CONDUCT.md) | Community expectations |
+| [2.7.0 release notes (Chinese)](docs/RELEASE-2.7.0.zh-CN.md) | Desktop changes, compatibility and offline checks |
 | [Release notes 2.6.9](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.9) | Highlights and downloads for v2.6.9 |
 
 The README is maintained in three languages; CONTRIBUTING exists in English and Simplified Chinese, the CHANGELOG in Simplified Chinese. If you update one, please update the others:

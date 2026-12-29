@@ -20,13 +20,13 @@ Partial Public Class Main
         Try
             If store.Find(id) IsNot Nothing Then
                 Using manager As New MegaDriveSubscriptionsForm(Me, SubscriptionService, initialEmail:="", initialFolder:=id)
-                    manager.ShowDialog(owner)
+                    manager.ShowPageDialog(owner)
                 End Using
                 Return store.Find(id) IsNot Nothing
             End If
 
             If Not listing.IsComplete Then
-                MessageBox.Show(owner, Language.GetText("DriveSubscription_PublicCheckFailed"), Language.GetText("DriveSubscription_Title"))
+                WorkspacePrompt.Ask(owner, Language.GetText("DriveSubscription_PublicCheckFailed"), Language.GetText("DriveSubscription_Title"))
                 Return False
             End If
             Dim initial As New MegaDriveSubscription With {.Folder = id, .Name = listing.Breadcrumb(folderHandle),
@@ -42,7 +42,7 @@ Partial Public Class Main
             Dim settings As MegaDriveSubscription
             Using dialog As New MegaDriveSubscriptionSettingsForm(initial,
                 Function(value) CountPublicMatches(value, preview.Files, preview.Queue, preview.Delivered))
-                If dialog.ShowDialog(owner) <> DialogResult.OK Then Return False
+                If dialog.ShowPageDialog(owner) <> DialogResult.OK Then Return False
                 settings = dialog.Settings
             End Using
 
@@ -65,11 +65,11 @@ Partial Public Class Main
                 "DriveSubscription_PublicCreated", "DriveSubscription_PublicCreatedManual"))
             ToastForm.ShowToast(If(TryCast(owner, Form), Me), notice.Replace("%NAME%", settings.Caption).
                 Replace("%TIME%", nextCheck.GetValueOrDefault().ToString("g")))
-            If queued < 0 Then MessageBox.Show(owner, Language.GetText("DriveSubscription_QueueFailed"), Language.GetText("DriveSubscription_Title"))
+            If queued < 0 Then WorkspacePrompt.Ask(owner, Language.GetText("DriveSubscription_QueueFailed"), Language.GetText("DriveSubscription_Title"))
             Return True
         Catch ex As Exception When PublicFolderSubscriptions.IsStorageError(ex)
             Log.WriteWarning("Could not save public folder subscription: " & Log.SafeException(ex))
-            MessageBox.Show(owner, MegaAccountService.ErrorText(MegaAccountService.LocalError), Language.GetText("DriveSubscription_Title"))
+            WorkspacePrompt.Ask(owner, MegaAccountService.ErrorText(MegaAccountService.LocalError), Language.GetText("DriveSubscription_Title"))
             Return False
         End Try
     End Function

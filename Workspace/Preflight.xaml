@@ -1,0 +1,129 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}" FontSize="13"
+             FontFamily="Segoe UI, Microsoft YaHei UI" TextOptions.TextFormattingMode="Display"
+             UseLayoutRounding="True" SnapsToDevicePixels="True" AllowDrop="True">
+    <DockPanel x:Name="BrowserBody" Margin="15,10,15,12">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,9">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,6">
+                <Button x:Name="Stop" DockPanel.Dock="Right" Content="{DynamicResource Tx_AddLinks_StopCheck}" Visibility="Collapsed" Style="{DynamicResource Outline}"/>
+                <TextBlock x:Name="Summary" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+            </DockPanel>
+            <ProgressBar x:Name="Progress" Grid.Row="1" Height="3" Maximum="1000"/>
+        </Grid>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="NoticeText" Margin="0,5,0,0" TextWrapping="Wrap" MaxHeight="44" Visibility="Collapsed" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+            <TextBlock x:Name="Space" Margin="0,7,0,3" TextWrapping="Wrap" FontWeight="SemiBold"/>
+            <TextBlock x:Name="Destination" Margin="0,0,0,7" Style="{DynamicResource Small}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+            <WrapPanel x:Name="ReviewOptions" Margin="0,0,0,5" Visibility="Collapsed">
+                <TextBlock x:Name="DownloadIdentity" Style="{DynamicResource Small}" MaxWidth="190" Margin="0,2,15,2" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                <CheckBox x:Name="MakeFolder" Margin="0,2,15,2" Content="{DynamicResource Tx_Create__directory}"/>
+                <CheckBox x:Name="StartAfterAdd" Margin="0,2,15,2" Content="{DynamicResource Tx_Start__download}"/>
+                <CheckBox x:Name="ExtractAfterAdd" Margin="0,2,8,2" Content="{DynamicResource Tx_Automatic__extraction}"/>
+            </WrapPanel>
+            <DockPanel>
+                <Button x:Name="Confirm" DockPanel.Dock="Right" Style="{DynamicResource Primary}" IsEnabled="False" Content="{DynamicResource Tx_Add__links}"/>
+                <Button x:Name="Dismiss" DockPanel.Dock="Right" Margin="0,0,8,0" Content="{DynamicResource Tx_Cancel}"/>
+                <Button x:Name="Back" DockPanel.Dock="Left" Style="{DynamicResource Outline}" Content="{DynamicResource Tx_AddLinks_Back}"/>
+                <Button x:Name="Retry" HorizontalAlignment="Left" Margin="6,0,0,0" Content="{DynamicResource Tx_Preflight_Retry}"/>
+            </DockPanel>
+        </StackPanel>
+        <DockPanel x:Name="ControlsPanel">
+            <ScrollViewer x:Name="OptionsArea" DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+              <StackPanel>
+                <DockPanel>
+                    <Button x:Name="Compare" DockPanel.Dock="Right" Style="{DynamicResource Outline}" Foreground="{DynamicResource Accent}" ToolTip="{DynamicResource Tx_Studio_CompareHint}">
+                        <StackPanel Orientation="Horizontal"><Path Style="{DynamicResource Icon}" Data="{DynamicResource Folder}"/><TextBlock x:Name="CompareCaption" Text="{DynamicResource Tx_Studio_Compare}" Margin="7,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="Layout" DockPanel.Dock="Right" Margin="0,0,4,0"><StackPanel Orientation="Horizontal"><Path x:Name="LayoutGlyph" Style="{DynamicResource Icon}" Data="{DynamicResource List}"/><TextBlock x:Name="LayoutLabel" Margin="6,0,0,0" Text="{DynamicResource Tx_Studio_Flat}" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Button x:Name="FilterToggle" DockPanel.Dock="Right" ToolTip="{DynamicResource Tx_Studio_Filters}"><StackPanel Orientation="Horizontal"><Path Style="{DynamicResource Icon}" Data="{DynamicResource Gear}"/><TextBlock x:Name="FilterCaption" Margin="6,0,0,0" Text="{DynamicResource Tx_Studio_Filters}" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Button x:Name="Category" DockPanel.Dock="Right" Margin="5,0,0,0" Style="{DynamicResource Outline}"/>
+                    <Grid><TextBox x:Name="Search" ToolTip="{DynamicResource Tx_Preflight_Search}" Padding="30,4,7,4"/>
+                        <Path HorizontalAlignment="Left" Style="{DynamicResource Icon}" Margin="9,0,0,0" Width="14" Height="14" Stroke="{DynamicResource Muted}" Data="{DynamicResource Find}" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="SearchHint" VerticalAlignment="Center" Margin="31,0,3,0" Foreground="{DynamicResource Muted}" Text="{DynamicResource Tx_Preflight_Search}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+                    </Grid>
+                </DockPanel>
+                <Border x:Name="Advanced" CornerRadius="8" Background="{DynamicResource Rail}" Margin="0,7,0,0" Padding="9,5,9,8" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                        <StackPanel><TextBlock Style="{DynamicResource Small}" Text="{DynamicResource Tx_Studio_Limits}" Margin="0,0,0,4"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <TextBox x:Name="Minimum" MaxLength="18"/><TextBlock Grid.Column="1" VerticalAlignment="Center" Text="–" HorizontalAlignment="Center"/><TextBox Grid.Column="2" x:Name="Maximum" MaxLength="18"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="12,0"><TextBlock Style="{DynamicResource Small}" Text="{DynamicResource Tx_Studio_Extensions}" Margin="0,0,0,4"/><TextBox x:Name="Extensions" ToolTip="mp4, mkv, zip"/></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Style="{DynamicResource Small}" Text="{DynamicResource Tx_Studio_Exclude}" Margin="0,0,0,4"/><TextBox x:Name="Exclude" ToolTip="sample, preview"/></StackPanel>
+                    </Grid>
+                </Border>
+                <TextBlock x:Name="InvalidLimits" Foreground="{DynamicResource Danger}" Text="{DynamicResource Tx_Studio_BadRange}" Visibility="Collapsed" Margin="0,5,0,0"/>
+                <Border x:Name="Comparison" CornerRadius="8" Margin="0,7,0,0" Background="{DynamicResource Tint}" Padding="9,5" Visibility="Collapsed" ToolTip="{DynamicResource Tx_Studio_CompareHint}">
+                    <DockPanel>
+                        <Button x:Name="ClearComparison" DockPanel.Dock="Right" Style="{DynamicResource Action}"><Path Style="{DynamicResource Icon}" Width="13" Height="13" Data="{DynamicResource X}"/></Button>
+                        <Button x:Name="PreviewToggle" DockPanel.Dock="Right" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Preview}" AutomationProperties.Name="{DynamicResource Tx_Studio_Preview}" Margin="3,0" Visibility="Collapsed">
+                            <Path Style="{DynamicResource Icon}" Data="{DynamicResource Images}" Width="16" Height="16"/>
+                        </Button>
+                        <Button x:Name="UseFolder" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Content="{DynamicResource Tx_Studio_UseFolder}" ToolTip="{DynamicResource Tx_Studio_UseFolderHint}" Visibility="Collapsed" VerticalAlignment="Center"/>
+                        <Button x:Name="MissingOnly" DockPanel.Dock="Right" Style="{DynamicResource Outline}" Content="{DynamicResource Tx_Studio_MissingOnly}" Margin="5,0" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="Differences" DockPanel.Dock="Right" Content="{DynamicResource Tx_Studio_Differences}" Margin="6,0"/>
+                        <StackPanel VerticalAlignment="Center"><TextBlock x:Name="ComparisonSummary" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/><TextBlock x:Name="ComparisonRoot" Style="{DynamicResource Small}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></StackPanel>
+                    </DockPanel>
+                </Border>
+                <DockPanel Margin="0,4,0,4">
+                    <Button x:Name="Menu" DockPanel.Dock="Right" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Menu}"><Path Style="{DynamicResource Icon}" Data="{DynamicResource More}"/></Button>
+                    <Button x:Name="Undo" DockPanel.Dock="Right" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Undo}"><Path Style="{DynamicResource Icon}" Data="{DynamicResource Undo}"/></Button>
+                    <Button x:Name="Only" DockPanel.Dock="Right" Content="{DynamicResource Tx_Studio_Only}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Padding="7,4"/>
+                    <Button x:Name="Subscribe" DockPanel.Dock="Right" Visibility="Collapsed"/>
+                    <CheckBox x:Name="SelectedOnly" DockPanel.Dock="Left" Margin="3,0,10,0" Content="{DynamicResource Tx_Studio_SelectedOnly}"/>
+                    <CheckBox x:Name="ReadyOnly" DockPanel.Dock="Left" Margin="0,0,8,0" Content="{DynamicResource Tx_Studio_ReadyOnly}"/>
+                    <Button x:Name="Reset" HorizontalAlignment="Left" Content="{DynamicResource Tx_Studio_Clear}" Padding="5,3"/>
+                </DockPanel>
+                <DockPanel x:Name="ResultsRow" Margin="0,0,0,5">
+                    <TextBlock x:Name="ResultCount" Style="{DynamicResource Small}" Margin="3,0,10,0"/>
+                    <TextBlock x:Name="Hidden" Foreground="{DynamicResource Gold}" FontWeight="SemiBold" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Keys" Style="{DynamicResource Small}" Text="{DynamicResource Tx_Preflight_MultiSelectHint}" HorizontalAlignment="Right"/>
+                </DockPanel>
+              </StackPanel>
+            </ScrollViewer>
+            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource Hair}">
+                <DockPanel>
+                    <Border x:Name="PreviewBox" DockPanel.Dock="Right" Background="{DynamicResource Rail}" Width="185" Padding="10" Visibility="Collapsed">
+                        <DockPanel><TextBlock Style="{DynamicResource Small}" DockPanel.Dock="Top" Text="{DynamicResource Tx_Studio_Preview}" Margin="0,0,0,8"/>
+                            <Grid><Image x:Name="Thumbnail" Stretch="Uniform" MaxHeight="190"/><TextBlock x:Name="PreviewHint" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/></Grid>
+                        </DockPanel>
+                    </Border>
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource Soft}" CornerRadius="7,7,0,0" Padding="3,0,15,0">
+                        <Grid x:Name="Columns"><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="80"/><ColumnDefinition Width="92"/><ColumnDefinition Width="148"/><ColumnDefinition Width="0.55*"/></Grid.ColumnDefinitions>
+                            <CheckBox x:Name="SelectResults" Margin="6,0,0,0" ToolTip="{DynamicResource Tx_Preflight_SelectVisible}"/>
+                            <Button Grid.Column="1" x:Name="ByName" HorizontalContentAlignment="Left"/>
+                            <Button Grid.Column="2" x:Name="ByKind" HorizontalContentAlignment="Left" Padding="4,4"/>
+                            <Button Grid.Column="3" x:Name="BySize" HorizontalContentAlignment="Left" Padding="4,4"/>
+                            <Button Grid.Column="4" x:Name="ByStatus" HorizontalContentAlignment="Left" Padding="4,4"/>
+                            <Button Grid.Column="5" x:Name="ByLocation" HorizontalContentAlignment="Left" Padding="4,4"/>
+                        </Grid>
+                    </Border>
+                    <Grid><ListBox x:Name="Files" ScrollViewer.VerticalScrollBarVisibility="Visible" Margin="2,0,0,0">
+                        <ListBox.ItemTemplate><DataTemplate>
+                            <Grid Height="{DynamicResource PreviewRowHeight}" ToolTip="{Binding Hint}" Margin="1,0,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="{Binding KindWidth}"/><ColumnDefinition Width="92"/><ColumnDefinition Width="148"/><ColumnDefinition Width="{Binding PathWidth}"/></Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding Checked,Mode=OneWay}" IsEnabled="{Binding Eligible}" Margin="6,0,0,0" Focusable="False"/>
+                                <DockPanel Grid.Column="1" Margin="{Binding Indent}">
+                                    <Button Visibility="{Binding Expander}" Padding="2" Width="21" MinHeight="24" Height="25" Focusable="False"><Path Style="{DynamicResource Icon}" Data="{Binding Chevron}" Width="11" Height="11"/></Button>
+                                    <Grid Width="{DynamicResource PreviewIconWidth}" Margin="3,0,8,0" MaxHeight="46" VerticalAlignment="Stretch" ClipToBounds="True">
+                                        <Path Style="{DynamicResource PreviewGlyph}" Data="{Binding Glyph}" Stroke="{Binding IconBrush}" Width="16" Height="16"/>
+                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Title}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock Grid.Column="2" Margin="5,0,3,0" Text="{Binding Kind}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/>
+                                <TextBlock Grid.Column="3" Margin="5,0,3,0" Text="{Binding SizeText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="4" Margin="5,0,3,0" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{Binding StatusBrush}"/>
+                                <TextBlock Grid.Column="5" Margin="5,0,0,0" Text="{Binding Location}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/>
+                            </Grid>
+                        </DataTemplate></ListBox.ItemTemplate>
+                    </ListBox><TextBlock x:Name="Empty" Text="{DynamicResource Tx_Studio_NoResults}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False" Visibility="Collapsed"/></Grid>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+    </DockPanel>
+</UserControl>

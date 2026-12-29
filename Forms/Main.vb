@@ -306,6 +306,9 @@ Public Class Main
         Dim s As SplashScreen = Nothing
         If Not Silent Then
             s = New SplashScreen()
+            If Not ClassicRequested() AndAlso Config.ConfigUI IsNot Nothing AndAlso Not Config.ConfigUI.ClassicDesktop Then
+                WorkspaceStatus.Attach(s, Config.ConfigUI, Language.GetText("Loading please wait"))
+            End If
             s.Show()
         End If
 
@@ -366,6 +369,8 @@ Public Class Main
             Configuracion.RegisterInStartup(True) ' Actualizamos con la ruta actual (por si hemos movido el ejecutable de sitio)
         End If
 
+        ChooseDesktop()
+        RestoreMainBounds(False)
         If Not Silent Then
             s.Close()
             Me.Visible = True
@@ -387,7 +392,7 @@ Public Class Main
                     Dim uriRegError As Exception = MegaURIProtocol.RegisterUrlProtocol()
                     If uriRegError IsNot Nothing Then
                         Log.WriteWarning("mega:// protocol registration failed: " & Log.SafeException(uriRegError))
-                        MessageBox.Show(Me, Language.GetText("MegaProtocol_RegisterFailed"), Language.GetText("Warning"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                        WorkspacePrompt.Ask(Me, Language.GetText("MegaProtocol_RegisterFailed"), Language.GetText("Warning"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
                     End If
                 Case MegaProtocolPromptForm.PromptChoice.NeverAsk
                     Config.NoMostrarAvisoURI = True
@@ -403,23 +408,6 @@ Public Class Main
         LogStartupStage("shown event")
 
         Me.Text = InternalConfiguration.ObtenerNombreApp & InternalConfiguration.ObtenerValueFromInternalConfig("VERSION_MEGADOWNLOADER")
-
-        If Config.ConfigUI.AltoVentanaPrincipal > 0 And Config.ConfigUI.AnchoVentanaPrincipal > 0 Then
-            Log.WriteDebug("Window size - X: " & Config.ConfigUI.AnchoVentanaPrincipal & " Y:" & Config.ConfigUI.AltoVentanaPrincipal)
-            Me.Size = New System.Drawing.Size(Config.ConfigUI.AnchoVentanaPrincipal, _
-                                              Config.ConfigUI.AltoVentanaPrincipal)
-            Me.StartPosition = FormStartPosition.CenterScreen
-            Main_Resize(Nothing, Nothing)
-        End If
-
-        ' Centramos la pantalla
-        ' http://stackoverflow.com/questions/7892090/how-to-set-winform-start-position-at-top-right
-        Dim scr = Screen.FromPoint(Me.Location)
-        ClampMainWindowToWorkingArea(scr.WorkingArea)
-        Me.Size = New Size(Math.Min(Me.Width, scr.WorkingArea.Width), Math.Min(Me.Height, scr.WorkingArea.Height))
-        Me.Location = New Point(scr.WorkingArea.Left + (scr.WorkingArea.Width - Me.Width) \ 2,
-                                scr.WorkingArea.Top + (scr.WorkingArea.Height - Me.Height) \ 2)
-
 
         If Config.ConfigUI.EstadoLista IsNot Nothing Then
             Log.WriteDebug("Restoring columns")
@@ -499,7 +487,7 @@ Public Class Main
                 frmName.MainForm = Me
                 frmName.Config = Config
                 frmName.RequiereConfiguracion = True
-                frmName.ShowDialog(Me)
+                frmName.ShowPageDialog(Me)
                 ' B1: 降级保存失败已在 Configuration.btnGuardar_Click 里置位并结束向导,
                 ' 这里再兜一层,任何情况下都不因"文件被占用"把整个程序关掉。
                 If Not frmName.StartupConfigurationSaved AndAlso Not Config.LoadTransientError AndAlso Not Config.LoadForbiddenError Then
@@ -570,7 +558,7 @@ Public Class Main
             If IsSilent() AndAlso Me.WindowState = FormWindowState.Minimized Then
                 IconoMinimizado.ShowBalloonTip(5000, Me.Text, Language.GetText("Error starting web server") & ": " & strErrServidorWeb, ToolTipIcon.Error)
             Else
-                MessageBox.Show(Language.GetText("Error starting web server") & ": " & strErrServidorWeb, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("Error starting web server") & ": " & strErrServidorWeb, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             End If
         End If
     End Sub
@@ -842,6 +830,10 @@ Public Class Main
         UpdateQuotaBannerTexts()
         ApplyQuotaBannerTheme()
         UpdateWorkbenchTexts()
+        If ModernDesktop Then
+            UpdateWorkspaceTheme()
+            Navigate(desktopMode, transfers.Filter)
+        End If
     End Sub
 
 
@@ -864,6 +856,7 @@ Public Class Main
         Dim menuPrincipal As New MenuStrip With {.AutoSize = False, .CanOverflow = False, .Font = Me.Font}
         Me.MainMenuStrip = menuPrincipal
         menuPrincipal.Name = "MenuPrincipal"
+        menuPrincipal.Visible = Not ModernDesktop
         menuPrincipal.Dock = DockStyle.Top
 
         Dim Archivo As New ToolStripMenuItem(Language.GetText("&File"))
@@ -911,6 +904,7 @@ Public Class Main
         Opciones.DropDownItems.Add(scheduleMenuItem)
         Opciones.DropDownItems.Add(New ToolStripSeparator())
         Opciones.DropDownItems.Add(Configuracion)
+        InstallLayoutSwitch(Opciones)
         menuPrincipal.Items.Add(Opciones)
 
         ''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
@@ -1040,7 +1034,7 @@ Public Class Main
         ' Asking again (and forcing a close on "No") would replace a perfectly good
         ' config with defaults; the recovery timer reloads the persisted value.
         If Not Config.CondicionesAceptadas AndAlso Not Config.LoadTransientError AndAlso Not Config.LoadForbiddenError Then
-            If MessageBox.Show(
+            If WorkspacePrompt.Ask(Me,
                 Language.GetText("Accept terms of use"),
                 Language.GetText("Terms of use"),
                 MessageBoxButtons.YesNo,
@@ -1074,6 +1068,7 @@ Public Class Main
             _settingsForm = Nothing
         End If
         CancelStartupQueueLoad()
+        If ModernDesktop Then DisableWorkspace(False)
         Application.DoEvents()
 
         Dim Crono As Date = Now
@@ -1107,8 +1102,9 @@ Public Class Main
         If _startupReady Then GuardarFicheroDescargas()
 
         If Me.WindowState <> FormWindowState.Minimized Then
-            Me.Config.ConfigUI.AnchoVentanaPrincipal = Me.Width
-            Me.Config.ConfigUI.AltoVentanaPrincipal = Me.Height
+            Dim normalSize = If(WindowState = FormWindowState.Maximized, RestoreBounds.Size, Size)
+            Me.Config.ConfigUI.AnchoVentanaPrincipal = normalSize.Width
+            Me.Config.ConfigUI.AltoVentanaPrincipal = normalSize.Height
         End If
         If _startupReady Then
             Me.Config.ConfigUI.EstadoLista = Me.ListaDescargas.SaveState
@@ -1149,7 +1145,7 @@ Public Class Main
                         msjCerrar
         End If
 
-        If e.CloseReason = CloseReason.UserClosing And Not _ForzarCierre AndAlso MessageBox.Show(msjCerrar, Language.GetText("Close"), MessageBoxButtons.YesNo) = DialogResult.No Then
+        If e.CloseReason = CloseReason.UserClosing And Not _ForzarCierre AndAlso WorkspacePrompt.Ask(Me, msjCerrar, Language.GetText("Close"), MessageBoxButtons.YesNo) = DialogResult.No Then
             e.Cancel = True
         Else
             ' 第19项:进入关闭流程即置 Cerrando(此前要到 FormClosed 才置)。
@@ -1160,6 +1156,7 @@ Public Class Main
             Me.Visible = False
             Dim ventanaCerrando As New Cerrando
             ventanaCerrando.lblMensaje.Text = Language.GetText("Closing please wait")
+            If ModernDesktop Then WorkspaceStatus.Attach(ventanaCerrando, Config.ConfigUI, ventanaCerrando.lblMensaje.Text)
             ventanaCerrando.Show()
         End If
     End Sub
@@ -1170,7 +1167,7 @@ Public Class Main
     Private Sub VerDescompresor_Click(sender As System.Object, e As System.EventArgs)
         If Main.IsFormAlreadyOpen(GetType(Descompresor)) Is Nothing Then
             Dim frmName As New Descompresor
-            frmName.Show()
+            frmName.ShowPage(Me)
         End If
     End Sub
 
@@ -1178,7 +1175,7 @@ Public Class Main
     Private Sub OpenDLC_Click(sender As System.Object, e As System.EventArgs)
 
         If DLCProcessing Then
-            MessageBox.Show(Language.GetText("There is a DLC being processed, please wait"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("There is a DLC being processed, please wait"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
@@ -1568,6 +1565,7 @@ Public Class Main
         Else
             ThemeManager.ApplyTheme(Me, Config.ConfigUI.Tema)
         End If
+        UpdateWorkspaceTheme()
         ApplyProgressBarThemeColors()
         ApplyQuotaBannerTheme()
         ApplyToolbarIconTheme()
@@ -2339,8 +2337,8 @@ Public Class Main
             Dim lista As Generic.List(Of Fichero) = CollectErroneoFiles()
             If lista.Count = 0 Then Return
             Dim confirm As String = Language.GetText("Remove all failed confirm").Replace("%N%", lista.Count.ToString())
-            If MessageBox.Show(confirm, Language.GetText("Confirmation"), MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) <> DialogResult.OK Then Return
-            Dim deletePart As Boolean = MessageBox.Show(Language.GetText("Remove all failed delete part"), Language.GetText("Confirmation"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes
+            If WorkspacePrompt.Ask(Me, confirm, Language.GetText("Confirmation"), MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) <> DialogResult.OK Then Return
+            Dim deletePart As Boolean = WorkspacePrompt.Ask(Me, Language.GetText("Remove all failed delete part"), Language.GetText("Confirmation"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes
             For Each fic As Fichero In lista
                 ' 提示只承诺删除 .part;保留已交付的成品文件,避免"删 .part"顺手删掉成品。
                 fic.MarcadoParaBorrarSoloParcial = deletePart
@@ -2698,6 +2696,10 @@ Public Class Main
 
 
     Private Sub LayoutDownloadArea()
+        If ModernDesktop Then
+            If desktopHost IsNot Nothing AndAlso Not desktopHost.IsDisposed Then desktopHost.Bounds = ClientRectangle
+            Return
+        End If
         Try
             If workbenchReady Then
                 LayoutWorkbenchArea()
@@ -2782,7 +2784,7 @@ Public Class Main
     Private Sub UpdateDetailPanel()
         Try
             If workbenchReady AndAlso Not detailPanel.Visible Then Return
-            Dim selected As Collections.IList = ListaDescargas.SelectedObjects
+            Dim selected As Collections.IList = SelectedTransfers
             Dim sel As IDescarga = If(selected.Count = 0, Nothing, TryCast(selected(0), IDescarga))
             If sel Is Nothing Then
                 ShowDetailEmptyState()
@@ -2796,7 +2798,7 @@ Public Class Main
     End Sub
 
     ''' <summary>列表和详情面板共用的本地化状态文本。</summary>
-    Private Shared Function EstadoDisplayText(st As Estado) As String
+    Friend Shared Function EstadoDisplayText(st As Estado) As String
         Select Case st
             Case Estado.EnCola
                 Return Language.GetText("In queue")
@@ -2916,6 +2918,11 @@ Public Class Main
                 Return
             End If
             If Me.IsDisposed OrElse ListaDescargas.IsDisposed Then Return
+            If ModernDesktop Then
+                transfers.Expand(Paquete, True)
+                RefreshWorkspace(True)
+                Return
+            End If
             ListaDescargas.Expand(Paquete)
         Catch ex As Exception
             Log.WriteError("ExpandPaquete failed: " & Log.SafeException(ex))
@@ -2990,7 +2997,7 @@ Public Class Main
                 Me.Invoke(New Action(Of String)(AddressOf SafeShowError), message)
                 Return
             End If
-            MessageBox.Show(Me, message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
         Catch ex As InvalidOperationException
             Log.WriteError("SafeShowError: could not marshal to UI thread: " & ex.ToString & " (original message: " & message & ")")
         Catch ex As Exception
@@ -3316,12 +3323,13 @@ Public Class Main
             If frame Is Nothing Then Return
             Dim showWindow As Boolean = Me.Visible AndAlso WindowState <> FormWindowState.Minimized
             If showWindow Then
-                RefreshListaDescargasCore(False, Not frame.HasActiveDownloads)
+                If Not ModernDesktop Then RefreshListaDescargasCore(False, Not frame.HasActiveDownloads)
                 SetStatusBar(frame.StatusRam, frame.StatusProc, frame.StatusEstado, frame.StatusVelocidad, frame.StatusConexiones)
                 UpdateNavRailOverviewCore()
                 ApplyFailureBanner(frame.Snapshot)
             End If
             UpdateQuotaUICore()
+            If ModernDesktop AndAlso showWindow Then RefreshWorkspace(False, frame)
             TextoIconoMinimizado(frame.TrayText)
         Catch ex As Exception
             Log.WriteDebug("ApplyUiTickFrame failed: " & Log.SafeException(ex))
@@ -3757,6 +3765,11 @@ Public Class Main
             Log.WriteError("Quota auto-wake failed: " & Log.SafeException(ex))
         End Try
         quotaHoldPrev = quotaHold
+        Dim focusRule = CurrentFocus
+        If focusRule IsNot Nothing AndAlso Not focusRule.CanContinue(snapshot, Function(file) BackendReadyForTransfer(file, quotaHold)) Then
+            Threading.Interlocked.CompareExchange(activeFocus, Nothing, focusRule)
+            focusRule = Nothing
+        End If
 
         Dim breakthrough = MegaQuotaManager.IsBreakthroughMode()
         Dim retryBefore = Now.AddMinutes(-Math.Max(1, ResetearErroresPeriodo))
@@ -3797,8 +3810,12 @@ Public Class Main
         For Each kv In snapshot
             For Each Fichero As Fichero In kv.Value
 
-                Dim backendAllowsStart As Boolean = If(Fichero.UsesMegaAccount,
-                    Fichero.HasRecordedMegaAccountOutput OrElse (Not Fichero.IsMegaAccountConnecting AndAlso Not Fichero.IsWaitingForFixedAccount AndAlso Not CloudQuotaBlocks(Fichero)), Not quotaHold)
+                Dim promoted As Boolean = focusRule Is Nothing OrElse focusRule.Includes(Fichero)
+                If Not promoted AndAlso (Fichero.DescargaEstado = Estado.Descargando OrElse Fichero.DescargaEstado = Estado.CreandoLocal) AndAlso
+                   Not Fichero.PausaIndividual AndAlso QueueContainsFile(kv.Key, Fichero) Then
+                    Fichero.Pause()
+                End If
+                Dim backendAllowsStart As Boolean = promoted AndAlso BackendReadyForTransfer(Fichero, quotaHold)
                 If Fichero.DescargaEstado = Estado.EnCola And Fichero.DescargaProcesada AndAlso Not Fichero.PausaIndividual AndAlso backendAllowsStart Then
                     ColaDescarga.Add(New KeyValuePair(Of Paquete, Fichero)(kv.Key, Fichero))
                 ElseIf Fichero.DescargaEstado = Estado.Pausado AndAlso Not Fichero.PausaIndividual AndAlso backendAllowsStart Then
@@ -3826,9 +3843,11 @@ Public Class Main
 
         ' P0-8: 启动/恢复动作与删除共享 ListaDescargas 锁，避免快照过期后把已删除任务拉起来。
         SyncLock Mutex.ListaDescargas
+            If Not Object.ReferenceEquals(focusRule, CurrentFocus) Then Return
             For Each item In ColaDescargaPausa ' Primero reanudamos los ficheros en pausa y luego el resto
                 Dim Fichero As Fichero = item.Value
                 If ConexionesPorAbrir > 0 AndAlso FicherosPorAbrir > 0 AndAlso QueueContainsFileLocked(item.Key, Fichero) Then
+                    If Fichero.PausaIndividual OrElse Fichero.DescargaEstado <> Estado.Pausado Then Continue For
                     Log.WriteInfo("Continuing paused file download " & Fichero.NombreFichero)
                     Fichero.[Resume]()
                     ConexionesPorAbrir -= If(Fichero.UsesMegaAccount, 1, Fichero.NumeroConexionesAbiertas)
@@ -3838,7 +3857,7 @@ Public Class Main
             For Each item In ColaDescarga
                 Dim Fichero As Fichero = item.Value
                 If ConexionesPorAbrir > 0 AndAlso FicherosPorAbrir > 0 AndAlso QueueContainsFileLocked(item.Key, Fichero) Then
-                    If Fichero.DescargaEstado <> Estado.EnCola OrElse Not Fichero.DescargaProcesada OrElse
+                    If Fichero.PausaIndividual OrElse Fichero.DescargaEstado <> Estado.EnCola OrElse Not Fichero.DescargaProcesada OrElse
                        Not PreparePackageLocked(item.Key, Fichero) Then Continue For
                     ' One logical queue slot per SDK transfer; socket scheduling belongs to the SDK.
                     Dim ConexionesParaEstaDescarga As Integer = If(Fichero.UsesMegaAccount, 1, configConexionesPorFichero)
@@ -3865,6 +3884,8 @@ Public Class Main
             ToastForm.ShowToast(Me, quotaText)
             Return quotaText
         End If
+        Dim rule As DownloadFocus = CurrentFocus
+        If rule IsNot Nothing AndAlso Not rule.Includes(Fichero) Then EndFocus()
         Log.WriteInfo("Forcing download" & Fichero.NombreFichero)
         Dim realizado As Boolean = False
         SyncLock Mutex.ListaDescargas
@@ -3896,6 +3917,7 @@ Public Class Main
         Return Nothing
     End Function
     Private Sub QuitarDescargasIndividuales()
+        EndFocus()
         SyncLock Mutex.ListaDescargas
             For Each paq As Paquete In Me.ListaPaquetes
                 For Each Fichero As Fichero In paq.ListaFicheros
@@ -4165,18 +4187,12 @@ Public Class Main
             SyncLock Mutex.ListaDescargas
                 For Each paq As Paquete In Me.ListaPaquetes
 
-                    Dim indSource As Integer = paq.ListaFicheros.FindIndex(Function(x)
-                                                                               Return x.DescargaPrioridad = sourcet.DescargaPrioridad
-                                                                           End Function)
-                    Dim indTarget As Integer = paq.ListaFicheros.FindIndex(Function(x)
-                                                                               Return x.DescargaPrioridad = targett.DescargaPrioridad
-                                                                           End Function)
+                    Dim indSource As Integer = paq.ListaFicheros.IndexOf(sourcet)
+                    Dim indTarget As Integer = paq.ListaFicheros.IndexOf(targett)
                     If indSource >= 0 And indTarget >= 0 And indTarget <> indSource Then
                         paq.ListaFicheros.RemoveRange(indSource, 1)
                         ' Recalculamos el target (puede haber cambiado al eliminar el source!)
-                        indTarget = paq.ListaFicheros.FindIndex(Function(x)
-                                                                    Return x.DescargaPrioridad = targett.DescargaPrioridad
-                                                                End Function)
+                        indTarget = paq.ListaFicheros.IndexOf(targett)
                         paq.ListaFicheros.Insert(If(TargetLocation = DropTargetLocation.BelowItem, indTarget + 1, indTarget), sourcet)
                         Return True
                     End If
@@ -4190,18 +4206,12 @@ Public Class Main
             Dim targett As Paquete = CType(Target, Paquete)
 
             SyncLock Mutex.ListaDescargas
-                Dim indSource As Integer = Me.ListaPaquetes.FindIndex(Function(x)
-                                                                          Return x.DescargaPrioridad = sourcet.DescargaPrioridad
-                                                                      End Function)
-                Dim indTarget As Integer = Me.ListaPaquetes.FindIndex(Function(x)
-                                                                          Return x.DescargaPrioridad = targett.DescargaPrioridad
-                                                                      End Function)
+                Dim indSource As Integer = Me.ListaPaquetes.IndexOf(sourcet)
+                Dim indTarget As Integer = Me.ListaPaquetes.IndexOf(targett)
                 If indSource >= 0 And indTarget >= 0 And indTarget <> indSource Then
                     Me.ListaPaquetes.RemoveRange(indSource, 1)
                     ' Recalculamos el target (puede haber cambiado al eliminar el source!)
-                    indTarget = Me.ListaPaquetes.FindIndex(Function(x)
-                                                               Return x.DescargaPrioridad = targett.DescargaPrioridad
-                                                           End Function)
+                    indTarget = Me.ListaPaquetes.IndexOf(targett)
                     Me.ListaPaquetes.Insert(If(TargetLocation = DropTargetLocation.BelowItem, indTarget + 1, indTarget), sourcet)
                     Return True
                 End If
@@ -4220,9 +4230,9 @@ Public Class Main
     ''' <remarks></remarks>
     Private Sub SubirPrioridad_Click(sender As System.Object, e As System.EventArgs) Handles SubirPrioridadMenuItem.Click
 
-        If ListaDescargas.SelectedObjects Is Nothing Then Exit Sub
+        If SelectedTransfers Is Nothing Then Exit Sub
         Dim ObjetoASeleccionar As Object = Nothing
-        For Each selobject As Object In ListaDescargas.SelectedObjects
+        For Each selobject As Object In SelectedTransfers
             Dim moved As Object = Nothing
             If TypeOf (selobject) Is Paquete Then
                 Dim Prioridad As Integer = CType(selobject, Paquete).DescargaPrioridad
@@ -4285,8 +4295,8 @@ Public Class Main
     ''' <remarks></remarks>
     Private Sub BajarPrioridadMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles BajarPrioridadMenuItem.Click
 
-        If ListaDescargas.SelectedObjects Is Nothing Then Exit Sub
-        For Each selobject As Object In ListaDescargas.SelectedObjects
+        If SelectedTransfers Is Nothing Then Exit Sub
+        For Each selobject As Object In SelectedTransfers
 
 
             If TypeOf (selobject) Is Paquete Then
@@ -4357,14 +4367,14 @@ Public Class Main
 
 
     Private Sub EliminarMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles EliminarMenuItem.Click
-        If ListaDescargas.SelectedObjects Is Nothing Then Exit Sub
+        If SelectedTransfers Is Nothing Then Exit Sub
 
-        If MessageBox.Show(Language.GetText("Do you want to delete the element(s)?") & vbNewLine & Language.GetText("Note: files will NOT be deleted"), _
+        If WorkspacePrompt.Ask(Me, Language.GetText("Do you want to delete the element(s)?") & vbNewLine & Language.GetText("Note: files will NOT be deleted"), _
                            Language.GetText("Confirmation"), MessageBoxButtons.YesNo) = DialogResult.No Then
             Exit Sub
         End If
 
-        For Each selobject As Object In ListaDescargas.SelectedObjects
+        For Each selobject As Object In SelectedTransfers
             If TypeOf (selobject) Is IDescarga Then
                 Log.WriteError("Deleting from list " & CType(selobject, IDescarga).DescargaNombre)
                 Eliminar(CType(selobject, IDescarga), False, False)
@@ -4374,16 +4384,16 @@ Public Class Main
     End Sub
 
     Private Sub EliminarYBorrarMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles EliminarYBorrarMenuItem.Click
-        If ListaDescargas.SelectedObjects Is Nothing Then Exit Sub
+        If SelectedTransfers Is Nothing Then Exit Sub
 
-        If MessageBox.Show(Language.GetText("Do you want to delete the element(s)?") & vbNewLine & Language.GetText("Note: files will BE deleted"), _
+        If WorkspacePrompt.Ask(Me, Language.GetText("Do you want to delete the element(s)?") & vbNewLine & Language.GetText("Note: files will BE deleted"), _
                          Language.GetText("Confirmation"), MessageBoxButtons.YesNo) = DialogResult.No Then
             Exit Sub
         End If
 
         Dim seleccion As New Generic.List(Of IDescarga)()
         Dim candidatos As New Generic.List(Of Fichero)()
-        For Each selobject As Object In ListaDescargas.SelectedObjects
+        For Each selobject As Object In SelectedTransfers
             If TypeOf (selobject) Is IDescarga Then
                 Dim desc As IDescarga = CType(selobject, IDescarga)
                 seleccion.Add(desc)
@@ -4421,7 +4431,7 @@ Public Class Main
                 Next
                 If sinConfirmar.Count > 0 Then
                     Dim texto As String = Language.GetText("Delete_UnverifiedOutputConfirm").Replace("{COUNT}", sinConfirmar.Count.ToString())
-                    If MessageBox.Show(Me, texto, Language.GetText("Confirmation"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes Then
+                    If WorkspacePrompt.Ask(Me, texto, Language.GetText("Confirmation"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes Then
                         For Each fic As Fichero In sinConfirmar
                             fic.ConfirmUnverifiedOutputDeletion = True
                         Next
@@ -5236,7 +5246,7 @@ Public Class Main
             Dim d As New MsgBoxCallback(AddressOf MsgBox)
             Me.Invoke(d, New Object() {text, caption, buttons, icon})
         Else
-            MessageBox.Show(text, caption, buttons, icon)
+            WorkspacePrompt.Ask(Me, text, caption, buttons, icon)
         End If
     End Sub
 
@@ -5290,7 +5300,7 @@ Public Class Main
         ' InvokeRequired required compares the thread ID of the
         ' calling thread to the thread ID of the creating thread.
         ' If these threads are different, it returns true.
-        If Me.ListaDescargas.InvokeRequired Then
+        If Me.InvokeRequired Then
             If SetObjects Then
                 Dim d As New RefreshListaDescargasCallback(AddressOf RefreshListaDescargas)
                 Me.Invoke(d, New Object() {True})
@@ -5305,6 +5315,10 @@ Public Class Main
             Dim rebuildRoots As Boolean = SetObjects OrElse (_navScope <> DownloadEstadoFilter.NavScope.All AndAlso scopeChanged)
             Dim fullRefresh As Boolean = SetObjects OrElse (Not lightRefresh) OrElse scopeChanged OrElse searchVersionChanged OrElse rowChanged
             If SetObjects Then CaptureQueueTree()
+            If ModernDesktop Then
+                RefreshWorkspace(SetObjects)
+                Return
+            End If
             ListaDescargas.BeginUpdate()
             Try
                 If rebuildRoots Then ApplyNavRoots(replaceObjects:=SetObjects)
@@ -5395,7 +5409,7 @@ Public Class Main
                 ' 拖入的是其它类型文件:给出提示而不是静默丢弃。
                 ' 文件夹走不到这里 —— DragEnter 已置 None,OLE 不会再调 Drop,
                 ' 用户看到的是"禁止放置"光标,这是 Windows 的标准反馈。
-                MessageBox.Show(Language.GetText("Only ELC and DLC files are supported by drag and drop"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+                WorkspacePrompt.Ask(Me, Language.GetText("Only ELC and DLC files are supported by drag and drop"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
             End If
         End If
     End Sub
@@ -5441,7 +5455,7 @@ Public Class Main
                 mensaje = Language.GetText("Check for updates up to date")
             End If
             _lastUpdateCheckError = Nothing
-            MessageBox.Show(Me, mensaje, Language.GetText("Check for updates"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+            WorkspacePrompt.Ask(Me, mensaje, Language.GetText("Check for updates"), MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If
         If manual Then _lastUpdateCheckError = Nothing
@@ -5474,8 +5488,8 @@ Public Class Main
         If String.IsNullOrEmpty(UrlNuevaVersionMegadownloader) OrElse
            (Not manual AndAlso String.Equals(Config.UpdateSkipVersion, version, StringComparison.Ordinal)) Then Return
         Dim mensaje As String = Language.GetText("New version do you want to download it? Recommended!") &
-            vbNewLine & vbNewLine & "Version: " & version & vbNewLine & Language.GetText("Update prompt hint")
-        Dim respuesta As DialogResult = MessageBox.Show(Me, mensaje, Language.GetText("New version available"), MessageBoxButtons.YesNoCancel)
+            vbNewLine & vbNewLine & "Version: " & version
+        Dim respuesta As DialogResult = WorkspacePrompt.UpdateChoice(Me, mensaje, Language.GetText("New version available"))
         Select Case respuesta
             Case DialogResult.Yes
                 btnUpdate_Click(Nothing, Nothing)
@@ -5504,8 +5518,12 @@ Public Class Main
     ''' <remarks></remarks>
     Private Sub ListaDescargas_CellRightClick(sender As Object, e As BrightIdeasSoftware.CellRightClickEventArgs) Handles ListaDescargas.CellRightClick
 
-        If ListaDescargas.SelectedObjects Is Nothing OrElse ListaDescargas.SelectedObjects.Count = 0 Then
-            e.MenuStrip = MenuPanel
+        e.MenuStrip = PrepareDownloadContextMenu()
+    End Sub
+
+    Private Function PrepareDownloadContextMenu() As ContextMenuStrip
+        If SelectedTransfers Is Nothing OrElse SelectedTransfers.Count = 0 Then
+            Return MenuPanel
         Else
             VerErrorToolStripMenuItem.Visible = False
             VerProgresoDescompresionToolStripMenuItem.Visible = False
@@ -5524,10 +5542,10 @@ Public Class Main
             End If
             ' 批量组隐藏时连带藏起它的分隔线,避免"恢复列宽"上方出现双线。
             sepBatchMenuItem.Visible = RetryAllFailedMenuItem.Visible OrElse RemoveAllFailedMenuItem.Visible
-            If ListaDescargas.SelectedObjects.Count = 1 Then
+            If SelectedTransfers.Count = 1 Then
                 PropiedadesToolStripMenuItem.Enabled = True
             End If
-            For Each o As Object In ListaDescargas.SelectedObjects
+            For Each o As Object In SelectedTransfers
                 If TypeOf (o) Is IDescarga AndAlso CType(o, IDescarga).DescargaEstado = Estado.Erroneo Then
                     VerErrorToolStripMenuItem.Visible = True
                     ' "强制下载"与 Reset 都跳过永久错误(死链/坏 key),对单文件直接隐藏;
@@ -5556,10 +5574,10 @@ Public Class Main
             Next
             PopulateQueueIdentityMenu()
             PrepareCloudQuotaActions()
-            PrepareQueueWaitActions(ListaDescargas.SelectedObjects)
-            e.MenuStrip = MenuDescarga
+            PrepareQueueWaitActions(SelectedTransfers)
+            Return MenuDescarga
         End If
-    End Sub
+    End Function
 
     Private Sub PopulateQueueIdentityMenu()
         While queueIdentityMenu.DropDownItems.Count > 0
@@ -5592,7 +5610,7 @@ Public Class Main
         Dim files As New Generic.HashSet(Of Fichero)()
         Dim problem As String = ""
         SyncLock Mutex.ListaDescargas
-            For Each selected In ListaDescargas.SelectedObjects
+            For Each selected In SelectedTransfers
                 Dim file = TryCast(selected, Fichero)
                 Dim package = TryCast(selected, Paquete)
                 If file IsNot Nothing Then files.Add(file)
@@ -5678,7 +5696,7 @@ Public Class Main
 
         Dim ventanaError As New Credits
         ventanaError.Text = Language.GetText("About")
-        ventanaError.ShowDialog(Me)
+        ventanaError.ShowPageDialog(Me)
         ventanaError.Dispose()
 
     End Sub
@@ -5743,8 +5761,18 @@ Public Class Main
     End Sub
 
     Friend Sub OpenSettings(owner As IWin32Window, Optional showSubscriptions As Boolean = False)
+        OpenSettingsAt(owner, If(showSubscriptions, SettingsDestination.Subscriptions, SettingsDestination.General))
+    End Sub
+
+    Friend Sub OpenSettingsAt(owner As IWin32Window, section As SettingsDestination)
         ' 设置窗口复用同一个实例：首次打开先构建，之后只刷新字段并重新显示。
         ' 关闭时窗体由 ShowDialog 隐藏而不销毁，重开实测约 0.2 秒。
+        If _settingsForm IsNot Nothing AndAlso Not _settingsForm.IsDisposed Then
+            ' A still-open tool may have been created before the desktop was switched.
+            ' Match the actual caller and refresh stale bindings after config recovery.
+            Dim existing = WorkspaceDialog.Attached(_settingsForm)
+            If existing?.Options IsNot WorkspaceDialog.OptionsFor(owner) Then _settingsForm.Dispose()
+        End If
         If _settingsForm Is Nothing OrElse _settingsForm.IsDisposed Then
             _settingsForm = New Configuration()
         End If
@@ -5752,8 +5780,8 @@ Public Class Main
         _settingsForm.Config = Config
         _settingsForm.RequiereConfiguracion = False
         _settingsForm.PrepareForReopen()
-        If showSubscriptions Then _settingsForm.SelectSubscriptionPage()
-        _settingsForm.ShowDialog(owner)
+        _settingsForm.SelectSection(section)
+        _settingsForm.ShowPageDialog(owner)
     End Sub
 
 
@@ -5762,7 +5790,7 @@ Public Class Main
             Dim frmName As New StreamingForm
             frmName.MainForm = Me
             frmName.Config = Me.Config
-            frmName.Show()
+            frmName.ShowPage(Me)
         End If
     End Sub
     Private Sub CreateStegano_Click(sender As System.Object, e As System.EventArgs)
@@ -5770,7 +5798,7 @@ Public Class Main
             Dim frmName As New Stegano.SteganoWizardSave
             frmName.MainForm = Me
             frmName.Config = Me.Config
-            frmName.Show()
+            frmName.ShowPage(Me)
         End If
     End Sub
 
@@ -5784,7 +5812,7 @@ Public Class Main
             f = New Stegano.SteganoWizardLoad
             f.MainForm = Me
             f.Config = Me.Config
-            f.Show()
+            f.ShowPage(Me)
         End If
         Return f
     End Function
@@ -5792,7 +5820,7 @@ Public Class Main
 
     Private Sub LibraryManager_Click(sender As System.Object, e As System.EventArgs)
         If Not Config.ServidorStreamingActivo Then
-            MessageBox.Show(Language.GetText("Streaming server not activated"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            WorkspacePrompt.Ask(Me, Language.GetText("Streaming server not activated"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Else
             System.Diagnostics.Process.Start(StreamingHelper.LibraryManagerURL(Config.ServidorStreamingPuerto, True))
         End If
@@ -5800,7 +5828,7 @@ Public Class Main
 
     Private Sub SeeLibraryManager_Click(sender As System.Object, e As System.EventArgs)
         If Not Config.ServidorStreamingActivo Then
-            MessageBox.Show(Language.GetText("Streaming server not activated"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            WorkspacePrompt.Ask(Me, Language.GetText("Streaming server not activated"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Else
             System.Diagnostics.Process.Start(StreamingHelper.LibraryManagerURL(Config.ServidorStreamingPuerto, False))
         End If
@@ -5834,7 +5862,7 @@ Public Class Main
         If Main.IsFormAlreadyOpen(GetType(EncodeLinksForm)) Is Nothing Then
             Dim frmName As New EncodeLinksForm
             frmName.MainForm = Me
-            frmName.Show()
+            frmName.ShowPage(Me)
         End If
     End Sub
 
@@ -5848,7 +5876,7 @@ Public Class Main
         If Main.IsFormAlreadyOpen(GetType(ELCForm)) Is Nothing Then
             Dim frmName As New ELCForm
             frmName.MainForm = Me
-            frmName.Show()
+            frmName.ShowPage(Me)
         End If
     End Sub
 
@@ -5965,9 +5993,9 @@ Public Class Main
     End Sub
 
     Private Sub AbrirEnCarpetaToolStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles AbrirEnCarpetaToolStripMenuItem.Click
-        If ListaDescargas.SelectedObjects Is Nothing Then Exit Sub
+        If SelectedTransfers Is Nothing Then Exit Sub
         Dim Ruta As String = ""
-        For Each selobject As Object In ListaDescargas.SelectedObjects
+        For Each selobject As Object In SelectedTransfers
             If TypeOf (selobject) Is Fichero Then
                 Ruta = CType(selobject, Fichero).RutaLocal
             ElseIf TypeOf (selobject) Is Paquete Then
@@ -5979,7 +6007,7 @@ Public Class Main
         If System.IO.Directory.Exists(Ruta) Then
             System.Diagnostics.Process.Start(Ruta)
         Else
-            MessageBox.Show(Language.GetText("Directory %D% does not exist").Replace("%D%", Ruta), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("Directory %D% does not exist").Replace("%D%", Ruta), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
         End If
 
     End Sub
@@ -5993,7 +6021,7 @@ Public Class Main
 
     Private Sub ResetToolStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles ResetToolStripMenuItem.Click
         SyncLock Mutex.ListaDescargas
-            For Each obj As Object In ListaDescargas.SelectedObjects
+            For Each obj As Object In SelectedTransfers
                 If TypeOf (obj) Is Paquete Then
                     For Each fic As Fichero In CType(obj, Paquete).ListaFicheros
                         If fic.DescargaEstado = Estado.Erroneo Then
@@ -6018,7 +6046,7 @@ Public Class Main
     Private Sub VerProgresoDescompresionToolStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles VerProgresoDescompresionToolStripMenuItem.Click
         If Main.IsFormAlreadyOpen(GetType(Descompresor)) Is Nothing Then
             Dim frmName As New Descompresor
-            frmName.Show()
+            frmName.ShowPage(Me)
         End If
     End Sub
 
@@ -6054,8 +6082,8 @@ Public Class Main
 
         Dim ventanaError As New PantallaMsg
         ventanaError.Text = Language.GetText("Error information")
-        ventanaError.TextoError = ErrorReportText(ListaDescargas.SelectedObjects)
-        ventanaError.ShowDialog(Me)
+        ventanaError.TextoError = ErrorReportText(SelectedTransfers)
+        ventanaError.ShowPageDialog(Me)
         ventanaError.Dispose()
     End Sub
 
@@ -6071,7 +6099,7 @@ Public Class Main
 
     Private Sub VerLinks(DescripcionFichero As Boolean, stegano As Boolean)
         Dim ht As New HashSet(Of String) ' Evitamos repetidos (por ejemplo si seleccionamos un paquete y sus ficheros, saldrían los links 2 veces)
-        For Each obj As Object In ListaDescargas.SelectedObjects
+        For Each obj As Object In SelectedTransfers
             If TypeOf (obj) Is Paquete Then
                 For Each fic As Fichero In CType(obj, Paquete).ListaFicheros
                     If DescripcionFichero Then
@@ -6112,7 +6140,7 @@ Public Class Main
                 frmStegano.MainForm = Me
                 frmStegano.Config = Me.Config
                 frmStegano.txtLinks.Text = msg.ToString.Trim
-                frmStegano.Show()
+                frmStegano.ShowPage(Me)
             Else
                 Dim frmStegano As Stegano.SteganoWizardSave = CType(frm, MegaDownloader.Stegano.SteganoWizardSave)
                 If String.IsNullOrEmpty(frmStegano.txtLinks.Text) Then
@@ -6129,7 +6157,7 @@ Public Class Main
             ventanaError.Text = Language.GetText("Links")
             ventanaError.TextoError = msg.ToString.Trim
             ventanaError.MostrarCodificarEnlaces = True
-            ventanaError.ShowDialog(Me)
+            ventanaError.ShowPageDialog(Me)
             ventanaError.Dispose()
 
         End If
@@ -6152,17 +6180,17 @@ Public Class Main
     End Function
 
     Private Sub PropiedadesToolStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles PropiedadesToolStripMenuItem.Click
-        If TypeOf (ListaDescargas.SelectedObject) Is IDescarga Then
+        If SelectedTransfer IsNot Nothing Then
             Dim v As New PropiedadesDescarga
-            v.Descarga = CType(ListaDescargas.SelectedObject, IDescarga)
-            v.ShowDialog(Me)
+            v.Descarga = SelectedTransfer
+            v.ShowPageDialog(Me)
 
             v.Dispose()
         End If
     End Sub
 
     Private Sub PausarStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles PausarStripMenuItem.Click
-        For Each o As Object In ListaDescargas.SelectedObjects
+        For Each o As Object In SelectedTransfers
             If TypeOf (o) Is Fichero AndAlso CType(o, Fichero).DescargaEstado = Estado.Descargando Then
                 PonerFicheroEnPausa(CType(o, Fichero))
             End If
@@ -6170,7 +6198,7 @@ Public Class Main
     End Sub
 
     Private Sub ForceDownloadStripMenuItem_Click(sender As System.Object, e As System.EventArgs) Handles ForceDownloadStripMenuItem.Click
-        For Each file As Fichero In CollectForceDownloadTargets(ListaDescargas.SelectedObjects)
+        For Each file As Fichero In CollectForceDownloadTargets(SelectedTransfers)
             ForzarDescarga(file)
         Next
     End Sub
@@ -6216,7 +6244,10 @@ Public Class Main
         Try
             ' Capture the copy-time focus before background parsing can yield to another app.
             Dim inbox As AddLinks = TryCast(IsFormAlreadyOpen(GetType(AddLinks)), AddLinks)
-            If clipboardInput AndAlso inbox IsNot Nothing AndAlso inbox.ContainsFocus Then
+            Dim focusedEditor = clipboardInput AndAlso inbox IsNot Nothing AndAlso inbox.ContainsFocus
+            Dim autoCollect = clipboardInput AndAlso ModernDesktop AndAlso Config IsNot Nothing AndAlso Config.AnalizarPortapapeles AndAlso
+                              Config.ConfigUI.CollectToInbox AndAlso inboxStore IsNot Nothing
+            If focusedEditor AndAlso Not autoCollect Then
                 ' The user is already typing in AddLinks; do not pop a second
                 ' dialog. Keep the text so it is merged when that dialog closes.
                 _pendingClipboardText = Texto
@@ -6226,6 +6257,16 @@ Public Class Main
             If Not Await WaitForStartupQueueAsync() Then Return
             Dim parsed = Await System.Threading.Tasks.Task.Run(Function() Tuple.Create(URLExtractor.ExtraerConfiguracionELC(Texto), URLExtractor.ExtraerURLs(Texto)))
             If Me.IsDisposed OrElse Cerrando Then Return
+
+            If autoCollect AndAlso ModernDesktop AndAlso Config.AnalizarPortapapeles AndAlso Config.ConfigUI.CollectToInbox AndAlso
+               parsed.Item1.Count = 0 AndAlso parsed.Item2.Count > 0 AndAlso parsed.Item2.All(Function(link) LinkInbox.CanonicalUrl(link) IsNot Nothing) AndAlso
+               IsFormAlreadyOpen(GetType(PantallaMsg)) Is Nothing AndAlso IsFormAlreadyOpen(GetType(ELCForm)) Is Nothing AndAlso
+               IsFormAlreadyOpen(GetType(EncodeLinksForm)) Is Nothing AndAlso CollectInboxLinks(parsed.Item2, False) Then Return
+            If focusedEditor AndAlso Not inbox.IsDisposed AndAlso inbox.Visible Then
+                _pendingClipboardText = Texto
+                _pendingClipboardExtraer = ExtraerURLs
+                Return
+            End If
 
             Dim frm As Form = IsFormAlreadyOpen(GetType(AddLinks))
             ' Si ya está abierta la pantalla de agregar link no la volvemos a abrir
@@ -6297,7 +6338,8 @@ Public Class Main
         AgregarLink(String.Empty, String.Empty, True, False)
     End Sub
 
-    Private Async Sub AgregarLink(Url As String, ByVal NombrePaquete As String, ByVal ExtraerURLs As Boolean, EsconderLinks As Boolean, Optional parsed As Generic.List(Of String) = Nothing)
+    Private Async Sub AgregarLink(Url As String, ByVal NombrePaquete As String, ByVal ExtraerURLs As Boolean, EsconderLinks As Boolean,
+                                  Optional parsed As Generic.List(Of String) = Nothing, Optional reviewOnShown As Boolean = False)
         If Not Await WaitForStartupQueueAsync() Then Return
         ' This method is Async Sub: when the startup-completion task is not yet set
         ' (for example command-line URLs processed during CompleteStartup, before
@@ -6312,6 +6354,7 @@ Public Class Main
                 frmName.Main = Me
 
                 frmName.Config = Me.Config
+                frmName.ReviewOnShown = reviewOnShown
                 If Not String.IsNullOrEmpty(Url) Then
                     frmName.AgregarEnlaces(Url, True, ExtraerURLs, EsconderLinks, parsed)
                 End If
@@ -6319,7 +6362,7 @@ Public Class Main
                     frmName.txtNombre.Text = NombrePaquete
                 End If
 
-                frmName.ShowDialog(Me)
+                frmName.ShowPageDialog(Me)
 
                 importedPackage = frmName.LastImportedPackage
                 openStegano = frmName.OpenSteganoLoadOnExit
@@ -6413,7 +6456,7 @@ Public Class Main
                 ' A late read only owns its own result and cannot affect the next item.
                 Dim result = If(finished Is read, read.Result, Tuple.Create(Of String, String)(Nothing, "30s timeout"))
                 If result.Item2 IsNot Nothing Then
-                    MessageBox.Show(Me, Language.GetText("The DLC could not be loaded. Reason: %REASON").Replace("%REASON", result.Item2),
+                    WorkspacePrompt.Ask(Me, Language.GetText("The DLC could not be loaded. Reason: %REASON").Replace("%REASON", result.Item2),
                                     Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Else
                     ComprobarYAgregarLinks(result.Item1, True, False, False)

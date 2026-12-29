@@ -33,7 +33,7 @@ Namespace Stegano
             ' Centramos la pantalla
             ' http://stackoverflow.com/questions/7892090/how-to-set-winform-start-position-at-top-right
             Dim scr = Screen.FromPoint(Me.Location)
-            Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
+            If Me.StartPosition <> FormStartPosition.Manual AndAlso WorkspaceDialog.OptionsFor(Me) Is Nothing Then Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
 
             Translate()
             ThemeManager.ApplyTheme(Me)
@@ -84,16 +84,16 @@ Namespace Stegano
                                 qualityValue, _
                                 txtPassword.Text)
 
-                MessageBox.Show(String.Format(Language.GetText("The image was created successfully in {0} ms"), Now.Subtract(start).TotalMilliseconds.ToString("F2")), Language.GetText("Save"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+                WorkspacePrompt.Ask(Me, String.Format(Language.GetText("The image was created successfully in {0} ms"), Now.Subtract(start).TotalMilliseconds.ToString("F2")), Language.GetText("Save"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 
             Catch ex As ApplicationException
-                MessageBox.Show(ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                WorkspacePrompt.Ask(Me, ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
 
 
             Catch ex As Exception
                 Log.WriteError("Error trying to generate stegano: " & ex.ToString)
                 ' Generic errors: don't leak raw exception text; show localized generic message.
-                MessageBox.Show(Language.GetText("Notify_UnknownError"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("Notify_UnknownError"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 
             End Try
 
@@ -160,7 +160,7 @@ Namespace Stegano
         End Sub
 
         Private Sub helpVisibleLinks_Click(sender As Object, e As System.EventArgs) Handles helpVisibleLinks.Click
-            MessageBox.Show(MsgVisibleLinksHelp, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+            WorkspacePrompt.Ask(Me, MsgVisibleLinksHelp, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
         End Sub
 
 

@@ -62,14 +62,14 @@ Partial Public Class Main
 
     Private Sub OpenDownloadSchedule(sender As Object, e As EventArgs)
         Using dialog As New DownloadScheduleForm(Config.DownloadSchedule)
-            If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+            If dialog.ShowPageDialog(Me) <> DialogResult.OK Then Return
             SyncLock scheduleActionLock
                 Config.DownloadSchedule = dialog.Settings
                 scheduleController.Reset()
             End SyncLock
             Config.GuardarXML(True)
             If Config.ErrorConfig = Configuracion.ErrorConfigClass.Fichero_No_Creado OrElse Config.LoadTransientError Then
-                MessageBox.Show(Me, Language.GetText("Schedule_SaveFailed"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                WorkspacePrompt.Ask(Me, Language.GetText("Schedule_SaveFailed"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
             ScheduleTick(Nothing, EventArgs.Empty)
         End Using

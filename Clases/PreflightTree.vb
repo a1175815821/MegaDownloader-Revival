@@ -8,6 +8,7 @@ Public NotInheritable Class PreflightTree
         Public Parent As Node
         Public Entry As BatchLinkPreflight.Entry
         Public Expanded As Boolean
+        Friend Ordinal As Integer
         Public Depth As Integer
         Public MatchCount As Integer
         Public EligibleCount As Integer
@@ -88,6 +89,9 @@ Public NotInheritable Class PreflightTree
             parent.FileChildren.Add(leaf)
             nodes.Add(leaf)
             leaves(entry) = leaf
+        Next
+        For index As Integer = 0 To nodes.Count - 1
+            nodes(index).Ordinal = index
         Next
         HasPublicFolders = listings.Count > 0
         If listings.Count = 1 AndAlso root.FolderChildren.Count = 1 AndAlso root.FileChildren.Count = 0 Then
@@ -210,6 +214,58 @@ Public NotInheritable Class PreflightTree
             node = node.Parent
         End While
     End Sub
+
+    ''' <summary>Sort siblings in place, or return a global file-only sort. The nodes
+    ''' themselves keep expansion and checkbox state through both presentations.</summary>
+    Public Function Project(query As PreflightQuery, Optional preserveExpansion As Boolean = False, Optional comparison As LocalComparison = Nothing) As List(Of Node)
+        Filter(query.IsFiltered, If(query.SelectedOnly OrElse query.ReadyOnly OrElse query.DifferencesOnly, "", query.Text), preserveExpansion)
+        Dim compare As Comparison(Of Node) = Function(a, b) CompareNodes(a, b, query, comparison)
+        If query.Flat Then
+            Dim flat As New List(Of Node)(selection.Visible.Count)
+            For Each item In selection.Visible
+                Dim leaf As Node = Nothing
+                If leaves.TryGetValue(item, leaf) Then flat.Add(leaf)
+            Next
+            If query.Sort <> PreflightQuery.SortField.Original Then flat.Sort(compare)
+            Return flat
+        End If
+        If query.Sort <> PreflightQuery.SortField.Original OrElse treeSorted Then
+            root.FileChildren.Sort(compare)
+            root.FolderChildren.Sort(compare)
+            For Each item In nodes
+                If Not item.IsFolder Then Continue For
+                If item.FileChildren.Count > 1 Then item.FileChildren.Sort(compare)
+                If item.FolderChildren.Count > 1 Then item.FolderChildren.Sort(compare)
+            Next
+            treeSorted = query.Sort <> PreflightQuery.SortField.Original
+            RebuildRows()
+        End If
+        Return Rows
+    End Function
+
+    Private treeSorted As Boolean
+
+    Private Shared Function CompareNodes(a As Node, b As Node, query As PreflightQuery, comparison As LocalComparison) As Integer
+        Dim result As Integer
+        Dim comparer = StringComparer.CurrentCultureIgnoreCase
+        Select Case query.Sort
+            Case PreflightQuery.SortField.Size
+                If (a.UnknownSizes > 0) <> (b.UnknownSizes > 0) Then Return If(a.UnknownSizes > 0, 1, -1)
+                result = Decimal.Compare(a.SizeBytes, b.SizeBytes)
+            Case PreflightQuery.SortField.Kind
+                If Not a.IsFolder Then result = comparer.Compare(a.Entry.Category, b.Entry.Category)
+            Case PreflightQuery.SortField.Location
+                If Not a.IsFolder Then result = comparer.Compare(a.Entry.Source?.Path, b.Entry.Source?.Path)
+            Case PreflightQuery.SortField.Status
+                If Not a.IsFolder Then
+                    result = CInt(a.Entry.State).CompareTo(CInt(b.Entry.State))
+                    If result = 0 AndAlso comparison IsNot Nothing Then result = CInt(comparison.State(a.Entry)).CompareTo(CInt(comparison.State(b.Entry)))
+                End If
+        End Select
+        If query.Sort <> PreflightQuery.SortField.Original AndAlso result = 0 Then result = comparer.Compare(a.Name, b.Name)
+        If result = 0 Then Return a.Ordinal.CompareTo(b.Ordinal)
+        Return If(query.Descending, -Math.Sign(result), Math.Sign(result))
+    End Function
 
     Public Sub Toggle(node As Node)
         If node Is Nothing OrElse Not node.IsFolder Then Return

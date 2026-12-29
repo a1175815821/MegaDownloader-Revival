@@ -3,6 +3,7 @@ Imports System.Windows.Forms
 
 Public NotInheritable Class DownloadScheduleForm
     Inherits Form
+    Implements IWorkspacePage
 
     Private ReadOnly enabledBox As New CheckBox()
     Private ReadOnly dailyButton As New RadioButton()
@@ -91,6 +92,53 @@ Public NotInheritable Class DownloadScheduleForm
         ThemeManager.ApplyTheme(Me)
     End Sub
 
+    Private Sub BuildSchedule(p As WorkspaceDialog) Implements IWorkspacePage.Build
+        p.Configure("Calendar", 684, 475, 519, 365)
+        Dim daily = p.ActionButton(dailyButton.Text, Sub() dailyButton.Checked = True, name:="Daily")
+        Dim once = p.ActionButton(onceButton.Text, Sub() onceButton.Checked = True, name:="Once")
+        Dim first = ScheduleDate(p, startPicker, "StartDate")
+        Dim last = ScheduleDate(p, endPicker, "EndDate")
+        Dim startFields = p.Pair(first, p.TimeField(startPicker, "StartTime"))
+        Dim endFields = p.Pair(last, p.TimeField(endPicker, "EndTime"))
+        Dim sync As Action = Sub()
+                                 daily.IsEnabled = enabledBox.Checked
+                                 once.IsEnabled = enabledBox.Checked
+                                 daily.SetResourceReference(System.Windows.FrameworkElement.StyleProperty, If(dailyButton.Checked, "Primary", "Outline"))
+                                 once.SetResourceReference(System.Windows.FrameworkElement.StyleProperty, If(dailyButton.Checked, "Outline", "Primary"))
+                                 first.Visibility = If(dailyButton.Checked, System.Windows.Visibility.Collapsed, System.Windows.Visibility.Visible)
+                                 last.Visibility = first.Visibility
+                                 startFields.ColumnDefinitions(0).Width = New System.Windows.GridLength(If(dailyButton.Checked, 0.0, 0.5), System.Windows.GridUnitType.Star)
+                                 endFields.ColumnDefinitions(0).Width = startFields.ColumnDefinitions(0).Width
+                             End Sub
+        AddHandler enabledBox.CheckedChanged, Sub() sync()
+        AddHandler dailyButton.CheckedChanged, Sub() sync()
+        sync()
+        p.Stack.Children.Add(p.Card("", p.Toggle(enabledBox, "ScheduleEnabled"), p.Pair(daily, once),
+            p.Pair(p.Note(Language.GetText("Schedule_Start"), False), startFields, 0.25),
+            p.Pair(p.Note(Language.GetText("Schedule_End"), False), endFields, 0.25)))
+        p.Stack.Children.Add(p.Note(Language.GetText("Schedule_Note")))
+        p.EscapeCommand = Sub() Close()
+        p.EnterCommand = Sub() SaveSettings(Me, EventArgs.Empty)
+        p.FooterButton(Language.GetText("Cancel"), p.EscapeCommand)
+        p.FooterButton(Language.GetText("Save"), p.EnterCommand, True, "ScheduleSave")
+    End Sub
+
+    Private Function ScheduleDate(p As WorkspaceDialog, source As DateTimePicker, id As String) As System.Windows.Controls.DatePicker
+        Dim field = p.Identify(New System.Windows.Controls.DatePicker With {.SelectedDate = source.Value.Date, .DisplayDateStart = source.MinDate,
+            .DisplayDateEnd = source.MaxDate.Date, .IsEnabled = source.Enabled, .MinHeight = 33,
+            .Language = System.Windows.Markup.XmlLanguage.GetLanguage(Globalization.CultureInfo.CurrentCulture.IetfLanguageTag)}, id)
+        AddHandler field.SelectedDateChanged, Sub()
+                                                  If Not field.SelectedDate.HasValue Then
+                                                      field.SelectedDate = source.Value.Date
+                                                  ElseIf field.SelectedDate.Value <> source.Value.Date Then
+                                                      source.Value = field.SelectedDate.Value.Add(source.Value.TimeOfDay)
+                                                  End If
+                                              End Sub
+        AddHandler source.ValueChanged, Sub() field.SelectedDate = source.Value.Date
+        AddHandler source.EnabledChanged, Sub() field.IsEnabled = source.Enabled
+        Return field
+    End Function
+
     Private Sub UpdatePickers(sender As Object, e As EventArgs)
         If modeWasDaily <> dailyButton.Checked Then
             If modeWasDaily Then
@@ -130,7 +178,7 @@ Public NotInheritable Class DownloadScheduleForm
             .OnceStart = If(dailyButton.Checked, onceStart, New DateTime(startPicker.Value.Year, startPicker.Value.Month, startPicker.Value.Day, startPicker.Value.Hour, startPicker.Value.Minute, 0)),
             .OnceEnd = If(dailyButton.Checked, onceEnd, New DateTime(endPicker.Value.Year, endPicker.Value.Month, endPicker.Value.Day, endPicker.Value.Hour, endPicker.Value.Minute, 0))}
         If value.Enabled AndAlso Not value.IsValid() Then
-            MessageBox.Show(Me, Language.GetText("Schedule_Invalid"), Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            WorkspacePrompt.Ask(Me, Language.GetText("Schedule_Invalid"), Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Return
         End If
         _Settings = value

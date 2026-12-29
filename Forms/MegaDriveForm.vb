@@ -376,7 +376,7 @@ Friend NotInheritable Class MegaDriveForm
     Private Sub ManageAccounts(sender As Object, e As EventArgs)
         Dim preferred = currentEmail
         Using dialog As New MegaAccountForm()
-            If dialog.ShowDialog(Me) = DialogResult.OK Then preferred = dialog.SignedInEmail
+            If dialog.ShowPageDialog(Me) = DialogResult.OK Then preferred = dialog.SignedInEmail
         End Using
         ' A re-login can replace the node tree for the selected account.
         SetAccounts(If(String.IsNullOrEmpty(preferred), service.DefaultEmail, preferred))
@@ -386,7 +386,7 @@ Friend NotInheritable Class MegaDriveForm
         If drive Is Nothing Then Return
         Dim result = service.SaveDrivePreferences(currentEmail, drive.Preferences)
         If result <> 0 AndAlso result <> MegaAccountService.SessionExpired Then
-            MessageBox.Show(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            WorkspacePrompt.Ask(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End If
     End Sub
 
@@ -397,6 +397,7 @@ Friend NotInheritable Class MegaDriveForm
     End Sub
 
     Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+        If driveView IsNot Nothing Then Return MyBase.ProcessCmdKey(msg, keyData)
         If keyData = (Keys.Control Or Keys.F) AndAlso search.Enabled Then
             search.Focus()
             search.SelectAll()
@@ -484,7 +485,13 @@ Friend NotInheritable Class MegaDriveForm
         UpdateSelectionActions()
         If focusNode.HasValue Then
             Dim index = Array.FindIndex(shownNodes, Function(node) node.Id = focusNode.Value)
-            If index >= 0 Then grid.CurrentCell = grid(grid.Columns("Name").Index, index)
+            If index >= 0 Then
+                grid.CurrentCell = grid(grid.Columns("Name").Index, index)
+                If workspaceFiles IsNot Nothing Then
+                    workspaceFiles.SelectIndex(index)
+                    workspaceFiles.ScrollIntoView(index)
+                End If
+            End If
         End If
     End Sub
 
@@ -502,6 +509,7 @@ Friend NotInheritable Class MegaDriveForm
         manage.Enabled = loadCancellation Is Nothing
         accounts.Enabled = accounts.Items.Count > 0
         RefreshBreadcrumbs()
+        RefreshDriveHeader(ready)
     End Sub
 
     Private Sub UpdateSelectionActions()
@@ -520,7 +528,13 @@ Friend NotInheritable Class MegaDriveForm
         Else
             status.Text = Language.GetText("MegaDrive_Status").Replace("%ITEMS%", shownNodes.Length.ToString("N0")).Replace("%SELECTED%", count.ToString("N0"))
         End If
+        RefreshDriveList()
     End Sub
+
+    Private Shared Function FormatModified(seconds As Long) As String
+        If seconds <= 0 OrElse seconds > 253402300799L Then Return ""
+        Return DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime.ToString("g")
+    End Function
 
     Private Sub ReadCell(sender As Object, e As DataGridViewCellValueEventArgs)
         If e.RowIndex >= shownNodes.Length Then Return
@@ -529,7 +543,7 @@ Friend NotInheritable Class MegaDriveForm
             Case "Selected" : e.Value = drive.Selected.Contains(node.Id)
             Case "Name" : e.Value = If(node.IsFolder, "▸  " & node.Name, node.Name)
             Case "Size" : e.Value = If(node.IsFolder, "", FileDownloader.FormatSizeBinary(node.Bytes, 1))
-            Case "Modified" : e.Value = If(node.Modified > 0, DateTimeOffset.FromUnixTimeSeconds(node.Modified).LocalDateTime.ToString("g"), "")
+            Case "Modified" : e.Value = FormatModified(node.Modified)
             Case "Location" : e.Value = FolderPath(node.ParentId)
         End Select
     End Sub
@@ -579,7 +593,10 @@ Friend NotInheritable Class MegaDriveForm
     Private Sub ChangeSort(sender As Object, e As DataGridViewCellMouseEventArgs)
         Dim column = grid.Columns(e.ColumnIndex)
         If column.SortMode <> DataGridViewColumnSortMode.Programmatic Then Return
-        Dim byTime = column.Name = "Modified"
+        SortDrive(column.Name = "Modified")
+    End Sub
+
+    Private Sub SortDrive(byTime As Boolean)
         descending = If(byTime = sortByTime, Not descending, byTime)
         sortByTime = byTime
         RefreshRows()
@@ -679,6 +696,12 @@ Friend NotInheritable Class MegaDriveForm
             menu.Items.Add(item)
         Next
         If menu.Items.Count = 0 Then menu.Items.Add(New ToolStripMenuItem(Language.GetText("MegaDrive_NoFavorites")) With {.Enabled = False})
+        If driveView IsNot Nothing Then
+            Dim popup = driveView.Popup()
+            popup.Commands(menu.Items)
+            popup.Show(driveView.Ui.Button("Favorites"), done:=Sub() menu.Dispose())
+            Return
+        End If
         ThemeManager.ApplyThemeToControl(menu)
         AddHandler menu.Closed, Sub() menu.Dispose()
         menu.Show(anchor, New Point(0, anchor.Height))
@@ -701,11 +724,11 @@ Friend NotInheritable Class MegaDriveForm
         settings.Name = drive.Snapshot.Find(folder).Name
         settings.Incoming = drive.Incoming
         Using dialog As New MegaDriveSubscriptionSettingsForm(settings)
-            If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+            If dialog.ShowPageDialog(Me) <> DialogResult.OK Then Return
             settings = dialog.Settings
             Dim result = service.SaveDriveSubscriptionSettings(currentEmail, settings)
             If result <> 0 Then
-                MessageBox.Show(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                WorkspacePrompt.Ask(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 Return
             End If
         End Using
@@ -718,7 +741,7 @@ Friend NotInheritable Class MegaDriveForm
     Private Sub CheckBoundFolder(sender As Object, e As EventArgs)
         If submitting OrElse loadCancellation IsNot Nothing Then Return
         Using dialog As New MegaDriveSubscriptionsForm(ownerMain, service, currentEmail, drive.Folder)
-            dialog.ShowDialog(Me)
+            dialog.ShowPageDialog(Me)
         End Using
         ' Subscription settings can change the local binding in the report window.
         Dim saved = service.GetDrivePreferences(currentEmail)
@@ -743,7 +766,7 @@ Friend NotInheritable Class MegaDriveForm
             Dim plan = Await Task.Run(Function() snapshot.PlanDownload(ids))
             Enabled = True
             Using dialog As New MegaDriveDownloadForm(plan, name, config.RutaDefecto, queued)
-                If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+                If dialog.ShowPageDialog(Me) <> DialogResult.OK Then Return
                 Dim confirmed = dialog.ConfirmedPlan
                 Dim destination = dialog.Destination
                 Enabled = False
@@ -763,13 +786,13 @@ Friend NotInheritable Class MegaDriveForm
                         ownerMain.SaveImportedQueueInBackground()
                     End Try
                 Else
-                    MessageBox.Show(Me, Language.GetText("MegaDrive_FoldersCreated"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information)
+                    WorkspacePrompt.Ask(Me, Language.GetText("MegaDrive_FoldersCreated"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information)
                 End If
                 selectedDrive.Selected.ExceptWith(ids)
             End Using
         Catch ex As Exception
             Log.WriteWarning("Cloud drive queue creation failed: " & Log.SafeException(ex))
-            MessageBox.Show(Me, Language.GetText("MegaDrive_AddFailed"), Text, MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("MegaDrive_AddFailed"), Text, MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
             Enabled = True
             submitting = False
@@ -816,6 +839,7 @@ Friend NotInheritable Class MegaDriveDownloadForm
         layout.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
         layout.RowStyles.Add(New RowStyle(SizeType.AutoSize))
         layout.RowStyles.Add(New RowStyle(SizeType.Absolute, 46))
+        previewTitle = title
         Dim selectionName As New Label With {.Text = title, .Dock = DockStyle.Fill, .AutoEllipsis = True, .UseMnemonic = False}
         UiStyles.SetFont(selectionName, 2, True, Font)
         UiStyles.SetRole(summary, UiStyles.Role.Muted)
@@ -829,6 +853,7 @@ Friend NotInheritable Class MegaDriveDownloadForm
         pathInput.AccessibleName = pathLabel.Text
         layout.Controls.Add(pathInput, 0, 3)
         Dim browse As New CommandButton With {.Text = Language.GetText("Browse"), .AutoSize = True, .Anchor = AnchorStyles.Top Or AnchorStyles.Right}
+        previewBrowse = browse
         UiStyles.SetRole(browse, UiStyles.Role.SecondaryButton)
         AddHandler browse.Click, Sub()
                                      Using picker As New FolderBrowserDialog With {.SelectedPath = Destination}
@@ -864,7 +889,7 @@ Friend NotInheritable Class MegaDriveDownloadForm
         layout.SetColumnSpan(actions, 2)
         AddHandler accept.Click, Sub()
                                      If Destination.Length = 0 OrElse Not Path.IsPathRooted(Destination) Then
-                                         MessageBox.Show(Me, Language.GetText("MegaDrive_ChoosePath"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                                         WorkspacePrompt.Ask(Me, Language.GetText("MegaDrive_ChoosePath"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
                                          pathInput.Focus()
                                      Else
                                          DialogResult = DialogResult.OK
@@ -903,5 +928,6 @@ Friend NotInheritable Class MegaDriveDownloadForm
         accept.Text = Language.GetText(If(ConfirmedPlan.Files.Count > 0, "MegaDrive_AddToQueue", "MegaDrive_CreateFolders"))
         accept.Enabled = ConfirmedPlan.Files.Count > 0 OrElse ConfirmedPlan.Directories.Count > 0
         Controls.Find("MegaDrivePreview", True).Single().Invalidate()
+        previewFiles?.Reset(plan.Files.Count)
     End Sub
 End Class

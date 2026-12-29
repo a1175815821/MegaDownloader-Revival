@@ -13,12 +13,22 @@ Public Class ConfiguracionUI
     Public EstadoLista() As Byte
 
     Public Tema As ThemeModeType = ThemeModeType.Auto
+    Public ClassicDesktop As Boolean
+    Public CompactTransfers As Boolean
+    Public RailCollapsed As Boolean
+    Public CollectToInbox As Boolean
+    Public Accent As String = "Rose"
 
 
     Public Sub ConfiguracionDefectoVacia()
         AnchoVentanaPrincipal = 0
         AltoVentanaPrincipal = 0
         Tema = ThemeModeType.Auto
+        ClassicDesktop = False
+        CompactTransfers = False
+        RailCollapsed = False
+        CollectToInbox = False
+        Accent = "Rose"
     End Sub
 
 
@@ -27,6 +37,13 @@ Public Class ConfiguracionUI
         Integer.TryParse(LeerNodo(XML, "ConfigUI/AnchoVentanaPrincipal", "0"), AnchoVentanaPrincipal)
         AltoVentanaPrincipal = 0
         Integer.TryParse(LeerNodo(XML, "ConfigUI/AltoVentanaPrincipal", "0"), AltoVentanaPrincipal)
+
+        Boolean.TryParse(LeerNodo(XML, "ConfigUI/ClassicDesktop", "false"), ClassicDesktop)
+        Boolean.TryParse(LeerNodo(XML, "ConfigUI/RailCollapsed", "false"), RailCollapsed)
+        Boolean.TryParse(LeerNodo(XML, "ConfigUI/CompactTransfers", "false"), CompactTransfers)
+        Boolean.TryParse(LeerNodo(XML, "ConfigUI/CollectToInbox", "false"), CollectToInbox)
+        Accent = LeerNodo(XML, "ConfigUI/Accent", "Rose")
+        If Accent <> "Ocean" AndAlso Accent <> "Jade" Then Accent = "Rose"
 
         Dim strEstadoLista As String = LeerNodo(XML, "ConfigUI/ConfigListaDescargas", "")
 
@@ -70,6 +87,11 @@ Public Class ConfiguracionUI
         NodoUI.AppendChild(XML.CreateElement("AltoVentanaPrincipal")).InnerText = AltoVentanaPrincipal.ToString
         NodoUI.AppendChild(XML.CreateElement("ConfigListaDescargas")).InnerText = strEstadoLista
         NodoUI.AppendChild(XML.CreateElement("Tema")).InnerText = Tema.ToString
+        NodoUI.AppendChild(XML.CreateElement("ClassicDesktop")).InnerText = ClassicDesktop.ToString()
+        NodoUI.AppendChild(XML.CreateElement("RailCollapsed")).InnerText = RailCollapsed.ToString()
+        NodoUI.AppendChild(XML.CreateElement("CompactTransfers")).InnerText = CompactTransfers.ToString()
+        NodoUI.AppendChild(XML.CreateElement("CollectToInbox")).InnerText = CollectToInbox.ToString()
+        NodoUI.AppendChild(XML.CreateElement("Accent")).InnerText = Accent
 
     End Sub
 End Class

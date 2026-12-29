@@ -31,6 +31,7 @@ Partial Public Class AddLinks
         displayedProgress = snapshot
         displayedProgressSecond = second
         PreflightProgress.Display(snapshot, lblLinkCount, preflightProgressBar, warmRequest.Started)
+        SyncInputMeter()
     End Sub
 
     Private Class IdentityOption
@@ -200,6 +201,7 @@ Partial Public Class AddLinks
         preflightProgressTimer.Stop()
         preflightProgressBar.Visible = Not empty
         preflightProgressBar.Style = System.Windows.Forms.ProgressBarStyle.Marquee
+        SyncInputMeter()
         If preflightSession IsNot Nothing AndAlso Not importBusy Then preflightSession.Invalidate(empty)
         If _cueFallbackLabel IsNot Nothing AndAlso Not _cueFallbackLabel.IsDisposed Then _cueFallbackLabel.Visible = txtLinks.TextLength = 0
         lblLinkCount.Text = If(empty, "", Language.GetText("Preflight_Waiting"))

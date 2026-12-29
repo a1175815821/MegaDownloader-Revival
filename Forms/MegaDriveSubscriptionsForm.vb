@@ -256,7 +256,7 @@ Friend NotInheritable Class MegaDriveSubscriptionSettingsForm
     Private Sub SaveSettings(sender As Object, e As EventArgs)
         Dim pathValue = ReadDestination()
         If pathValue Is Nothing Then
-            MessageBox.Show(Me, Language.GetText("MegaDrive_ChoosePath"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            WorkspacePrompt.Ask(Me, Language.GetText("MegaDrive_ChoosePath"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             destination.Focus()
             Return
         End If
@@ -470,6 +470,10 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
         ShowReports(New List(Of MegaDriveSubscription)(), Nothing)
         Dim initialFolder = folderOnOpen
         folderOnOpen = Nothing
+        If ownerMain Is Nothing Then
+            UpdateActions()
+            Return
+        End If
         If initialFolder.HasValue AndAlso Not PublicSource Then
             Await CheckAsync(initialFolder)
         Else
@@ -500,6 +504,7 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
         For Each row As DataGridViewRow In folders.Rows
             row.Cells(3).Value = NextCheckCaption(DirectCast(row.Tag, MegaDriveSubscription))
         Next
+        workspaceFolders?.Reset(folders.Rows.Count, folders.CurrentCellAddress.Y)
     End Sub
 
     Private ReadOnly Property ChecksPaused As Boolean
@@ -599,6 +604,7 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
             loadingRows = False
         End Try
         ShowFileRows()
+        workspaceFolders?.Reset(folders.Rows.Count, folders.CurrentCellAddress.Y)
     End Sub
 
     Private Sub ShowFileRows()
@@ -623,6 +629,7 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
         Finally
             loadingRows = False
         End Try
+        workspaceReports?.Reset(reportRows.Count)
     End Sub
 
     Private Shared Function PublicFolderStatus(subscription As MegaDriveSubscription) As String
@@ -742,6 +749,7 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
         queue.Enabled = clear.Enabled
         UiStyles.SetText(queue, If(checkedFiles.Count = 0, Language.GetText("MegaDrive_AddToQueue"),
             Language.GetText("Preflight_AddSelected").Replace("%N%", checkedFiles.Count.ToString("N0"))))
+        RefreshSubscriptionPage()
     End Sub
 
     Private Async Sub EditSettings(sender As Object, e As EventArgs)
@@ -756,10 +764,10 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
         End If
         Using dialog As New MegaDriveSubscriptionSettingsForm(subscription)
             Do
-                If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+                If dialog.ShowPageDialog(Me) <> DialogResult.OK Then Return
                 Dim result = If(editingPublic, ownerMain.SavePublicSubscriptionSettings(dialog.Settings), service.SaveDriveSubscriptionSettings(email, dialog.Settings))
                 If result = 0 Then Exit Do
-                MessageBox.Show(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                WorkspacePrompt.Ask(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Loop
         End Using
         Await ReloadReportsAsync()
@@ -776,41 +784,48 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
         Try
             Diagnostics.Process.Start(New Diagnostics.ProcessStartInfo(IO.Path.GetDirectoryName(localPath)) With {.UseShellExecute = True})
         Catch ex As Exception When TypeOf ex Is System.ComponentModel.Win32Exception OrElse TypeOf ex Is IOException OrElse TypeOf ex Is ArgumentException
-            MessageBox.Show(Me, Language.GetText("DriveSubscription_OpenLocalFolderFailed"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            WorkspacePrompt.Ask(Me, Language.GetText("DriveSubscription_OpenLocalFolderFailed"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End Try
     End Sub
 
     Private Async Sub RemoveSubscription(sender As Object, e As EventArgs)
         Dim selected = SelectedSubscription()
         If busy OrElse Not PublicSource OrElse selected Is Nothing Then Return
-        Using confirmation As New Form With {.Text = remove.Text, .StartPosition = FormStartPosition.CenterParent,
-            .FormBorderStyle = FormBorderStyle.FixedDialog, .ShowInTaskbar = False, .MinimizeBox = False, .MaximizeBox = False,
-            .ClientSize = New Size(460, 174)}
-            UiStyles.InitializeForm(confirmation)
-            Dim layout As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 1, .RowCount = 2, .Padding = New Padding(16)}
-            layout.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
-            layout.RowStyles.Add(New RowStyle(SizeType.AutoSize))
-            Dim question As New Label With {.Dock = DockStyle.Fill, .UseMnemonic = False,
-                .Text = Language.GetText("DriveSubscription_UnsubscribeConfirm").Replace("%NAME%", selected.Caption)}
-            Dim stopFollowing = CreateButton("DriveSubscription_Unsubscribe", UiStyles.Role.SecondaryButton)
-            Dim keep = CreateButton("DriveSubscription_KeepSubscription", UiStyles.Role.PrimaryButton)
-            stopFollowing.DialogResult = DialogResult.OK
-            keep.DialogResult = DialogResult.Cancel
-            Dim actions As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .FlowDirection = FlowDirection.RightToLeft}
-            actions.Controls.AddRange({keep, stopFollowing})
-            layout.Controls.Add(question, 0, 0)
-            layout.Controls.Add(actions, 0, 1)
-            confirmation.Controls.Add(layout)
-            confirmation.AcceptButton = keep
-            confirmation.CancelButton = keep
-            ThemeManager.ApplyTheme(confirmation)
-            If confirmation.ShowDialog(Me) <> DialogResult.OK Then Return
-        End Using
+        If WorkspaceDialog.Attached(Me) IsNot Nothing Then
+            Using prompt As New WorkspacePrompt(Language.GetText("DriveSubscription_UnsubscribeConfirm").Replace("%NAME%", selected.Caption),
+                remove.Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, accept:=remove.Text, cancel:=Language.GetText("DriveSubscription_KeepSubscription"))
+                If prompt.ShowPageDialog(Me) <> DialogResult.OK Then Return
+            End Using
+        Else
+            Using confirmation As New Form With {.Text = remove.Text, .StartPosition = FormStartPosition.CenterParent,
+                .FormBorderStyle = FormBorderStyle.FixedDialog, .ShowInTaskbar = False, .MinimizeBox = False, .MaximizeBox = False,
+                .ClientSize = New Size(460, 174)}
+                UiStyles.InitializeForm(confirmation)
+                Dim layout As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 1, .RowCount = 2, .Padding = New Padding(16)}
+                layout.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
+                layout.RowStyles.Add(New RowStyle(SizeType.AutoSize))
+                Dim question As New Label With {.Dock = DockStyle.Fill, .UseMnemonic = False,
+                    .Text = Language.GetText("DriveSubscription_UnsubscribeConfirm").Replace("%NAME%", selected.Caption)}
+                Dim stopFollowing = CreateButton("DriveSubscription_Unsubscribe", UiStyles.Role.SecondaryButton)
+                Dim keep = CreateButton("DriveSubscription_KeepSubscription", UiStyles.Role.PrimaryButton)
+                stopFollowing.DialogResult = DialogResult.OK
+                keep.DialogResult = DialogResult.Cancel
+                Dim actions As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .FlowDirection = FlowDirection.RightToLeft}
+                actions.Controls.AddRange({keep, stopFollowing})
+                layout.Controls.Add(question, 0, 0)
+                layout.Controls.Add(actions, 0, 1)
+                confirmation.Controls.Add(layout)
+                confirmation.AcceptButton = keep
+                confirmation.CancelButton = keep
+                ThemeManager.ApplyTheme(confirmation)
+                If confirmation.ShowDialog(Me) <> DialogResult.OK Then Return
+            End Using
+        End If
         Dim result = ownerMain.RemovePublicSubscription(selected.Folder)
         If result = 0 Then
             Await ReloadReportsAsync()
         Else
-            MessageBox.Show(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            WorkspacePrompt.Ask(Me, MegaAccountService.ErrorText(result), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End If
     End Sub
 
@@ -819,7 +834,7 @@ Friend NotInheritable Class MegaDriveSubscriptionsForm
         Dim selection = checkedFiles.GroupBy(Function(item) item.Folder).
             ToDictionary(Function(group) group.Key, Function(group) New HashSet(Of ULong)(group.Select(Function(item) item.Handle)))
         Dim confirm = Language.GetText("DriveSubscription_QueueConfirm").Replace("%N%", checkedFiles.Count.ToString("N0"))
-        If MessageBox.Show(Me, confirm, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+        If WorkspacePrompt.Ask(Me, confirm, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
 
         Dim email = currentEmail
         Dim publicSelection = PublicSource

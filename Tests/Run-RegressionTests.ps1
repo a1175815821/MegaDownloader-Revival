@@ -51,7 +51,11 @@ try {
             ('/r:' + $appExe),
             '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll',
             '/r:System.Windows.Forms.dll',
-            '/r:System.Drawing.dll'
+            '/r:System.Drawing.dll', '/r:System.Xaml.dll',
+            ('/r:' + "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\PresentationCore.dll"),
+            ('/r:' + "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\PresentationFramework.dll"),
+            ('/r:' + "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\WindowsBase.dll"),
+            ('/r:' + "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\WindowsFormsIntegration.dll")
         ) + @($refs | ForEach-Object { '/r:' + $_ }) + $testSources
         & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @compilerArgs
         if ($LASTEXITCODE -ne 0) { throw 'Regression test compilation failed.' }

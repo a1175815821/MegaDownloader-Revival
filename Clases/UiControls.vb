@@ -7,6 +7,12 @@ Imports System.Windows.Forms
 Friend Class CommandButton
     Inherits Button
 
+    ' PerformClick skips hidden controls. A WPF peer may invoke the same handler
+    ' while the native layout is inactive, but must still honor disabled commands.
+    Friend Sub InvokeFromWorkspace()
+        If Enabled AndAlso Not IsDisposed Then OnClick(EventArgs.Empty)
+    End Sub
+
     Private hovered As Boolean
     Private pressed As Boolean
 

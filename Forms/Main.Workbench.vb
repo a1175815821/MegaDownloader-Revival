@@ -84,6 +84,8 @@ Partial Public Class Main
         Friend ReadOnly Totals As Integer() = New Integer(4) {}
         Friend TotalBytes As Decimal
         Friend DoneBytes As Decimal
+        Friend ActiveFiles As Integer
+        Friend FileCount As Integer
         Friend ScopeVersion As Long
         Friend SearchVersion As Long
         Friend RowVersion As Long
@@ -223,6 +225,7 @@ Partial Public Class Main
                                                UpdateDetailPanel()
                                            End Sub
         AddHandler Me.KeyDown, Sub(sender, e)
+                                   If ModernDesktop Then Return
                                    If e.Control AndAlso e.KeyCode = Keys.F Then
                                        workbenchSearch.Focus()
                                        workbenchSearch.SelectAll()
@@ -320,6 +323,7 @@ Partial Public Class Main
     End Sub
 
     Private Sub UpdateWorkbenchHeading()
+        If ModernDesktop Then Return
         If Not workbenchReady Then Return
         Dim scope As Integer = CInt(_navScope)
         UiStyles.SetText(workbenchTitle, navTitles(scope))
@@ -436,8 +440,8 @@ Partial Public Class Main
     End Sub
 
     Private Sub ClampMainWindowToWorkingArea(area As Rectangle)
-        MinimumSize = New Size(Math.Min(LogicalToDeviceUnits(640), area.Width),
-                               Math.Min(LogicalToDeviceUnits(440), area.Height))
+        MinimumSize = New Size(Math.Min(LogicalToDeviceUnits(If(ModernDesktop, 960, 640)), area.Width),
+                               Math.Min(LogicalToDeviceUnits(If(ModernDesktop, 600, 440)), area.Height))
         If WindowState <> FormWindowState.Normal Then Return
         Dim fitted As New Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height))
         Dim origin As New Point(Math.Max(area.Left, Math.Min(Left, area.Right - fitted.Width)),
@@ -806,7 +810,7 @@ Partial Public Class Main
     End Sub
 
     Private Sub ShowQueueWaitActions(sender As Object, e As EventArgs)
-        PrepareQueueWaitActions(ListaDescargas.SelectedObjects)
+        PrepareQueueWaitActions(SelectedTransfers)
         If queueWaitMenu.DropDownItems.Count > 0 Then queueWaitMenu.DropDown.Show(detailWaitActions, New Point(0, detailWaitActions.Height))
     End Sub
 
@@ -836,7 +840,7 @@ Partial Public Class Main
 
     Private Sub UnpauseSelectedFiles(sender As Object, e As EventArgs)
         SyncLock Mutex.ListaDescargas
-            Dim selection As QueueSelection = ReadQueueSelection(ListaDescargas.SelectedObjects)
+            Dim selection As QueueSelection = ReadQueueSelection(SelectedTransfers)
             If selection.ManuallyPaused.Count = 0 Then Return
             For Each file As Fichero In selection.ManuallyPaused
                 file.PausaIndividual = False
@@ -847,7 +851,7 @@ Partial Public Class Main
     End Sub
 
     Private Async Function RefreshQueueQuotaAsync() As Task
-        Dim selection As QueueSelection = ReadQueueSelection(ListaDescargas.SelectedObjects)
+        Dim selection As QueueSelection = ReadQueueSelection(SelectedTransfers)
         Dim service As MegaAccountService = MegaAccountService.Current
         For Each email As String In selection.QuotaAccounts
             Dim result As Integer = Await service.RefreshQuotaAsync(email)
@@ -859,7 +863,7 @@ Partial Public Class Main
     End Function
 
     Private Sub ShowFirstFailedFile(sender As Object, e As EventArgs)
-        Dim selection As QueueSelection = ReadQueueSelection(ListaDescargas.SelectedObjects)
+        Dim selection As QueueSelection = ReadQueueSelection(SelectedTransfers)
         If selection.FirstFailedFile IsNot Nothing Then RevealQueuePackage(selection.FailedPackage, selection.FirstFailedFile)
     End Sub
 
@@ -869,6 +873,10 @@ Partial Public Class Main
 
     Private Sub RevealQueuePackage(package As Paquete, Optional file As Fichero = Nothing)
         If Cerrando OrElse IsDisposed OrElse Not workbenchReady Then Return
+        If ModernDesktop Then
+            RevealDesktopItem(package, file)
+            Return
+        End If
         ListaDescargas.BeginUpdate()
         Try
             If file Is Nothing OrElse Not MatchesQueueFile(file, package) Then
@@ -920,6 +928,8 @@ Partial Public Class Main
             For Each file As Fichero In item.Value
                 Dim fileState As Estado = file.DescargaEstado()
                 Dim fileScope As DownloadEstadoFilter.NavScope = DownloadEstadoFilter.ScopeOf(fileState)
+                value.FileCount += 1
+                If fileState = Estado.Descargando Then value.ActiveFiles += 1
                 present(CInt(fileScope)) = True
                 current.Add(New QueueViewItem With {.Model = file, .Scope = fileScope, .State = fileState, .Name = file.NombreFichero, .RelativePath = file.RutaRelativa, .ErrorText = file.DescripcionError})
             Next

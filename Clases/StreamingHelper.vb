@@ -65,7 +65,7 @@ Public Class StreamingHelper
             If FolderNotice IsNot Nothing Then
                 FolderNotice(notice)
             Else
-                MessageBox.Show(notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+                WorkspacePrompt.Ask(System.Windows.Forms.Form.ActiveForm, notice, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
             End If
         ElseIf listaURLs2.Count = 0 Then
             Return String.Empty

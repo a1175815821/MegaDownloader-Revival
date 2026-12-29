@@ -219,10 +219,13 @@ Public Class AddLinks
     End Sub
 
     Private Sub AddLinks_Shown(sender As Object, e As System.EventArgs) Handles Me.Shown
-        TrySetCueBanner()
+        If inputView Is Nothing Then TrySetCueBanner()
         UpdateLinkCount()
         PonerFoco()
-        If Not String.IsNullOrEmpty(txtLinks.Text) Then
+        If TryReviewOnShown() Then Return
+        If inputView IsNot Nothing Then
+            If txtLinks.TextLength > 0 Then inputView.Ui.Button("SelectFiles").Focus() Else FocusInput()
+        ElseIf Not String.IsNullOrEmpty(txtLinks.Text) Then
             btnAgregar.Focus()
         Else
             txtLinks.Focus()
@@ -300,6 +303,7 @@ Public Class AddLinks
     End Sub
 
     Private Function GetHiddenUndoPosition() As Integer
+        If linkEditor IsNot Nothing Then Return editorVersion
         Try
             If txtLinks Is Nothing OrElse txtLinks.IsDisposed OrElse Not txtLinks.IsHandleCreated Then Return -1
             ' EM_GETUNDOPOS (0xC7): first undo position in the edit buffer.
@@ -313,6 +317,7 @@ Public Class AddLinks
 
     ' 文本回到历史状态时按快照整表恢复（undo/redo、剪切粘贴回、拖拽换行）。
     Private Function TryRestoreHiddenFromHistory(newText As String) As Boolean
+        If linkEditor IsNot Nothing AndAlso Not editorUndo Then Return False
         If CountHiddenPlaceholders(newText) <= 0 Then Return False
         For i As Integer = _hiddenHistory.Count - 1 To 0 Step -1
             Dim h = _hiddenHistory(i)
@@ -397,6 +402,7 @@ Public Class AddLinks
         Catch
             cursorPos = newText.Length
         End Try
+        If editorOffset >= 0 Then cursorPos = editorOffset
         If cursorPos >= 0 AndAlso cursorPos < prefixLen Then prefixLen = cursorPos
 
         Dim suffixLen As Integer = 0
@@ -454,6 +460,8 @@ Public Class AddLinks
 
 	''' <summary>P0-6:输入变化只重启 debounce 计时,真正的正则解析在 Tick 里跑一次。</summary>
 	Private Sub txtLinks_TextChanged(sender As Object, e As System.EventArgs) Handles txtLinks.TextChanged
+        ' RichEdit may report a formatting-only change on a system theme update.
+        If onSelectionPage AndAlso Not _syncingHiddenText AndAlso String.Equals(txtLinks.Text, _lastSyncedText, StringComparison.Ordinal) Then Return
 		' 同步与 HiddenLinks 的对应关系：只丢弃被用户删掉的占位符对应的隐藏链接，
 		' 文本框中仍保留的占位符必须继续指向它自己的隐藏链接。
 		If Not _syncingHiddenText Then
@@ -538,6 +546,14 @@ Public Class AddLinks
     ''' <summary>v2.5 beta: 文件夹读取进度窗(常亮计数 + 取消=丢弃结果)。</summary>
     Private Class FolderResolveProgressForm
         Inherits Form
+        Implements IWorkspacePage
+
+        Private Sub BuildProgress(p As WorkspaceDialog) Implements IWorkspacePage.Build
+            p.Configure("Folder", 480, 251, 380, 225)
+            p.Stack.Children.Add(p.Card("", p.BoundNote(lbl, "Reading", False), New System.Windows.Controls.ProgressBar With {.IsIndeterminate = True}))
+            p.EscapeCommand = Sub() OnCancel(Me, EventArgs.Empty)
+            p.FooterButton(Language.GetText("Cancel"), p.EscapeCommand)
+        End Sub
 
         Public Cancelled As Boolean = False
         Public ReadOnly CancelSource As New System.Threading.CancellationTokenSource()
@@ -691,6 +707,7 @@ Public Class AddLinks
 
     Private Sub ResolveUrlsAsync(URLs As Generic.List(Of String), onDone As Action(Of Generic.List(Of URLProcessor.FileURL), Exception, FolderResolveProgressForm))
         Dim dlg As New FolderResolveProgressForm()
+        WorkspaceDialog.Prepare(dlg, Me)
         dlg.Show(Me)
         Dim prog As New Progress(Of Integer)(Sub(n) dlg.SetCount(n))
         Dim cfg As Configuracion = Me.Config
@@ -779,17 +796,17 @@ Public Class AddLinks
 
     Private Sub btnWatchOnline_Click(sender As System.Object, e As System.EventArgs) Handles btnWatchOnline.Click
         If Not Config.ServidorStreamingActivo Then
-            MessageBox.Show(Language.GetText("Streaming server not activated"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("Streaming server not activated"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
         If String.IsNullOrEmpty(Config.VLCPath) Then
-            MessageBox.Show(Language.GetText("Missing VLC Path"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("Missing VLC Path"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
         Dim URLs As Generic.List(Of String) = ExtraerURLs()
         If URLs.Count = 0 Then
-            MessageBox.Show(Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
@@ -805,37 +822,37 @@ Public Class AddLinks
         Try
             If err IsNot Nothing Then
                 If TypeOf err Is MegaQuotaExceededException Then
-                    MessageBox.Show(GetQuotaErrorMessage(), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    WorkspacePrompt.Ask(Me, GetQuotaErrorMessage(), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 ElseIf TypeOf err Is ApplicationException Then
                     ' Localized ApplicationException (folder network errors etc.): safe to show.
                     Log.WriteError("Error resolving links for streaming: " & err.ToString)
-                    MessageBox.Show(err.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    WorkspacePrompt.Ask(Me, err.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Else
                     ' Generic errors may contain raw English/technical text: log full detail,
                     ' show sanitized first line (redacted) per DownloadAdvice pattern.
                     Log.WriteError("Error resolving links for streaming: " & err.ToString)
-                    MessageBox.Show(DownloadAdvice.FirstLine(Log.Redact(err.Message)), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    WorkspacePrompt.Ask(Me, DownloadAdvice.FirstLine(Log.Redact(err.Message)), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 End If
                 Return
             End If
             If URLs2 Is Nothing OrElse URLs2.Count = 0 Then
-                MessageBox.Show(Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Return
             End If
             Dim link As String = StreamingHelper.CreateStreamingLink(URLs2(0).URL, Config.ServidorStreamingPuerto, Config)
             If String.IsNullOrEmpty(link) Then
-                MessageBox.Show(Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("Links not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Return
             End If
             If Not StreamingHelper.WatchOnline(Config.VLCPath, link) Then
-                MessageBox.Show(Language.GetText("VLC could not be started"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("VLC could not be started"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Return
             End If
             Me.Close()
         Catch ex As Exception
             Log.WriteError("Error resolving links for streaming: " & ex.ToString)
             ' Generic catch: don't leak raw exception text; show sanitized first line.
-            MessageBox.Show(DownloadAdvice.FirstLine(Log.Redact(ex.Message)), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            WorkspacePrompt.Ask(Me, DownloadAdvice.FirstLine(Log.Redact(ex.Message)), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
             _watchResolving = False
             If btnWatchOnline IsNot Nothing AndAlso Not btnWatchOnline.IsDisposed Then btnWatchOnline.Enabled = True
@@ -864,7 +881,7 @@ Public Class AddLinks
     End Sub
 
     Private Sub LinkLabel1_Click(sender As Object, e As System.EventArgs) Handles LinkLabel1.Click
-        MessageBox.Show(MsgVerOnline, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(Me, MsgVerOnline, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     End Sub
 
 
@@ -885,7 +902,7 @@ Public Class AddLinks
     End Sub
 
     Private Sub LinkLabel2_Click(sender As Object, e As System.EventArgs) Handles LinkLabel2.Click
-        MessageBox.Show(MsgPasswordZip, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(Me, MsgPasswordZip, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     End Sub
 
  

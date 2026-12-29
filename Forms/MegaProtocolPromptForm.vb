@@ -70,6 +70,7 @@ Public NotInheritable Class MegaProtocolPromptForm
 
     Public Shared Function ShowPrompt(owner As Form) As PromptChoice
         Using dialog As New MegaProtocolPromptForm()
+            WorkspaceDialog.Prepare(dialog, owner)
             If owner IsNot Nothing AndAlso owner.IsHandleCreated AndAlso owner.Visible Then
                 dialog.ShowDialog(owner)
             Else

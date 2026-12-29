@@ -1,0 +1,286 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontSize="13"
+             FontFamily="Segoe UI, Microsoft YaHei UI" TextOptions.TextFormattingMode="Display"
+             UseLayoutRounding="True" SnapsToDevicePixels="True" AllowDrop="True">
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition/><RowDefinition Height="28"/></Grid.RowDefinitions>
+        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hair}" BorderThickness="0,0,0,1">
+            <DockPanel Margin="14,0,16,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="ToolsButton" ToolTip="{DynamicResource Tx_Studio_Tools}" AutomationProperties.Name="{DynamicResource Tx_Studio_Tools}" Margin="0,0,5,0">
+                        <DockPanel><Path Style="{DynamicResource Icon}" Data="{DynamicResource Grid}" Width="15" Height="15"/><TextBlock x:Name="ToolsLabel" Text="{DynamicResource Tx_Studio_Tools}" Margin="8,0,0,0" MaxWidth="108"/></DockPanel>
+                    </Button>
+                    <Button x:Name="ThemeButton" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Theme}" AutomationProperties.Name="{DynamicResource Tx_Studio_Theme}"><Path x:Name="ThemeGlyph" Style="{DynamicResource Icon}" Data="{DynamicResource Moon}"/></Button>
+                    <Button x:Name="SettingsButton" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Configuration}" AutomationProperties.Name="{DynamicResource Tx_Configuration}" Margin="3,0,9,0"><Path Style="{DynamicResource Icon}" Data="{DynamicResource Gear}"/></Button>
+                    <Border Background="{DynamicResource Hair}" Width="1" Height="20" Margin="0,0,9,0"/>
+                    <Button x:Name="AccountButton" ToolTip="{DynamicResource Tx_MegaAccount_Manage}" AutomationProperties.Name="{DynamicResource Tx_MegaAccount_Manage}" MaxWidth="187">
+                        <DockPanel><Path Style="{DynamicResource Icon}" Data="{DynamicResource User}" Width="16" Height="16"/>
+                            <TextBlock x:Name="AccountTitle" Margin="8,0,0,0" Text="{DynamicResource Tx_MegaAccount_Manage}"/></DockPanel>
+                    </Button>
+                </StackPanel>
+                <Button x:Name="MenuButton" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Sidebar}" AutomationProperties.Name="{DynamicResource Tx_Studio_Sidebar}" Margin="0,0,12,0"><Path Style="{DynamicResource Icon}" Data="{DynamicResource RailToggle}"/></Button>
+                <Border Width="29" Height="29" CornerRadius="9">
+                    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0.7,1"><GradientStop Color="#FF667C" Offset="0"/><GradientStop Color="#D62049" Offset="1"/></LinearGradientBrush></Border.Background>
+                    <Path x:Name="BrandMark" Data="M6.7,20.5 V8.8 L14.5,16.5 22.3,8.8 V20.5" Stroke="White" StrokeThickness="2.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" SnapsToDevicePixels="False"/>
+                </Border>
+                <TextBlock Text="MegaDownloader" FontSize="16" FontWeight="Bold" Margin="10,0,9,1"/>
+                <TextBlock x:Name="VersionLabel" Text="Revival" Style="{DynamicResource Small}"/>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border x:Name="Rail" Width="196" Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Hair}" BorderThickness="0,0,1,0">
+                <DockPanel x:Name="RailContent" Margin="12,16,12,12" LastChildFill="False">
+                    <Button x:Name="AddButton" DockPanel.Dock="Top" Style="{DynamicResource Primary}" ToolTip="{DynamicResource Tx_Add__links}" AutomationProperties.Name="{DynamicResource Tx_Add__links}" Height="38" Margin="2,0,2,16" Padding="4,0">
+                        <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Plus}" Width="14" Height="14"/><TextBlock Text="{DynamicResource Tx_Add__links}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                    </Button>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock x:Name="TransfersHeading" Text="{DynamicResource Tx_Studio_Transfers}" Style="{DynamicResource Small}" Margin="12,0,0,6" FontWeight="SemiBold"/>
+                        <Button x:Name="Scope0" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_Nav_All}" AutomationProperties.Name="{DynamicResource Tx_Nav_All}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource List}"/><TextBlock x:Name="Count0" DockPanel.Dock="Right" Margin="5,0,0,0" FontSize="12" Visibility="{DynamicResource NavText}"/><TextBlock Text="{DynamicResource Tx_Nav_All}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Button x:Name="Scope1" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_Nav_Downloading}" AutomationProperties.Name="{DynamicResource Tx_Nav_Downloading}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Arrow}"/><TextBlock x:Name="Count1" DockPanel.Dock="Right" Margin="5,0,0,0" FontSize="12" Visibility="{DynamicResource NavText}"/><TextBlock Text="{DynamicResource Tx_Nav_Downloading}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Button x:Name="Scope2" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_Nav_Waiting}" AutomationProperties.Name="{DynamicResource Tx_Nav_Waiting}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Clock}"/><TextBlock x:Name="Count2" DockPanel.Dock="Right" Margin="5,0,0,0" FontSize="12" Visibility="{DynamicResource NavText}"/><TextBlock Text="{DynamicResource Tx_Nav_Waiting}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Button x:Name="Scope3" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_Nav_Failed}" AutomationProperties.Name="{DynamicResource Tx_Nav_Failed}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Issue}"/><TextBlock x:Name="Count3" DockPanel.Dock="Right" Margin="5,0,0,0" FontSize="12" Visibility="{DynamicResource NavText}"/><TextBlock Text="{DynamicResource Tx_Nav_Failed}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Button x:Name="Scope4" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_Nav_Completed}" AutomationProperties.Name="{DynamicResource Tx_Nav_Completed}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Complete}"/><TextBlock x:Name="Count4" DockPanel.Dock="Right" Margin="5,0,0,0" FontSize="12" Visibility="{DynamicResource NavText}"/><TextBlock Text="{DynamicResource Tx_Nav_Completed}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Border x:Name="RailDivider" Height="1" Background="{DynamicResource Hair}" Margin="10,14"/>
+                        <TextBlock x:Name="LibraryHeading" Text="{DynamicResource Tx_Studio_Library}" Style="{DynamicResource Small}" Margin="12,0,0,6" FontWeight="SemiBold"/>
+                        <Button x:Name="InboxButton" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_Studio_Inbox}" AutomationProperties.Name="{DynamicResource Tx_Studio_Inbox}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Box}"/><TextBlock x:Name="InboxCount" DockPanel.Dock="Right" Margin="5,0,0,0" FontSize="12" Visibility="{DynamicResource NavText}"/><TextBlock Text="{DynamicResource Tx_Studio_Inbox}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Button x:Name="CollectionsButton" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_Studio_Collections}" AutomationProperties.Name="{DynamicResource Tx_Studio_Collections}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Grid}"/><TextBlock Text="{DynamicResource Tx_Studio_Collections}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Button x:Name="DriveButton" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_MegaDrive_Title}" AutomationProperties.Name="{DynamicResource Tx_MegaDrive_Title}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Cloud}"/><TextBlock Text="{DynamicResource Tx_MegaDrive_Title}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                        <Button x:Name="SubscriptionsButton" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_DriveSubscription_Title}" AutomationProperties.Name="{DynamicResource Tx_DriveSubscription_Title}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Follow}"/><TextBlock Text="{DynamicResource Tx_DriveSubscription_Title}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Border x:Name="ScheduleDivider" Height="1" Background="{DynamicResource Hair}" Margin="10,10"/>
+                        <Button x:Name="ScheduleButton" Style="{DynamicResource Nav}" ToolTip="{DynamicResource Tx_UI_Schedule}" AutomationProperties.Name="{DynamicResource Tx_UI_Schedule}">
+                            <DockPanel><Path Style="{DynamicResource RailGlyph}" Data="{DynamicResource Calendar}"/><TextBlock Text="{DynamicResource Tx_UI_Schedule}" Visibility="{DynamicResource NavText}"/></DockPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Grid Grid.Column="1" Margin="20,16,20,15" x:Name="Body">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                <DockPanel x:Name="Tools" Margin="0,0,0,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Grid x:Name="SearchBox" Width="231" Margin="0,0,10,0">
+                            <TextBox x:Name="Search" VerticalAlignment="Center" Padding="31,4,29,4" Background="{DynamicResource Surface}" ToolTip="{DynamicResource Tx_UI_SearchHint}" AutomationProperties.Name="{DynamicResource Tx_UI_Search}"/>
+                            <Path Style="{DynamicResource Icon}" Data="{DynamicResource Find}" Stroke="{DynamicResource Muted}" Width="14" Height="14" Margin="10,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="Placeholder" Style="{DynamicResource Small}" Margin="32,0,18,0" IsHitTestVisible="False" Text="{DynamicResource Tx_UI_Search}"/>
+                            <Button x:Name="ClearSearch" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_UI_ClearSearch}" AutomationProperties.Name="{DynamicResource Tx_UI_ClearSearch}" Visibility="Collapsed" HorizontalAlignment="Right" Width="30"><Path Style="{DynamicResource Icon}" Data="{DynamicResource X}"/></Button>
+                        </Grid>
+                        <Button x:Name="DensityButton" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Compact}" AutomationProperties.Name="{DynamicResource Tx_Studio_Compact}" ><Path x:Name="DensityGlyph" Style="{DynamicResource Icon}" Data="{DynamicResource List}"/></Button>
+                        <Button x:Name="DetailButton" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_UI_ShowDetails}" AutomationProperties.Name="{DynamicResource Tx_UI_ShowDetails}" ><Path Style="{DynamicResource Icon}" Data="{DynamicResource Detail}"/></Button>
+                        <Button x:Name="QueueTools" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Menu}" AutomationProperties.Name="{DynamicResource Tx_Studio_Menu}" ><Path Style="{DynamicResource Icon}" Data="{DynamicResource More}"/></Button>
+                    </StackPanel>
+                    <TextBlock x:Name="Headline" FontSize="22" FontWeight="SemiBold" Margin="0,0,9,0"/>
+                    <TextBlock x:Name="Subhead" Style="{DynamicResource Small}" Margin="0,4,8,0"/>
+                </DockPanel>
+                <Border Grid.Row="1" x:Name="Banner" Visibility="Collapsed" Margin="0,0,0,10" Padding="13,6" Background="{DynamicResource Alert}" CornerRadius="9">
+                    <DockPanel><Button x:Name="BannerAction" DockPanel.Dock="Right" FontWeight="SemiBold" Margin="8,0,0,0" MaxWidth="215"/>
+                        <TextBlock x:Name="Notice" Foreground="{DynamicResource Gold}" TextWrapping="Wrap" MaxHeight="42" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                    </DockPanel>
+                </Border>
+                <Grid Grid.Row="2" x:Name="Dashboard" Margin="0,0,0,14">
+                    <Border x:Name="Chart" Height="109" Background="{DynamicResource Surface}" CornerRadius="12" BorderBrush="{DynamicResource Hair}" BorderThickness="1" Padding="20,13">
+                        <DockPanel>
+                            <StackPanel x:Name="SpeedColumn" VerticalAlignment="Center" Width="168">
+                                <StackPanel Orientation="Horizontal"><Ellipse x:Name="StateDot" Fill="{DynamicResource Green}" Width="7" Height="7" Margin="0,0,7,0"/><TextBlock x:Name="TransferState" Style="{DynamicResource Small}" MaxWidth="150"/></StackPanel>
+                                <TextBlock x:Name="Rate" FontSize="25" FontWeight="SemiBold" Margin="0,3,0,3" Text="0 KB/s"/>
+                                <TextBlock x:Name="ActiveCount" Style="{DynamicResource Small}"/>
+                            </StackPanel>
+                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal" Margin="17,0,0,0">
+                                <Button x:Name="RunButton" Style="{DynamicResource Outline}" Height="36" MaxWidth="164" Margin="0,0,6,0"><DockPanel><Path x:Name="RunGlyph" Style="{DynamicResource Icon}" Data="{DynamicResource Play}" Width="12" Height="12" StrokeThickness="2.2"/><TextBlock x:Name="RunText" Margin="8,0,0,0" Text="{DynamicResource Tx_Start}"/></DockPanel></Button>
+                                <Button x:Name="StopButton" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Stop}" AutomationProperties.Name="{DynamicResource Tx_Stop}" ><Path Style="{DynamicResource Icon}" Data="{DynamicResource Stop}"/></Button>
+                            </StackPanel>
+                            <StackPanel x:Name="Overall" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="19,0,0,0" Width="172">
+                                <DockPanel><TextBlock x:Name="OverallPercent" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Tx_Overview_Progress}" Style="{DynamicResource Small}" Margin="0,0,6,0"/></DockPanel>
+                                <ProgressBar x:Name="OverallBar" Margin="0,9,0,9"/>
+                                <TextBlock x:Name="Volume" Style="{DynamicResource Small}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                            </StackPanel>
+                            <StackPanel x:Name="EtaColumn" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="25,0,0,0" Width="116">
+                                <TextBlock Text="{DynamicResource Tx_Overview_Remaining}" Style="{DynamicResource Small}"/>
+                                <TextBlock x:Name="OverallEta" FontSize="18" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                            </StackPanel>
+                            <Grid x:Name="Plot" Margin="10,3,8,3" ClipToBounds="True" ToolTip="{DynamicResource Tx_Studio_SpeedHistory}">
+                                <UniformGrid Rows="3"><Border BorderBrush="{DynamicResource Hair}" BorderThickness="0,0,0,1"/><Border BorderBrush="{DynamicResource Hair}" BorderThickness="0,0,0,1"/><Border BorderBrush="{DynamicResource Hair}" BorderThickness="0,0,0,1"/></UniformGrid>
+                                <Polygon x:Name="Area" Fill="{DynamicResource Solid}" Opacity="0.10"/>
+                                <Polyline x:Name="Curve" Stroke="{DynamicResource Solid}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                                <TextBlock Text="{DynamicResource Tx_Studio_SpeedHistory}" Style="{DynamicResource Small}" VerticalAlignment="Top"/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="CollectionHero" Visibility="Collapsed" CornerRadius="12" Height="126" Background="#163C4B" ClipToBounds="True">
+                        <Grid>
+                            <Viewbox Stretch="Fill"><Canvas Width="880" Height="110" ClipToBounds="True">
+                                <Canvas.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#163C4B" Offset="0"/><GradientStop Color="#447483" Offset="0.6"/><GradientStop Color="#E2B493" Offset="1"/></LinearGradientBrush></Canvas.Background>
+                                <Ellipse Canvas.Left="703" Canvas.Top="4" Width="59" Height="59" Fill="#FFDFC3"/>
+                                <Path Data="M180,98 L305,64 356,74 470,22 505,35 533,25 564,36 626,16 663,35 693,33 736,55 793,35 815,39 880,10 V110 H180Z" Fill="#668997"/>
+                                <Path Data="M290,101 L413,66 471,78 567,47 591,56 643,39 688,62 736,77 759,66 787,70 880,29 V110 H290Z" Fill="#396574"/>
+                                <Path Data="M250,98 L360,69 418,81 486,71 537,86 596,74 708,99 823,69 880,66 V110 H250Z" Fill="#214F61"/>
+                                <Path Data="M0,0 H880 V110 H0Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#163C4B" Offset="0.13"/><GradientStop Color="#00163C4B" Offset="0.95"/></LinearGradientBrush></Path.Fill></Path>
+                            </Canvas></Viewbox>
+                            <Grid Margin="21,0,18,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" TextElement.Foreground="White">
+                                    <TextBlock x:Name="CollectionIndex" FontSize="12"/>
+                                    <TextBlock x:Name="CollectionName" FontSize="23" FontWeight="SemiBold" Margin="0,4,12,5"/>
+                                    <TextBlock x:Name="CollectionInfo" FontSize="12"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,17">
+                                    <Button x:Name="CompareCollection" Background="#BE112B39" Foreground="White" Margin="0,0,9,0" ToolTip="{DynamicResource Tx_Studio_CompareHint}">
+                                        <StackPanel Orientation="Horizontal"><Path Data="{DynamicResource Folder}" Style="{DynamicResource Icon}" Width="16" Height="16"/><TextBlock x:Name="CompareLabel" Text="{DynamicResource Tx_Studio_Compare}" Margin="7,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                                    </Button>
+                                    <Button x:Name="ReviewGaps" Visibility="Collapsed" Background="#CE112B39" Foreground="White" Margin="0,0,6,0"/>
+                                    <Button x:Name="FocusGaps" Visibility="Collapsed" Background="White" Foreground="#123845" Margin="0,0,6,0">
+                                        <StackPanel Orientation="Horizontal"><Path Data="{DynamicResource Target}" Style="{DynamicResource Icon}" Width="16" Height="16"/><TextBlock x:Name="GapLabel" Text="{DynamicResource Tx_Studio_Gaps}" Margin="7,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/></StackPanel>
+                                    </Button>
+                                    <Button x:Name="CloseReview" Visibility="Collapsed" Background="#CE112B39" Foreground="White" Style="{DynamicResource Action}" Margin="0,0,10,0" ToolTip="{DynamicResource Tx_Cancel}"><Path Data="{DynamicResource X}" Style="{DynamicResource Icon}" Width="12" Height="12"/></Button>
+                                    <Button x:Name="PrevCollection" Style="{DynamicResource Action}" Background="#A5142837" Foreground="White" Content="‹" FontSize="20" Padding="0"/>
+                                    <Button x:Name="NextCollection" Style="{DynamicResource Action}" Background="#A5142837" Foreground="White" Content="›" FontSize="20" Padding="0" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <Grid Grid.Row="3" x:Name="Transfers">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border CornerRadius="12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hair}" BorderThickness="1">
+                        <Grid Margin="1,0,1,5">
+                            <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition/></Grid.RowDefinitions>
+                            <Border BorderBrush="{DynamicResource Hair}" BorderThickness="0,0,0,1" Margin="0,0,0,0">
+                                <DockPanel Margin="14,0,11,0">
+                                    <Button x:Name="ExpandAll" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" FontSize="12" Content="{DynamicResource Tx_Preflight_ExpandAll}"/>
+                                    <Button x:Name="SortButton" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" FontSize="12" Content="{DynamicResource Tx_Studio_Sort}"/>
+                                    <TextBlock x:Name="QueueCaption" Style="{DynamicResource Title}" Text="{DynamicResource Tx_Studio_Queue}"/>
+                                </DockPanel>
+                            </Border>
+                            <ListBox x:Name="QueueList" Grid.Row="1" AutomationProperties.Name="{DynamicResource Tx_Studio_Queue}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Height="{DynamicResource RowHeight}" Margin="6,0,15,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="29"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="{DynamicResource StatusWidth}"/><ColumnDefinition Width="{DynamicResource RateWidth}"/></Grid.ColumnDefinitions>
+                                            <Button Tag="ToggleGroup" Width="26" MinHeight="24" Height="26" Padding="5" Visibility="{Binding Expander}" AutomationProperties.Name="{Binding Name}"><Path Style="{DynamicResource Icon}" Data="{Binding Arrow}" Width="11" Height="11" Stroke="{DynamicResource Muted}"/></Button>
+                                            <Border Grid.Column="1" Background="{DynamicResource Soft}" Width="{DynamicResource GlyphWidth}" Height="{DynamicResource GlyphWidth}" Margin="0,0,12,0" CornerRadius="8">
+                                                <Path Width="{DynamicResource GlyphSize}" Height="{DynamicResource GlyphSize}" Style="{DynamicResource Icon}" Data="{Binding Symbol}" Stroke="{Binding SymbolColor}"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,15,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                <ProgressBar Value="{Binding Percent,Mode=OneWay}" Height="4" Foreground="{Binding Bar}" Margin="0,8,0,0" Visibility="{DynamicResource MeterVisibility}"/>
+                                                <TextBlock Text="{Binding Meta}" Style="{DynamicResource Small}" Margin="0,5,0,0" Visibility="{DynamicResource MetaVisibility}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,4,0">
+                                                <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" Foreground="{Binding Tone}" ToolTip="{Binding StateText}" FontSize="12"/>
+                                                <TextBlock Text="{Binding MeterText}" Style="{DynamicResource Small}" Margin="0,1,0,0" ToolTip="{Binding MeterText}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding Rate}" FontWeight="SemiBold" TextAlignment="Right"/>
+                                                <TextBlock Text="{Binding Eta}" Style="{DynamicResource Small}" Margin="0,4,0,0" TextAlignment="Right" Visibility="{DynamicResource MeterVisibility}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Grid.Row="1" x:Name="Empty" VerticalAlignment="Center" Margin="24,0" MaxWidth="402">
+                                <Border x:Name="EmptyLogo" CornerRadius="20" Background="{DynamicResource Tint}" Height="69" Width="69" Margin="0,0,0,16"><Path Style="{DynamicResource Icon}" Stroke="{DynamicResource Accent}" Data="{DynamicResource Link}" Width="30" Height="30" StrokeThickness="2.6"/></Border>
+                                <TextBlock x:Name="EmptyTitle" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" Text="{DynamicResource Tx_UI_EmptyTitle}"/>
+                                <TextBlock x:Name="EmptyHint" Style="{DynamicResource Small}" Margin="0,8,0,15" TextWrapping="Wrap" TextAlignment="Center" Text="{DynamicResource Tx_UI_EmptyHint}"/>
+                                <Button x:Name="EmptyAdd" Style="{DynamicResource Primary}" HorizontalAlignment="Center" Content="{DynamicResource Tx_Add__links}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="1" x:Name="Detail" Width="278" Margin="14,0,0,0" CornerRadius="12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hair}" BorderThickness="1">
+                        <Grid Margin="15,7,15,13">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <DockPanel><Button x:Name="HideDetail" DockPanel.Dock="Right" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_UI_HideDetails}"><Path Style="{DynamicResource Icon}" Data="{DynamicResource X}" Width="13" Height="13"/></Button><TextBlock Style="{DynamicResource Title}" Text="{DynamicResource Tx_Studio_Details}"/></DockPanel>
+                            <ScrollViewer x:Name="DetailScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,4,-8,0">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock x:Name="DetailName" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="63" Margin="0,5,0,8" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                                <DockPanel><TextBlock x:Name="DetailPercent" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock x:Name="DetailState" FontSize="12" Margin="0,0,7,0" TextWrapping="Wrap"/></DockPanel>
+                                <ProgressBar x:Name="DetailProgress" Margin="0,7,0,11" Height="6"/>
+                                <StackPanel x:Name="Segments" Visibility="Collapsed" Margin="0,0,0,13">
+                                    <TextBlock Text="{DynamicResource Tx_Studio_Parts}" Style="{DynamicResource Small}" Margin="0,0,0,6"/>
+                                    <UniformGrid x:Name="SegmentMeters" Rows="1" Height="12"/>
+                                </StackPanel>
+                                <DockPanel Margin="{DynamicResource DetailSpacing}"><TextBlock Text="{DynamicResource Tx_Size}" Style="{DynamicResource Small}" MaxWidth="113" Margin="0,0,8,0"/><TextBlock x:Name="DetailSize" TextAlignment="Right" FontWeight="SemiBold" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></DockPanel>
+                                <DockPanel Margin="{DynamicResource DetailSpacing}"><TextBlock Text="{DynamicResource Tx_Speed}" Style="{DynamicResource Small}" MaxWidth="113" Margin="0,0,8,0"/><TextBlock x:Name="DetailSpeed" TextAlignment="Right" FontWeight="SemiBold" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></DockPanel>
+                                <DockPanel Margin="{DynamicResource DetailSpacing}"><TextBlock Text="{DynamicResource Tx_Remaining}" Style="{DynamicResource Small}" MaxWidth="113" Margin="0,0,8,0"/><TextBlock x:Name="DetailEta" TextAlignment="Right" FontWeight="SemiBold" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></DockPanel>
+                                <DockPanel Margin="{DynamicResource DetailSpacing}"><TextBlock Text="{DynamicResource Tx_DownloadIdentity}" Style="{DynamicResource Small}" MaxWidth="113" Margin="0,0,8,0"/><TextBlock x:Name="DetailIdentity" TextAlignment="Right" FontWeight="SemiBold" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></DockPanel>
+                                <TextBlock Style="{DynamicResource Small}" Text="{DynamicResource Tx_Detail_Path}" Margin="0,0,0,5"/>
+                                <TextBlock x:Name="DetailPath" TextWrapping="Wrap" FontSize="12" MaxHeight="57" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="DetailHint" Foreground="{DynamicResource Gold}" FontSize="12" TextWrapping="Wrap" Margin="0,9,0,0" MaxHeight="75" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                            </StackPanel>
+                            </ScrollViewer>
+                            <StackPanel Grid.Row="2">
+                                <Border Height="1" Background="{DynamicResource Hair}" Margin="0,9"/>
+                                <Button x:Name="FocusButton" Style="{DynamicResource Primary}" Margin="0,0,0,8"><DockPanel><Path Style="{DynamicResource Icon}" Data="{DynamicResource Target}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock x:Name="FocusText" Text="{DynamicResource Tx_Studio_Focus}"/></DockPanel></Button>
+                                <DockPanel><Button x:Name="TaskMore" ToolTip="{DynamicResource Tx_Studio_Menu}" DockPanel.Dock="Right" Style="{DynamicResource Outline}" Margin="7,0,0,0" Width="38"><Path Style="{DynamicResource Icon}" StrokeThickness="2.6" Data="{DynamicResource More}"/></Button>
+                                    <Button x:Name="DirectoryButton" DockPanel.Dock="Right" Width="38" Margin="7,0,0,0" Style="{DynamicResource Outline}" ToolTip="{DynamicResource Tx_Open__directory}" AutomationProperties.Name="{DynamicResource Tx_Open__directory}"><Path Style="{DynamicResource Icon}" Data="{DynamicResource Folder}" Width="16" Height="16"/></Button>
+                                    <Button x:Name="TaskAction" Style="{DynamicResource Outline}" Content="{DynamicResource Tx_Pause}" ToolTip="{Binding Content,RelativeSource={RelativeSource Self}}"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <Border Grid.Row="3" x:Name="Inbox" Visibility="Collapsed" CornerRadius="12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hair}" BorderThickness="1">
+                    <Grid Margin="16,15,16,14">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button x:Name="InboxPaste" Style="{DynamicResource Primary}" DockPanel.Dock="Right" Margin="8,0,0,0"><DockPanel><Path Style="{DynamicResource Icon}" Data="{DynamicResource Paste}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="{DynamicResource Tx_Studio_Collect}"/></DockPanel></Button>
+                            <Button x:Name="FavoritesOnly" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Favorites}" AutomationProperties.Name="{DynamicResource Tx_Studio_Favorites}" DockPanel.Dock="Right"><Path Style="{DynamicResource Icon}" Data="{DynamicResource Star}"/></Button>
+                            <CheckBox x:Name="Collect" Content="{DynamicResource Tx_Studio_CollectAuto}" ToolTip="{DynamicResource Tx_Studio_CollectHint}"/>
+                        </DockPanel>
+                        <TextBlock Grid.Row="1" x:Name="InboxHelp" Style="{DynamicResource Small}" Margin="0,6,0,12" TextWrapping="Wrap" Text="{DynamicResource Tx_Studio_CollectHint}"/>
+                        <Grid Grid.Row="2">
+                            <ListBox x:Name="Shares" AutomationProperties.Name="{DynamicResource Tx_Studio_Inbox}">
+                                <ListBox.ItemTemplate><DataTemplate>
+                                    <Grid Height="72" Margin="8,0,8,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Width="39" Height="39" CornerRadius="10" Background="{DynamicResource Soft}" Margin="0,0,13,0"><Path Style="{DynamicResource Icon}" Data="{Binding Symbol}" Stroke="{DynamicResource Blue}"/></Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                            <TextBlock Text="{Binding Description}" Style="{DynamicResource Small}" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{Binding Tone}" Margin="10,0,10,0" MaxWidth="141" FontSize="12" Text="{Binding StateText}" ToolTip="{Binding StateText}"/>
+                                        <Button Grid.Column="3" Tag="Favorite" Style="{DynamicResource Action}" ToolTip="{DynamicResource Tx_Studio_Favorites}"><Path Style="{DynamicResource Icon}" Stroke="{Binding Star}" Fill="{Binding Fill}" Data="{DynamicResource Star}" Width="16" Height="16"/></Button>
+                                    </Grid>
+                                </DataTemplate></ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel x:Name="InboxEmpty" VerticalAlignment="Center" Margin="12,0" MaxWidth="400">
+                                <Path Style="{DynamicResource Icon}" Data="{DynamicResource Box}" Stroke="{DynamicResource Accent}" Width="38" Height="38" StrokeThickness="2.6"/>
+                                <TextBlock x:Name="NoShares" FontWeight="SemiBold" FontSize="17" Margin="0,10,0,5" TextAlignment="Center" Text="{DynamicResource Tx_Studio_InboxEmpty}"/>
+                                <TextBlock Text="{DynamicResource Tx_Studio_InboxDrop}" Style="{DynamicResource Small}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border Grid.Row="3" BorderBrush="{DynamicResource Hair}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                            <DockPanel>
+                                <Button x:Name="ImportShares" DockPanel.Dock="Right" Style="{DynamicResource Primary}" Content="{DynamicResource Tx_Studio_Inspect}" Margin="9,0,0,0"/>
+                                <Button x:Name="RemoveShares" DockPanel.Dock="Right" Content="{DynamicResource Tx_WebRemote_Remove}"/>
+                                <Button x:Name="CheckShares" DockPanel.Dock="Right" Content="{DynamicResource Tx_Preflight_Retry}"/>
+                                <TextBlock x:Name="InboxTotal" Style="{DynamicResource Small}"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+        <Border Grid.Row="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hair}" BorderThickness="0,1,0,0">
+            <DockPanel Margin="21,0,19,0"><TextBlock DockPanel.Dock="Right" x:Name="ResourcesText" Style="{DynamicResource Small}" Margin="16,0,0,0"/><TextBlock x:Name="StatusLine" Style="{DynamicResource Small}"/></DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -8,17 +8,31 @@
 
 ## 未发布
 
-- 清理：移除 25 个已无调用的界面文案键（11 个语言包同步删至各 799 键）；删除未使用的成员与配置项（`FileDownloader.TotalProgress`、`StreamingLibrary.SaveFailureStreak`、`Configuracion.HideCollaborateButton`、`ErrorConfigClass.Usuario_Password_Incorrecto`）以及 InternalConfig 中 3 个无人读取的节点（`DOWNLOAD_LINK_ES` / `DOWNLOAD_LINK_EN` / `FLUSH_MEMORY_PERIODO_REFRESCO_SEG`）；移除 `SteganoWizardLoad` 中注释掉的旧代码。
+### 2.7.0 本地构建
+
+- WPF 传输中心整合实时速度图、分块进度、任务搜索和详情。左侧导航独立收起，文件、选项、流媒体和帮助改为分组菜单。重绘 M 图标和应用图标，提供按屏幕恢复推荐大小的命令。
+- 设置、添加与预检、任务属性、登录、云盘、订阅、定时下载、工具、提示与通知统一使用 WPF 视图。设置支持标签和选项搜索、强调色预览、取消后复原，保留经典界面与 Windows 文件选择器。
+- 新增资源收件箱、我的合集和临时优先下载。静默收集默认关闭，收件箱由 Windows 按当前用户加密保存。
+- 预检支持目录和平铺视图、大小和扩展名筛选、排除词、可撤销选择和本地比对。比对依据为相对路径和字节数，路径冲突与不确定项留待确认。
+- 构建产物增加 SHA256SUMS.txt。打包脚本离线验证四类 WPF 视图、19 个嵌入依赖、MEGA SDK 初始化及便携包内容。
+
+### 维护与构建
+
+- 清理：移除 25 个已无调用的界面文案键（11 个语言包同步清理）；删除未使用的成员与配置项（`FileDownloader.TotalProgress`、`StreamingLibrary.SaveFailureStreak`、`Configuracion.HideCollaborateButton`、`ErrorConfigClass.Usuario_Password_Incorrecto`）以及 InternalConfig 中 3 个无人读取的节点（`DOWNLOAD_LINK_ES` / `DOWNLOAD_LINK_EN` / `FLUSH_MEMORY_PERIODO_REFRESCO_SEG`）；移除 `SteganoWizardLoad` 中注释掉的旧代码。
 - 清理：单实例管理去掉残留的 Remoting 脚手架（`MarshalByRefObject` / `PermissionSet` / 空 `RegisterRemoteType`），改名为 `WriteLaunchArguments` 的交接写入不再带未用参数；`ObtenerValueFromInternalConfig` 去掉只重新抛出的 Try/Catch。
 - 重构：Web 远控与流媒体库共用新的 `HttpModule/WebModuleSupport.vb`（`WebLoginThrottle` 登录限速与 `WebHttpResponse.WriteText` 响应写出），删掉两份重复实现与重复的 `FixedTimeEquals`；`PintarTamano` 三份副本与三个本地数据路径函数合并进 `Utils`（`FormatSizeText` / `GetLocalDataFilePath`）。
 - 构建：vbproj 移除未引用的框架程序集（`System.Data`、`System.Deployment`、`System.Management`、`System.Numerics`、`System.Runtime.Remoting`、`System.Xml.Linq`、`System.Data.DataSetExtensions`）及对应全局导入。
-- 验证：Release 构建零警告；回归 79 个用例、1784 项断言与界面专项 372 项断言全部通过。
+- 2.7.0 的离线验证范围和复现命令见 [测试说明](../Tests/README.md)。
 
 ---
 
 ## 版本亮点速览
 
-### 最新版本：2.6.9（2026-12-24）
+### 2.7.0（本地构建）
+
+新版桌面默认启用 WPF。具体操作、截图及兼容方式见 [2.7.0 版本说明](RELEASE-2.7.0.zh-CN.md)。
+
+### 2.6.9（2026-12-24）
 
 - Web 远控 2.0：内置页面支持 11 种界面语言并适配手机（安全区、16px 输入框、aria-live、快照增量渲染）；新增加链预览、最近日志、浏览器通知、限速预设；队列/整包/批量动作与限额统一走 POST + CSRF；会话改为自管 HttpOnly/SameSite cookie、按 IP 锁定登录失败、绝对上限 + 闲置滑动超时；安全响应头与 no-store 覆盖页面与接口。流媒体库页面改用包内 jQuery/DataTables，不再依赖 CDN。
 - `mega://` 协议按需注册：启动时不再静默写注册表；首次启动询问一次（注册 / 跳过 / 不再提示），设置提供显式开关，读取与取消注册仅限 HKCU。
@@ -121,6 +135,7 @@
 
 | 版本 | 日期 | 主题 |
 | --- | --- | --- |
+| 2.7.0 | 未发布 | WPF 桌面和二级页面、资源收件箱、合集比对、临时优先下载及扩展预检 |
 | 2.6.9 | 2026-12-24 | Web 远控 2.0（11 语言、队列动作、鉴权加固）；mega:// 协议按需注册；下载/解压/隐藏链接/设置/订阅审查修复；未引用资源清理与文档同步 |
 | 2.6.8 | 2026-12-11 | 设置重开残留、Reset 丢断点、删解压任务成孤儿、关机中断解压记失败、订阅冲突整轮中断、磁盘边距误报、同包双密码、更新连点弹窗等 8 条审查修复；流媒体库管理恢复；MSD 旧构建与死代码清理 |
 | 2.6.7 | 2026-11-28 | 公开分享订阅与每订阅下载身份；账号下载支持公开文件夹子文件；订阅定时检查开关与新订阅默认值；下载/解密/校验性能优化；完成态进度与删除竞态修复 |

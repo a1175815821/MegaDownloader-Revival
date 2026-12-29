@@ -361,7 +361,7 @@ Public Class Configuration
             If Config.ServidorStreamingPasswordNeedsReentry AndAlso Config.ServidorStreamingActivo Then needReentry.Add(Language.GetText("Config_StreamingPassword"))
             If Config.ServidorWebPasswordNeedsReentry AndAlso Config.ServidorWebActivo Then needReentry.Add(Language.GetText("Config_WebPassword"))
             If needReentry.Count > 0 Then
-                MessageBox.Show(Me, Language.GetText("Config_PasswordReentryWarning") & vbCrLf & _
+                WorkspacePrompt.Ask(Me, Language.GetText("Config_PasswordReentryWarning") & vbCrLf & _
                     " * " & String.Join(vbCrLf & " * ", needReentry.ToArray()), _
                     Language.GetText("Warning"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
@@ -428,6 +428,17 @@ Public Class Configuration
         ' 否则用户会看到已放弃的修改，再点保存就把它落盘。
         ReloadConfigurationValues()
         DialogResult = DialogResult.None
+    End Sub
+
+    Friend Sub SelectSection(section As SettingsDestination)
+        Select Case section
+            Case SettingsDestination.Subscriptions
+                SelectSubscriptionPage()
+            Case SettingsDestination.Streaming, SettingsDestination.ElcAccounts
+                Dim page = If(section = SettingsDestination.Streaming, TabPage4, TabPage5)
+                EnsureSettingsPage(page)
+                TabControl1.SelectedTab = page
+        End Select
     End Sub
 
     Friend Sub SelectSubscriptionPage()
@@ -586,6 +597,7 @@ Public Class Configuration
         Public NivelLog As Log.LevelLogType
         Public PrioridadDescompresion As DescompresionPriority
         Public Tema As ConfiguracionUI.ThemeModeType
+        Public Accent As String
         Public ListaPreSharedKeys As List(Of Security.SecureString)
         Public NoMostrarAvisoURI As Boolean
         Public ELCAccounts As List(Of Tuple(Of String, String, String, String, Boolean))
@@ -649,7 +661,7 @@ Public Class Configuration
             .ServidorWebPassword = c.ServidorWebPassword, .ServidorWebRutaPlantilla = c.ServidorWebRutaPlantilla,
             .ServidorWebPuerto = c.ServidorWebPuerto, .ServidorWebTimeout = c.ServidorWebTimeout,
             .Idioma = c.Idioma, .NivelLog = c.NivelLog, .PrioridadDescompresion = c.PrioridadDescompresion,
-            .Tema = oldTema, .ListaPreSharedKeys = c.ListaPreSharedKeys,
+            .Tema = oldTema, .Accent = c.ConfigUI?.Accent, .ListaPreSharedKeys = c.ListaPreSharedKeys,
             .NoMostrarAvisoURI = c.NoMostrarAvisoURI, .ELCAccounts = elc}
     End Function
 
@@ -701,7 +713,10 @@ Public Class Configuration
         c.Idioma = r.Idioma
         c.NivelLog = r.NivelLog
         c.PrioridadDescompresion = r.PrioridadDescompresion
-        If c.ConfigUI IsNot Nothing Then c.ConfigUI.Tema = r.Tema
+        If c.ConfigUI IsNot Nothing Then
+            c.ConfigUI.Tema = r.Tema
+            c.ConfigUI.Accent = r.Accent
+        End If
         c.ListaPreSharedKeys = r.ListaPreSharedKeys
         c.NoMostrarAvisoURI = r.NoMostrarAvisoURI
         If r.ELCAccounts IsNot Nothing Then
@@ -741,7 +756,7 @@ Public Class Configuration
         ' up front: the user's values stay in the controls and can be saved again
         ' once recovery completes, with no silent loss.
         If Config.LoadTransientError Then
-            MessageBox.Show(Language.GetText("Config_LockedByAnotherProcess"), _
+            WorkspacePrompt.Ask(Me, Language.GetText("Config_LockedByAnotherProcess"), _
                 Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If
@@ -751,7 +766,7 @@ Public Class Configuration
         End If
 
         If String.IsNullOrEmpty(txtRuta.Text) Then
-            If MessageBox.Show(Language.GetText("Do you want to leave the default path empty?"), Language.GetText("Save"), MessageBoxButtons.YesNo) = DialogResult.No Then
+            If WorkspacePrompt.Ask(Me, Language.GetText("Do you want to leave the default path empty?"), Language.GetText("Save"), MessageBoxButtons.YesNo) = DialogResult.No Then
                 Exit Sub
             End If
         End If
@@ -762,10 +777,12 @@ Public Class Configuration
         Integer.TryParse(txtTamanoBuffer.Text, TamanoBuffer)
 
         If TamanoPaquete <= 0 Or TamanoBuffer <= 0 Then
-            MessageBox.Show(Language.GetText("Disk buffer or package size values are not correct"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(TabPage2, If(TamanoPaquete <= 0, txtTamanoPaquete, txtTamanoBuffer))
+            WorkspacePrompt.Ask(Me, Language.GetText("Disk buffer or package size values are not correct"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         ElseIf TamanoPaquete >= TamanoBuffer Then
-            MessageBox.Show(Language.GetText("Disk buffer size must be greater than package size"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(TabPage2, txtTamanoBuffer)
+            WorkspacePrompt.Ask(Me, Language.GetText("Disk buffer size must be greater than package size"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
@@ -774,8 +791,9 @@ Public Class Configuration
         Integer.TryParse(txtDescSimult.Text, DescSim)
         Integer.TryParse(txtConFic.Text, ConFic)
 
-        If DescSim <= 0 Or ConFic <= 0 OrElse DescSim * ConFic > 100 Then
-            MessageBox.Show(Language.GetText("Connection number values are incorrect or too high"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+        If DescSim <= 0 Or ConFic <= 0 OrElse CLng(DescSim) * ConFic > 100 Then
+            FocusSetting(connectionPage, If(DescSim <= 0, txtDescSimult, txtConFic))
+            WorkspacePrompt.Ask(Me, Language.GetText("Connection number values are incorrect or too high"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
@@ -784,7 +802,8 @@ Public Class Configuration
 
         If (PeriodoReintentosError < 1 Or PeriodoReintentosError > 999) Then
             If chkReintentarError.Checked Then
-                MessageBox.Show(Language.GetText("Must specify the retry period, and this value must be between %A and %B").Replace("%A", "1").Replace("%B", "999"), _
+                FocusSetting(connectionPage, txtPeriodoReintento)
+                WorkspacePrompt.Ask(Me, Language.GetText("Must specify the retry period, and this value must be between %A and %B").Replace("%A", "1").Replace("%B", "999"), _
                                 Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             Else
@@ -795,7 +814,8 @@ Public Class Configuration
         Dim updateInterval As Integer
         If Not Integer.TryParse(txtUpdateCheckInterval.Text, updateInterval) OrElse updateInterval <= 0 Then
             If chkCheckUpdates.Checked AndAlso Not chkUpdateManualOnly.Checked Then
-                MessageBox.Show(Language.GetText("Must specify the update check interval, and this value must be a positive number of hours."),
+                FocusSetting(TabPage1, txtUpdateCheckInterval)
+                WorkspacePrompt.Ask(Me, Language.GetText("Must specify the update check interval, and this value must be a positive number of hours."),
                                 Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 txtUpdateCheckInterval.Focus()
                 Exit Sub
@@ -808,13 +828,15 @@ Public Class Configuration
 
         Dim proxyHost As String = Conexion.NormalizeProxyHost(txtProxyIP.Text)
         If chkProxy.Checked AndAlso (ProxyPort < 1 OrElse ProxyPort > 65535 OrElse proxyHost Is Nothing) Then
-            MessageBox.Show(Language.GetText("Invalid proxy configuration"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(connectionPage, If(proxyHost Is Nothing, txtProxyIP, txtProxyPort))
+            WorkspacePrompt.Ask(Me, Language.GetText("Invalid proxy configuration"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
         Dim LimiteVelocidad As Integer = 0
         If chkLimitarVelocidad.Checked AndAlso Not Utils.TryParseSpeedLimit(txtLimiteVelocidadKBs.Text, LimiteVelocidad) Then
-            MessageBox.Show(Language.GetText("Invalid speed limit"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(connectionPage, txtLimiteVelocidadKBs)
+            WorkspacePrompt.Ask(Me, Language.GetText("Invalid speed limit"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
@@ -834,28 +856,34 @@ Public Class Configuration
             End If
             If Not validWebTimeout Then servidorWebTimeout = 5
         ElseIf servidorWebPuerto < 1024 Or servidorWebPuerto > 65535 Or String.IsNullOrEmpty(txtServidorWebPort.Text) Then
-            MessageBox.Show(Language.GetText("Invalid server port"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(TabPage2, txtServidorWebPort)
+            WorkspacePrompt.Ask(Me, Language.GetText("Invalid server port"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         ElseIf Not validWebTimeout Then
-            MessageBox.Show(Language.GetText("The value for interrumpting the session must be between 0 and %A. A value of 0 means that session is not interrupted").Replace("%A", "99"), _
+            FocusSetting(TabPage2, txtServidorWebTimeout)
+            WorkspacePrompt.Ask(Me, Language.GetText("The value for interrumpting the session must be between 0 and %A. A value of 0 means that session is not interrupted").Replace("%A", "99"), _
                             Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         ElseIf Not String.IsNullOrEmpty(txtServidorWebTemplate.Text) AndAlso Not IO.File.Exists(txtServidorWebTemplate.Text) Then
-            MessageBox.Show(Language.GetText("The template path is not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(TabPage2, txtServidorWebTemplate)
+            WorkspacePrompt.Ask(Me, Language.GetText("The template path is not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         ElseIf Not String.IsNullOrEmpty(txtServidorWebPassword.Text) AndAlso txtServidorWebPassword.Text.Length < 8 Then
-            MessageBox.Show(Language.GetText("The web server password must have at least %A characters").Replace("%A", "8"), _
+            FocusSetting(TabPage2, txtServidorWebPassword)
+            WorkspacePrompt.Ask(Me, Language.GetText("The web server password must have at least %A characters").Replace("%A", "8"), _
                             Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         ElseIf chkServidorWebLAN.Checked AndAlso String.IsNullOrEmpty(txtServidorWebPassword.Text) Then
-            MessageBox.Show(Language.GetText("A web server password is required to allow LAN access"), _
+            FocusSetting(TabPage2, txtServidorWebPassword)
+            WorkspacePrompt.Ask(Me, Language.GetText("A web server password is required to allow LAN access"), _
                             Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         ElseIf chkServidorWebLAN.Checked AndAlso Not String.IsNullOrEmpty(txtServidorWebBindIP.Text.Trim) Then
             Try
                 System.Net.IPAddress.Parse(txtServidorWebBindIP.Text.Trim)
             Catch
-                MessageBox.Show(Language.GetText("Invalid IP address format"), _
+                FocusSetting(TabPage2, txtServidorWebBindIP)
+                WorkspacePrompt.Ask(Me, Language.GetText("Invalid IP address format"), _
                                 Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             End Try
@@ -866,13 +894,15 @@ Public Class Configuration
                 servidorStreamingPuerto = 0
             End If
         ElseIf servidorStreamingPuerto < 1024 Or servidorStreamingPuerto > 65535 Or String.IsNullOrEmpty(txtStreamingPort.Text) Then
-            MessageBox.Show(Language.GetText("Invalid server port"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(TabPage4, txtStreamingPort)
+            WorkspacePrompt.Ask(Me, Language.GetText("Invalid server port"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
 
         If chkServidorWeb.Checked And chkStreamingServer.Checked And servidorWebPuerto = servidorStreamingPuerto Then
-            MessageBox.Show(Language.GetText("Web server and streaming server ports must be different"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+            FocusSetting(TabPage4, txtStreamingPort)
+            WorkspacePrompt.Ask(Me, Language.GetText("Web server and streaming server ports must be different"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End If
 
@@ -892,7 +922,8 @@ Public Class Configuration
                 vlcPath = System.IO.Path.GetDirectoryName(vlcPath)
             ElseIf Not System.IO.Directory.Exists(vlcPath) Then
                 RestoreConfigAfterFailedSave(Config, rollback)
-                MessageBox.Show(Language.GetText("VLC path is not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                FocusSetting(TabPage4, txtVLCPath)
+                WorkspacePrompt.Ask(Me, Language.GetText("VLC path is not valid"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             End If
         End If
@@ -973,6 +1004,7 @@ Public Class Configuration
             DescompresionThrottle.DecompressionPriority = Config.PrioridadDescompresion
         End If
 
+        If appearanceAccent IsNot Nothing AndAlso appearanceAccent.SelectedIndex >= 0 Then Config.ConfigUI.Accent = accents(appearanceAccent.SelectedIndex)
         Dim selTema As String = CStr(comboTheme.SelectedValue)
         If Not String.IsNullOrEmpty(selTema) AndAlso [Enum].IsDefined(GetType(ConfiguracionUI.ThemeModeType), selTema) Then
             Config.ConfigUI.Tema = CType([Enum].Parse(GetType(ConfiguracionUI.ThemeModeType), selTema), ConfiguracionUI.ThemeModeType)
@@ -992,7 +1024,7 @@ Public Class Configuration
         Catch ex As Exception
             RestoreConfigAfterFailedSave(Config, rollback)
             Log.WriteError("Configuration save failed before it could be persisted: " & Log.SafeException(ex))
-            MessageBox.Show(Language.GetText("Configuration could not be saved. Check disk space and permissions.") & _
+            WorkspacePrompt.Ask(Me, Language.GetText("Configuration could not be saved. Check disk space and permissions.") & _
                 vbNewLine & " * " & ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
         End Try
@@ -1005,10 +1037,10 @@ Public Class Configuration
             RestoreConfigAfterFailedSave(Config, rollback)
             If Config.ErrorConfig = Configuracion.ErrorConfigClass.Fichero_Bloqueado Then
                 ' B1: 真因是文件被其它进程占用,不是磁盘空间/权限不足。
-                MessageBox.Show(Language.GetText("Config_LockedByAnotherProcess"), _
+                WorkspacePrompt.Ask(Me, Language.GetText("Config_LockedByAnotherProcess"), _
                     Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Else
-                MessageBox.Show(Language.GetText("Configuration could not be saved. Check disk space and permissions.") & _
+                WorkspacePrompt.Ask(Me, Language.GetText("Configuration could not be saved. Check disk space and permissions.") & _
                     vbNewLine & " * " & Config.ErrorConfig.ToString(), _
                     Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
             End If
@@ -1085,7 +1117,7 @@ Public Class Configuration
             Log.WriteError("Failed to re-apply theme after config save: " & ex.ToString)
         End Try
 
-        ' Reiniciamos el servidor 
+        ' Reiniciamos el servidor
         Dim avisoServidorWeb As String = ""
         If Not RequiereConfiguracion Then
             ServidorWebController.StopWebServer()
@@ -1107,7 +1139,7 @@ Public Class Configuration
         End If
 
         Dim iconoAviso As MessageBoxIcon = If(String.IsNullOrEmpty(avisoServidorWeb) AndAlso String.IsNullOrEmpty(avisoMegaProtocolo), MessageBoxIcon.Information, MessageBoxIcon.Warning)
-        MessageBox.Show(Language.GetText("Data saved successfully") & avisos & avisoServidorWeb & avisoMegaProtocolo, Language.GetText("Save"), MessageBoxButtons.OK, iconoAviso)
+        WorkspacePrompt.Ask(Me, Language.GetText("Data saved successfully") & avisos & avisoServidorWeb & avisoMegaProtocolo, Language.GetText("Save"), MessageBoxButtons.OK, iconoAviso)
 
 
         StartupConfigurationSaved = True
@@ -1119,7 +1151,7 @@ Public Class Configuration
     Private Function MsgMaxConexiones() As String
         Return Language.GetText("Number of connection explanation")
     End Function
-                        
+
 
     Private Sub LinkLabel1_MouseHover(sender As Object, e As System.EventArgs) Handles LinkLabel1.MouseHover
         If t Is Nothing Then t = New ToolTip ' 复用同一实例,避免每次悬停泄漏一个 ToolTip
@@ -1132,7 +1164,7 @@ Public Class Configuration
     End Sub
 
     Private Sub LinkLabel1_Click(sender As Object, e As System.EventArgs) Handles LinkLabel1.Click
-        MessageBox.Show(MsgMaxConexiones, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(Me, MsgMaxConexiones, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     End Sub
 
 
@@ -1187,7 +1219,7 @@ Public Class Configuration
     End Sub
 
     Private Sub linkApagarPC_Click(sender As Object, e As System.EventArgs) Handles linkApagarPC.Click
-        MessageBox.Show(MsgApagarPC, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(Me, MsgApagarPC, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     End Sub
 
     Private Sub chkLimitarVelocidad_CheckedChanged(sender As System.Object, e As System.EventArgs) Handles chkLimitarVelocidad.CheckedChanged
@@ -1216,7 +1248,7 @@ Public Class Configuration
     End Sub
 
     Private Sub linkUltConfig_Click(sender As Object, e As System.EventArgs) Handles linkUltConfig.Click
-        MessageBox.Show(MsgUltConfig, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        WorkspacePrompt.Ask(Me, MsgUltConfig, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
     End Sub
 
     Private Sub btnExaminarTemplate_Click(sender As System.Object, e As System.EventArgs) Handles btnExaminarTemplate.Click

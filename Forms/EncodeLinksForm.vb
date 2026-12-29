@@ -21,7 +21,7 @@ Public Class EncodeLinksForm
 		' Centramos la pantalla
 		' http://stackoverflow.com/questions/7892090/how-to-set-winform-start-position-at-top-right
 		Dim scr = Screen.FromPoint(Me.Location)
-		Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
+		If Me.StartPosition <> FormStartPosition.Manual AndAlso WorkspaceDialog.OptionsFor(Me) Is Nothing Then Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
 	End Sub
 	
 	Private Sub Translate()

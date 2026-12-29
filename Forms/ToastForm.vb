@@ -19,6 +19,7 @@ Public Class ToastForm
 
     Private WithEvents _timer As New Timer()
     Private _label As Label
+    Private surface As WorkspaceStatus
 
     Public Sub New(text As String)
         Me.FormBorderStyle = FormBorderStyle.None
@@ -129,8 +130,11 @@ Public Class ToastForm
                 owner.BeginInvoke(New Action(Of Form, String)(AddressOf ShowToast), owner, text)
                 Return
             End If
+            Dim options = WorkspaceDialog.OptionsFor(owner)
+            If _current IsNot Nothing AndAlso Not _current.IsDisposed AndAlso (_current.surface Is Nothing) <> (options Is Nothing) Then _current.Close()
             If _current IsNot Nothing AndAlso Not _current.IsDisposed Then
                 _current.SetText(text)
+                _current.surface?.Update(text, options)
                 ' RC:复用也必须重算位置(主窗跨屏移动/尺寸变化后旧坐标过期)。
                 PlaceToast(_current, owner)
                 If Not _current.Visible Then
@@ -143,6 +147,7 @@ Public Class ToastForm
                 Return
             End If
             _current = New ToastForm(text)
+            _current.surface = WorkspaceStatus.Attach(_current, options, text, True)
             AddHandler _current.FormClosed, AddressOf Current_FormClosed
             PlaceToast(_current, owner)
             ' 有主窗时做 owned 显示:主窗最小化/关闭时 Toast 跟着走,不留孤儿窗体挡关机流程

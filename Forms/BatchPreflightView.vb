@@ -71,7 +71,7 @@ Public NotInheritable Class BatchPreflightView
 
     Private ReadOnly Property SelectionLocked As Boolean
         Get
-            Return loading OrElse importing OrElse managingSubscription OrElse disposeRequested
+            Return loading OrElse importing OrElse managingSubscription OrElse scan IsNot Nothing OrElse disposeRequested
         End Get
     End Property
 
@@ -137,8 +137,8 @@ Public NotInheritable Class BatchPreflightView
         filters.Controls.Add(search)
         category.DropDownStyle = ComboBoxStyle.DropDownList
         category.Width = 125
-        For Each key As String In New String() {"All", "Video", "Audio", "Archives", "Documents", "Other"}
-            category.Items.Add(Language.GetText("Preflight_" & key))
+        For Each key As String In categoryNames
+            category.Items.Add(Language.GetText(CategoryKey(key)))
         Next
         category.SelectedIndex = 0
         filters.Controls.Add(category)
@@ -328,6 +328,7 @@ Public NotInheritable Class BatchPreflightView
 
     Private Function HighlightedSubscriptionFolder() As PreflightTree.Node
         If SelectionLocked OrElse manageSubscription Is Nothing OrElse tree Is Nothing OrElse Not tree.HasPublicFolders Then Return Nothing
+        If browser IsNot Nothing Then Return SelectedFolder()
         Dim row As Integer = grid.Rows.GetFirstRow(DataGridViewElementStates.Selected)
         If row < 0 OrElse grid.Rows.GetNextRow(row, DataGridViewElementStates.Selected) >= 0 Then Return Nothing
         Dim folder As PreflightTree.Node = NodeAt(row)
@@ -350,10 +351,15 @@ Public NotInheritable Class BatchPreflightView
         Dim available As Boolean = manageSubscription IsNot Nothing AndAlso tree IsNot Nothing AndAlso tree.HasPublicFolders
         subscriptionDivider.Available = available
         subscriptionButton.Available = available
+        If browser IsNot Nothing Then browser.Display("Subscribe", available AndAlso browser.Root.ActualWidth >= 840)
         If Not available Then Return
         Dim folder As PreflightTree.Node = HighlightedSubscriptionFolder()
         subscriptionButton.Enabled = folder IsNot Nothing
         subscriptionButton.Text = If(folder IsNot Nothing AndAlso IsSubscribed(folder), viewSubscriptionLabel, subscribeLabel)
+        If browser IsNot Nothing Then
+            browser.Button("Subscribe").Content = subscriptionButton.Text
+            browser.Button("Subscribe").IsEnabled = subscriptionButton.Enabled
+        End If
     End Sub
 
     Private Sub SelectContextRow(sender As Object, e As DataGridViewCellMouseEventArgs)
@@ -383,9 +389,22 @@ Public NotInheritable Class BatchPreflightView
         retryButton.Enabled = Not value
         cancelButton.Enabled = Not value
         If value Then addButton.Enabled = False
+        SyncBrowser()
     End Sub
 
-    Private Async Sub ManageSelectedSubscription(sender As Object, e As EventArgs)
+    Private Sub RunPreviewAction(action As Action)
+        If browser Is Nothing Then
+            action()
+        Else
+            browser.RunOnUi(action)
+        End If
+    End Sub
+
+    Private Sub ManageSelectedSubscription(sender As Object, e As EventArgs)
+        RunPreviewAction(AddressOf ManageSelectedSubscriptionAsync)
+    End Sub
+
+    Private Async Sub ManageSelectedSubscriptionAsync()
         If filterTimer.Enabled Then
             filterTimer.Stop()
             BindRows()
@@ -438,6 +457,10 @@ Public NotInheritable Class BatchPreflightView
     Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
         ' 搜索框里的 Enter 用于立即应用过滤。窗体把 AcceptButton 指向"添加所选",
         ' 不截住的话 Enter 会越过搜索直接开始导入。
+        If browser IsNot Nothing AndAlso keyData = Keys.Enter AndAlso TypeOf System.Windows.Input.Keyboard.FocusedElement Is System.Windows.Controls.TextBox Then
+            FlushFilters()
+            Return True
+        End If
         If keyData = Keys.Enter AndAlso search.Focused Then
             filterTimer.Stop()
             BindRows()
@@ -468,6 +491,11 @@ Public NotInheritable Class BatchPreflightView
         notice.Text = text
         notice.Visible = Not String.IsNullOrEmpty(text)
         UiStyles.SetRole(notice, If(isError, UiStyles.Role.ErrorText, UiStyles.Role.BodyText))
+        If browser IsNot Nothing AndAlso Not disposeRequested Then
+            browser.Label("NoticeText", text)
+            browser.Display("NoticeText", Not String.IsNullOrEmpty(text))
+            browser.Find(Of System.Windows.Controls.TextBlock)("NoticeText").SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, If(isError, "Danger", "Muted"))
+        End If
     End Sub
 
     Private Sub StopInspection()
@@ -477,6 +505,7 @@ Public NotInheritable Class BatchPreflightView
         session.Invalidate()
         stopButton.Enabled = False
         summary.Text = Language.GetText("AddLinks_StoppingCheck")
+        SyncBrowser()
     End Sub
 
     Public Sub SetImporting(value As Boolean)
@@ -493,6 +522,7 @@ Public NotInheritable Class BatchPreflightView
         cancelButton.Enabled = True
         cancelButton.Text = Language.GetText(If(value, "AddLinks_CancelImport", "Cancel"))
         stopButton.Visible = loading
+        SyncBrowser()
         If Not value Then
             progressBar.Style = ProgressBarStyle.Continuous
             progressBar.Maximum = 1000
@@ -516,9 +546,14 @@ Public NotInheritable Class BatchPreflightView
         addButton.Enabled = False
         addButton.Text = Language.GetText("Loading...")
         cancelButton.Enabled = Not committing AndAlso Not stopping
+        SyncBrowser()
     End Sub
 
-    Public Async Sub UpdateDestination(target As String)
+    Public Sub UpdateDestination(target As String)
+        RunPreviewAction(Sub() CheckDestinationAsync(target))
+    End Sub
+
+    Private Async Sub CheckDestinationAsync(target As String)
         If disposeRequested OrElse String.Equals(destination, target, StringComparison.Ordinal) Then Return
         destination = target
         UpdateTargetLabel()
@@ -546,10 +581,16 @@ Public NotInheritable Class BatchPreflightView
     Private Sub UpdateTargetLabel()
         targetLabel.Text = Language.GetText("AddLinks_Target").Replace("%PATH%", destination)
         targetTip.SetToolTip(targetLabel, targetLabel.Text)
+        SyncBrowser()
     End Sub
 
-    Private Async Sub BeginInspection(Optional force As Boolean = False)
-        If loading OrElse importing OrElse disposeRequested Then Return
+    Private Sub BeginInspection(Optional force As Boolean = False)
+        RunPreviewAction(Sub() BeginInspectionAsync(force))
+    End Sub
+
+    Private Async Sub BeginInspectionAsync(force As Boolean)
+        If SelectionLocked Then Return
+        filterTimer.Stop()
         Dim source As New CancellationTokenSource()
         cancellation = source
         _InspectionStopped = False
@@ -567,6 +608,7 @@ Public NotInheritable Class BatchPreflightView
         displayedProgress = Nothing
         progressBar.Visible = True
         progressBar.Style = ProgressBarStyle.Marquee
+        SyncBrowser()
         Dim succeeded As Boolean = False
         Dim failed As Boolean = False
         Try
@@ -586,6 +628,7 @@ Public NotInheritable Class BatchPreflightView
             If queueProvider IsNot Nothing Then currentQueue = Await Task.Run(queueProvider, token)
             progressTimer.Stop()
             summary.Text = Language.GetText("Preflight_BuildingTree")
+            SyncBrowser()
             progressBar.Style = ProgressBarStyle.Marquee
             Dim prepared As Tuple(Of PreflightSelection, PreflightTree) = Await Task.Run(Function()
                                                                     Dim previous As New Dictionary(Of String, Boolean)(StringComparer.Ordinal)
@@ -639,6 +682,7 @@ Public NotInheritable Class BatchPreflightView
                     summary.Text = Language.GetText("AddLinks_CheckStopped")
                     ShowNotice(Language.GetText("AddLinks_CheckStopped"))
                 End If
+                SyncBrowser()
             End If
         End Try
     End Sub
@@ -651,6 +695,7 @@ Public NotInheritable Class BatchPreflightView
         displayedProgress = snapshot
         displayedProgressSecond = second
         PreflightProgress.Display(snapshot, summary, progressBar, request.Started)
+        SyncBrowser()
     End Sub
 
     Private Sub ApplyGridTheme()
@@ -685,8 +730,11 @@ Public NotInheritable Class BatchPreflightView
     End Sub
 
     Private Sub ProjectRows(Optional preserveSearchExpansion As Boolean = False)
-        Dim categories As String() = {"", "Video", "Audio", "Archives", "Documents", "Other"}
-        selection.Filter(search.Text, categories(Math.Max(0, category.SelectedIndex)))
+        If browser IsNot Nothing Then
+            ProjectBrowser(preserveSearchExpansion)
+            Return
+        End If
+        selection.Filter(search.Text, categoryNames(Math.Max(0, category.SelectedIndex)))
         tree.Filter(search.Text.Length > 0 OrElse category.SelectedIndex > 0, search.Text.Trim(), preserveSearchExpansion)
         Dim initial = If(boundRows.Count = 0 OrElse Not boundRows.Exists(Function(node) node.FolderListing Is tree.InitialPublicFolder?.FolderListing),
             tree.InitialPublicFolder, Nothing)
@@ -931,6 +979,7 @@ Public NotInheritable Class BatchPreflightView
         UiStyles.SetRole(spaceLabel, If(noSpace, UiStyles.Role.ErrorText, UiStyles.Role.BodyText))
         addButton.Enabled = Not checkingSpace AndAlso selection.SelectedCount > 0 AndAlso Not noSpace
         addButton.Text = Language.GetText("Preflight_AddSelected").Replace("%N%", selection.SelectedCount.ToString())
+        BrowserSummary()
     End Sub
 
     Private Sub ConfirmSelection(sender As Object, e As EventArgs)
@@ -939,10 +988,10 @@ Public NotInheritable Class BatchPreflightView
             filterTimer.Stop()
             BindRows()
         End If
-        If Not addButton.Enabled Then Return
+        If Not addButton.Enabled OrElse invalidLimits Then Return
         _SelectedFiles = entries.Where(Function(entry) entry.CanAdd AndAlso entry.Selected).Select(Function(entry) entry.Source).ToList()
         If _SelectedFiles.Count = 0 Then Return
-        RaiseEvent ConfirmRequested(Me, EventArgs.Empty)
+        RunPreviewAction(Sub() RaiseEvent ConfirmRequested(Me, EventArgs.Empty))
     End Sub
 
     Private Shared Function FormatSize(bytes As Decimal) As String
@@ -958,6 +1007,9 @@ Public NotInheritable Class BatchPreflightView
     Protected Overrides Sub Dispose(disposing As Boolean)
         If disposing AndAlso Not disposeRequested Then
             disposeRequested = True
+            ReleaseThumbnails()
+            If scan IsNot Nothing Then scan.Cancel()
+            If browserMenu IsNot Nothing Then browserMenu.Dispose()
             filterTimer.Dispose()
             progressTimer.Dispose()
             selectionMenu.Dispose()

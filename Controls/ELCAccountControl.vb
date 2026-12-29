@@ -240,7 +240,7 @@ Public Partial Class ELCAccountControl
 			If ELCAccountAction = "NEW" Then
 				If Not String.IsNullOrEmpty(txtELCAccountURL.Text) OrElse Not String.IsNullOrEmpty(txtELCAccountUser.Text) OrElse _
 				   Not String.IsNullOrEmpty(txtELCAccountAlias.Text) OrElse Not String.IsNullOrEmpty(txtELCAccountKey.Text) Then
-					If MessageBox.Show(Language.GetText("ELC discard new account confirm"), Language.GetText("Note"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> Windows.Forms.DialogResult.Yes Then
+					If WorkspacePrompt.Ask(Me, Language.GetText("ELC discard new account confirm"), Language.GetText("Note"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> Windows.Forms.DialogResult.Yes Then
 						' New mode has no current account row: keep the grid in the same state
 						' Add new established instead of leaving the clicked row highlighted.
 						dgELCUsers.ClearSelection()
@@ -273,7 +273,7 @@ Public Partial Class ELCAccountControl
 				chkELCAccountShowPassword.Checked = False
 				chkELCAccountMain.Enabled = True
 			Else
-				MessageBox.Show(Language.GetText("Account not found"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+				WorkspacePrompt.Ask(Me, Language.GetText("Account not found"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 				ELCURLBeingEdited = ""
 				ELCAliasBeingEdited = ""
 				btnELCAccountAddNew.Enabled = True
@@ -290,7 +290,7 @@ Public Partial Class ELCAccountControl
 			Case "NEW"
 				
 				If String.IsNullOrEmpty(txtELCAccountURL.Text) Then
-                    MessageBox.Show(Language.GetText("URL is mandatory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    WorkspacePrompt.Ask(Me, Language.GetText("URL is mandatory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 					Exit Sub
 				End If
 				
@@ -315,9 +315,9 @@ Public Partial Class ELCAccountControl
 					chkELCAccountShowPassword.Checked = False
 					txtELCAccountKey.Text = PASSWORDDEFECTO
 					dgELCUsers.ClearSelection()
-					MessageBox.Show(Language.GetText("Account created correctly"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+					WorkspacePrompt.Ask(Me, Language.GetText("Account created correctly"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 				Else
-					MessageBox.Show(Language.GetText("Account already exists"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+					WorkspacePrompt.Ask(Me, Language.GetText("Account already exists"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 				End If
 				
 			Case Else
@@ -349,7 +349,7 @@ Public Partial Class ELCAccountControl
 		If ELCAccountAction = "EDIT" And Not String.IsNullOrEmpty(ELCURLBeingEdited) And Not String.IsNullOrEmpty(ELCAliasBeingEdited) Then
 			
 			If String.IsNullOrEmpty(txtELCAccountURL.Text) Then
-                MessageBox.Show(Language.GetText("URL is mandatory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("URL is mandatory"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 				Exit Sub
 			End If
 			
@@ -379,9 +379,9 @@ Public Partial Class ELCAccountControl
 				chkELCAccountShowPassword.Checked = False
 				txtELCAccountKey.Text = PASSWORDDEFECTO
 				dgELCUsers.ClearSelection()
-				MessageBox.Show(Language.GetText("Account modified correctly"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+				WorkspacePrompt.Ask(Me, Language.GetText("Account modified correctly"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 			Else
-				MessageBox.Show(Language.GetText("Account already exists"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+				WorkspacePrompt.Ask(Me, Language.GetText("Account already exists"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 			End If
 			
 		End If
@@ -389,7 +389,7 @@ Public Partial Class ELCAccountControl
 	
 	Private Sub btnELCAccountDelete_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnELCAccountDelete.Click
 		If Not String.IsNullOrEmpty(ELCURLBeingEdited) And Not String.IsNullOrEmpty(ELCAliasBeingEdited) Then
-			If MessageBox.Show(Language.GetText("Do you want to delete this account?"), _
+			If WorkspacePrompt.Ask(Me, Language.GetText("Do you want to delete this account?"), _
 				Language.GetText("Confirmation"), MessageBoxButtons.YesNo) = DialogResult.Yes Then
 				
 				If ELCAccountH.DeleteAccount(ELCURLBeingEdited) Then
@@ -410,9 +410,9 @@ Public Partial Class ELCAccountControl
 					btnELCAccountModify.Enabled = False
 					ELCURLBeingEdited = ""
 					dgELCUsers.ClearSelection()
-					MessageBox.Show(Language.GetText("Account deleted correctly"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+					WorkspacePrompt.Ask(Me, Language.GetText("Account deleted correctly"), Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 				Else
-					MessageBox.Show(Language.GetText("Account could not be deleted"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error) '
+					WorkspacePrompt.Ask(Me, Language.GetText("Account could not be deleted"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error) '
 				End If
 			End If
 			
@@ -433,7 +433,7 @@ Public Partial Class ELCAccountControl
 	End Sub
 	
 	Private Sub lklELCUrl_Click(sender As Object, e As System.EventArgs) Handles lklELCUrl.Click
-		MessageBox.Show(MsgUrlELCAccount, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+		WorkspacePrompt.Ask(Me, MsgUrlELCAccount, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 	End Sub
 	
 	Private Function MsgUrlELCAccount() As String
@@ -452,7 +452,7 @@ Public Partial Class ELCAccountControl
 	End Sub
 	
 	Private Sub lklELCAliasAccount_Click(sender As Object, e As System.EventArgs) Handles lklELCAliasAccount.Click
-		MessageBox.Show(MsgAliasELCAccount, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+		WorkspacePrompt.Ask(Me, MsgAliasELCAccount, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 	End Sub
 	
 	Private Function MsgAliasELCAccount() As String
@@ -471,7 +471,7 @@ Public Partial Class ELCAccountControl
 	End Sub
 	
 	Private Sub lklELCMainAccount_Click(sender As Object, e As System.EventArgs) Handles lklELCMainAccount.Click
-		MessageBox.Show(MsgDefaultELCAccount, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+		WorkspacePrompt.Ask(Me, MsgDefaultELCAccount, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 	End Sub
 	
 	Private Function MsgDefaultELCAccount() As String
@@ -490,7 +490,7 @@ Public Partial Class ELCAccountControl
 	End Sub
 	
 	Private Sub lklELCShowPassword_Click(sender As Object, e As System.EventArgs) Handles lklELCShowPassword.Click
-		MessageBox.Show(MsgELCShowPassword, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+		WorkspacePrompt.Ask(Me, MsgELCShowPassword, Language.GetText("Note"), MessageBoxButtons.OK, MessageBoxIcon.Information)
 	End Sub
 	
 	Private Function MsgELCShowPassword() As String

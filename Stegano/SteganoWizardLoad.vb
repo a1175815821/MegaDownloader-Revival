@@ -27,7 +27,7 @@
             ' Centramos la pantalla
             ' http://stackoverflow.com/questions/7892090/how-to-set-winform-start-position-at-top-right
             Dim scr = Screen.FromPoint(Me.Location)
-            Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
+            If Me.StartPosition <> FormStartPosition.Manual AndAlso WorkspaceDialog.OptionsFor(Me) Is Nothing Then Me.Location = New Point(CInt((scr.WorkingArea.Right - Me.Width) / 2), CInt((scr.WorkingArea.Bottom - Me.Height) / 2))
 
             Translate()
             ThemeManager.ApplyTheme(Me)
@@ -70,7 +70,7 @@
                     Exit Sub
 
                 Else
-                    MessageBox.Show(Language.GetText("No hidden links were found. Please check the image and the password"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    WorkspacePrompt.Ask(Me, Language.GetText("No hidden links were found. Please check the image and the password"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 End If
 
 
@@ -81,14 +81,14 @@
                 ' single-instance guard then blocked reopening the wizard, so the menu
                 ' looked dead until a restart.
                 RestaurarVentana()
-                MessageBox.Show(ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                WorkspacePrompt.Ask(Me, ex.Message, Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
 
 
             Catch ex As Exception
                 Log.WriteError("Error trying to load stegano: " & ex.ToString)
                 RestaurarVentana()
                 ' Generic errors: don't leak raw exception text; show localized generic message.
-                MessageBox.Show(Language.GetText("Notify_UnknownError"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                WorkspacePrompt.Ask(Me, Language.GetText("Notify_UnknownError"), Language.GetText("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error)
 
             End Try
 

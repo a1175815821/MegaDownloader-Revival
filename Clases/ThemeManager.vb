@@ -162,6 +162,8 @@ Public NotInheritable Class ThemeManager
         RemoveHandler form.HandleCreated, AddressOf ThemedForm_HandleCreated
         AddHandler form.HandleCreated, AddressOf ThemedForm_HandleCreated
         ApplyWindowFrame(form)
+        Dim page = WorkspaceDialog.Attached(form)
+        If page IsNot Nothing Then page.Ui.SyncTheme(page.Options)
         Dim colors As Dictionary(Of String, Color) = If(resolved = ResolvedTheme.Dark, DarkColors, LightColors)
 
         ' 设置全局 ToolStrip 渲染器(影响 MenuStrip/StatusStrip/ContextMenuStrip 等)
