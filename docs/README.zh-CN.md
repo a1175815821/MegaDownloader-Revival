@@ -33,7 +33,7 @@
 2. 复制一个 MEGA 链接，程序会自动识别。
 3. 确认链接 → 勾选要的文件 → 开始下载。
 
-> 2.7.0 构建默认打开 WPF 传输中心。添加大型分享前，可以先和本地目录比对，再决定要下哪些文件。
+> 2.7.0 默认打开 WPF 传输中心。添加大型分享前，可以先和本地目录比对，再决定要下哪些文件。
 
 <table>
 <tr>
@@ -291,7 +291,7 @@ MegaDownloader/
 | [SECURITY](../SECURITY.md) | 安全问题反馈方式 |
 | [CODE OF CONDUCT](../CODE_OF_CONDUCT.md) | 社区行为准则 |
 | [2.7.0 版本说明](RELEASE-2.7.0.zh-CN.md) | 新版操作、兼容性与离线验证范围 |
-| [2.6.9 发行说明](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.9) | v2.6.9 的更新亮点与下载 |
+| [2.7.0 正式发布](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.7.0) | v2.7.0 的更新亮点、下载与校验文件 |
 
 README 为三种语言手动维护；CONTRIBUTING 有英文与简体中文两个版本，CHANGELOG 为简体中文。更新时请同步：
 

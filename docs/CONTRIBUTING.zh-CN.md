@@ -220,11 +220,11 @@ git push origin v<version>
 ```
 
 CI 在 tag `v*` 上会自动：
-- 构建 Release 配置
-- 运行 `Tests\Stage-ReleaseAssets.ps1 -TestStartup`：逐字节校验 19 个内嵌依赖（15 个托管 DLL、x64 账号模块与 VC++ 运行库）及 SDK 许可证，初始化 MEGA SDK 与登录对话框，并实际启动单文件 exe 与解压后的 ZIP 直到主窗口出现
+- 分别构建 Release 单文件版和 `/p:EmbedDependencies=false` 文件夹便携版，中间目录独立
+- 运行 `Tests\Stage-ReleaseAssets.ps1 -TestStartup`：在独立 .NET Framework 进程中核对两种包的依赖清单和内容、四种 WPF 视图、SDK 初始化、登录窗口与主窗口构造，不读取用户设置
 - 打包为 zip 并上传 GitHub Release
 
-ZIP 使用明确文件清单：`MegaDownloader.exe`、`MegaDownloader.exe.config` 与 `MEGA-SDK-LICENSE.txt`（共 3 个文件）；SDK 许可证同时内嵌在单文件 exe 中。正式公布前，检查已发布 ZIP 恰好包含这 3 个文件、其中的 EXE 与单文件资产一致，且没有混入日志、PDB、用户配置、临时截图或本地工具文件。资产继续使用原有名称：`MegaDownloader.exe` 与 `MegaDownloader-Revival-win-x86.zip`。
+ZIP 使用明确文件清单：独立编译的 EXE、运行配置、15 个托管 DLL、`native/x64` 中的 4 个原生 DLL、SDK 许可证与 `SHA256SUMS.txt`，共 23 个文件。ZIP 内 EXE 必须与单文件资产不同，且不包含内嵌 DLL 载荷；不得混入日志、PDB、用户配置、截图或工具文件。资产继续使用原有名称：`MegaDownloader.exe` 与 `MegaDownloader-Revival-win-x86.zip`，另提供包外 `SHA256SUMS.txt`。详见[打包命令与签名顺序](guides/RELEASE-PACKAGING.zh-CN.md)。
 
 ### 发布说明怎么写
 

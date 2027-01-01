@@ -33,6 +33,8 @@
 
 | 检查方式 | 通过用例 | 通过断言 |
 | --- | ---: | ---: |
+| 单文件最终完整回归（含混合后端落盘与串流配置修复） | 99 / 99 | 4,357 |
+| 文件夹最终完整回归（含混合后端落盘与串流配置修复） | 99 / 99 | 4,357 |
 | 单文件完整回归（依赖加载调整后、右键修复前） | 97 / 97 | 4,078 |
 | 文件夹完整回归（依赖加载调整后、右键修复前） | 97 / 97 | 4,078 |
 | 文件夹界面专项（右键修复后，`-UiOnly`） | 9 / 9 | 1,480 |
@@ -44,6 +46,8 @@
 主界面右键回归通过真实 WPF 控件的路由事件验证按下仅选择、松开后弹出、多选保留、刷新时菜单保持、Esc 关闭、重复打开和命令执行。修复前的构建会在“按下时不得提前弹出”检查失败；这不代替物理鼠标人工验收。
 
 依赖调整新增 account_metadata_restore（空账号列表与别名保存不初始化 SDK）和 dependency_cache（校验、同长度损坏修复、禁止写入、错误资源拒绝、路径逃逸、并发交付）。发布打包另使用 PackageProbe.cs 在独立应用域验证两种构建的实际加载方式，包含便携原生 DLL 损坏/缺失拒绝加载。命令和签名顺序见[双构建打包说明](../docs/guides/RELEASE-PACKAGING.zh-CN.md)。
+
+最终新增 mixed_backend_final_names：128 组匿名与账号后端同时交付同名文件，验证两份内容完整保留；streaming_config_refresh：覆盖端口、密码、清除密码、启停及在途解析结果失效。
 
 当前用例覆盖：下载断点续传与同名冲突、解压事务与分卷等待、路径与长名安全、公开分享订阅（含重命名进入扩展名筛选、标题同步、账号身份）、MEGA 账号队列与云盘订阅、批量预检与十万条选择、定时下载、失败横幅与 Retry All Failed、EBLOCKED 错误文案、自动重试成员检查、Web/流媒体、主题对比度、11 个语言包键集合与简中字形守卫、启动性能与文件锁恢复；2.6.8 起新增 `review_fixes_december` 覆盖设置重开重填、重置语义三分支、同包双密码不合并、关机取消解压语义与磁盘准入边界；2.6.9 起新增 `final_review_round`（备份/ACL 标记、Web 密码重填、订阅名额恢复、隐藏 token 对账、AbortRead、复合归档路由与设置回滚）以及 `mega_protocol_review`、`library_save_suspend`、`web_session_absolute_cap`、`remote_start_reasons`、`settings_reopen_values`、`library_http_json` 等用例。历史发布检查记录见 [CHANGELOG](../docs/CHANGELOG.md) 与 git 历史。
 

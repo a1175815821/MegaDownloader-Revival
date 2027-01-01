@@ -33,7 +33,7 @@
 2. Copy a MEGA link — the app detects it automatically.
 3. Confirm the link → choose files → start the download.
 
-> The 2.7.0 build opens the WPF transfer center by default. You can review a large share against a local folder before adding files to the queue.
+> Version 2.7.0 opens the WPF transfer center by default. You can review a large share against a local folder before adding files to the queue.
 
 <table>
 <tr>
@@ -288,7 +288,7 @@ See [CONTRIBUTING](docs/CONTRIBUTING.md) for the contribution workflow, code sty
 | [SECURITY](SECURITY.md) | How to report a vulnerability |
 | [CODE OF CONDUCT](CODE_OF_CONDUCT.md) | Community expectations |
 | [2.7.0 release notes (Chinese)](docs/RELEASE-2.7.0.zh-CN.md) | Desktop changes, compatibility and offline checks |
-| [Release notes 2.6.9](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.6.9) | Highlights and downloads for v2.6.9 |
+| [Release 2.7.0](https://github.com/a1175815821/MegaDownloader-Revival/releases/tag/v2.7.0) | Highlights, downloads and checksums for v2.7.0 |
 
 The README is maintained in three languages; CONTRIBUTING exists in English and Simplified Chinese, the CHANGELOG in Simplified Chinese. If you update one, please update the others:
 
