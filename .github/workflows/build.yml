@@ -12,14 +12,43 @@ on:
   push:
     branches: [ main, master ]
     tags: [ 'v*' ]
-  workflow_dispatch:   # 支持手动触发
+  workflow_dispatch:
+    inputs:
+      signing_policy:
+        description: '签名策略（v* 标签固定使用 release-signing）'
+        type: choice
+        required: true
+        default: unsigned
+        options:
+          - unsigned
+          - test-signing
+          - release-signing
 
 jobs:
   build:
     name: Build MegaDownloader
     runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SIGNPATH_ORGANIZATION_ID: '3ea8eafd-0128-4de8-b643-d4f8f0fd3472'
+      SIGNPATH_PROJECT_SLUG: MegaDownloader-Revival
+      SIGNPATH_SIGNING_POLICY: ${{ startsWith(github.ref, 'refs/tags/v') && 'release-signing' || inputs.signing_policy || 'unsigned' }}
 
     steps:
+      - name: Check SignPath credentials
+        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        shell: pwsh
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGNPATH_API_TOKEN)) {
+            throw 'Add the CI builds token as the repository Actions secret SIGNPATH_API_TOKEN.'
+          }
+          Write-Host "SignPath policy: $env:SIGNPATH_SIGNING_POLICY"
+
       # 1. 检出代码
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -54,6 +83,69 @@ jobs:
       - name: Build portable executable and sidecar dependencies
         run: msbuild MegaDownloader.vbproj /p:Configuration=Release /p:Platform=x86 /p:EmbedDependencies=false /m /v:minimal /nr:false
 
+      # Raw PE uploads use the existing default PE configuration.
+      # archive:false uses the file name as the artifact name, so use unique names.
+      - name: Prepare executables for signing
+        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path signpath-input -Force | Out-Null
+          Copy-Item -LiteralPath bin/Release/MegaDownloader.exe -Destination signpath-input/MegaDownloader-single.exe
+          Copy-Item -LiteralPath bin/Release/portable/MegaDownloader.exe -Destination signpath-input/MegaDownloader-portable.exe
+
+      - name: Upload unsigned single executable
+        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        id: unsigned-single
+        uses: actions/upload-artifact@v7
+        with:
+          path: signpath-input/MegaDownloader-single.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload unsigned portable executable
+        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        id: unsigned-portable
+        uses: actions/upload-artifact@v7
+        with:
+          path: signpath-input/MegaDownloader-portable.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign single executable
+        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_SIGNING_POLICY }}
+          github-artifact-id: ${{ steps.unsigned-single.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: signpath-output/single
+          skip-decompress: true
+
+      - name: Sign portable executable
+        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_SIGNING_POLICY }}
+          github-artifact-id: ${{ steps.unsigned-portable.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: signpath-output/portable
+          skip-decompress: true
+
+      - name: Verify and install signed executables
+        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        shell: powershell
+        run: ./Tests/Install-SignPathExecutables.ps1 -SigningPolicy $env:SIGNPATH_SIGNING_POLICY
+
       - name: Package and verify release assets
         shell: powershell
         run: .\Tests\Stage-ReleaseAssets.ps1 -TestStartup
@@ -62,7 +154,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: MegaDownloader-Revival-build
+          name: ${{ env.SIGNPATH_SIGNING_POLICY == 'test-signing' && 'MegaDownloader-Revival-test-signed-build' || 'MegaDownloader-Revival-build' }}
           path: |
             artifacts/MegaDownloader.exe
             artifacts/MegaDownloader-Revival-win-x86.zip
