@@ -11,7 +11,9 @@ GitHub Actions 使用 `actions/upload-artifact@v7` 的 `archive: false` 分别�
 
 ## 配置 Token
 
-1. 在 SignPath 打开正式签名策略的 Submitters 中的 `CI builds` 用户。使用该用户的 API Token；如果尚无 Token，在用户详情页创建。
+先在 GitHub 安装并授权 [SignPath GitHub App](https://github.com/apps/signpath)，选择 **Only select repositories**，仅授权 `a1175815821/MegaDownloader-Revival`。如果已经安装，检查该仓库在授权范围内且 App 未暂停。SignPath 项目关联 GitHub.com 后，GitHub 端仍需完成 App 安装授权；缺失时连接器会返回 `Failed to retrieve GitHub App token`。
+
+1. 在 SignPath 打开正式签名策略的 Submitters 中的 `CI builds` 用户。API Token 只在生成时显示一次，后续页面只显示生成时间。使用当时保存的值；若未保存，需重新生成并更新使用旧 Token 的配置。
 2. GitHub 仓库 → Settings → Secrets and variables → Actions → New repository secret。
 3. Name 填 `SIGNPATH_API_TOKEN`，Secret 填 Token。Token 不写入源码或 workflow，也不需要发到聊天中。
 4. 核对 `test-signing` 的 Submitters 也包含这个 CI 用户；项目已关联的 GitHub.com trusted build system 仍需允许访问对应仓库。
@@ -42,10 +44,13 @@ GitHub Actions 使用 `actions/upload-artifact@v7` 的 `archive: false` 分别�
 
 已通过 YAML 解析、PowerShell 语法检查，以及使用本机真实签名样本的 8 项检查：正式/测试模式接受有效签名、两种模式拒绝未签名和被修改的文件、拒绝证书不一致、拒绝版本不一致。拒绝时还核对两个构建目标的内容和修改时间均未变化。测试样本位于系统临时目录，没有覆盖项目构建产物。
 
-尚未发起真实 SignPath 请求或运行 GitHub Actions；需配置 Token 后手动执行测试。actionlint 因 GitHub/Go 下载连接失败未运行，本地 YAML 解析不能替代 GitHub 上的实际执行。
+2027-01-01 的 [GitHub Actions 测试运行](https://github.com/a1175815821/MegaDownloader-Revival/actions/runs/53152422264) 已读取 Secret、成功构建两个版本并上传两个原始 EXE。测试签名请求被连接器以 HTTP 400 拒绝，具体原因是 `Failed to retrieve GitHub App token`；需完成上述 App 安装授权后再次验证，当前未生成签名产物。
+
+actionlint 因 GitHub/Go 下载连接失败未运行，本地 YAML 解析不能替代 GitHub 上的实际执行。
 
 ## 官方参考
 
 - [SignPath GitHub Actions 接入](https://docs.signpath.io/trusted-build-systems/github)
 - [SignPath 证书管理](https://docs.signpath.io/managing-certificates)
+- [SignPath API Token 管理](https://docs.signpath.io/users#api-tokens)
 - [actions/upload-artifact 单文件上传](https://github.com/actions/upload-artifact#upload-without-archiving)
