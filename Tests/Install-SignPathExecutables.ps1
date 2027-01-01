@@ -13,8 +13,9 @@ $items = @(
     @{ Name = 'Single'; Signed = $SignedSingle; Target = (Join-Path $BuildOutput 'MegaDownloader.exe') },
     @{ Name = 'Portable'; Signed = $SignedPortable; Target = (Join-Path $PortableBuildOutput 'MegaDownloader.exe') }
 )
-$allowedStatuses = @('Valid')
-if ($SigningPolicy -eq 'test-signing') { $allowedStatuses += 'NotTrusted' }
+if (-not ('SignPath.AuthenticodeTrust' -as [type])) {
+    Add-Type -Path (Join-Path $PSScriptRoot 'SignPathAuthenticodeTrust.cs')
+}
 $signerThumbprint = $null
 
 # Validate both files before replacing either build output.
@@ -28,8 +29,14 @@ foreach ($item in $items) {
     if ($null -eq $signature.SignerCertificate -or $signature.SignatureType -ne 'Authenticode') {
         throw "Missing embedded Authenticode signature: $($item.Signed)"
     }
-    if ($allowedStatuses -notcontains $signature.Status.ToString()) {
-        throw "Invalid $SigningPolicy signature on $($item.Signed): $($signature.Status) - $($signature.StatusMessage)"
+    $trustStatus = [SignPath.AuthenticodeTrust]::VerifyFile((Resolve-Path -LiteralPath $item.Signed).Path)
+    $validSignature = $signature.Status.ToString() -eq 'Valid' -and $trustStatus -eq 0
+    # PowerShell may map CERT_E_UNTRUSTEDROOT to UnknownError instead of NotTrusted.
+    $untrustedTestRoot = $SigningPolicy -eq 'test-signing' -and
+        @('NotTrusted', 'UnknownError') -contains $signature.Status.ToString() -and
+        $trustStatus -eq [SignPath.AuthenticodeTrust]::UntrustedRoot
+    if (-not ($validSignature -or $untrustedTestRoot)) {
+        throw ("Invalid {0} signature on {1}: {2}; WinVerifyTrust=0x{3:X8} - {4}" -f $SigningPolicy, $item.Signed, $signature.Status, $trustStatus, $signature.StatusMessage)
     }
     if ($null -eq $signature.TimeStamperCertificate) {
         throw "Missing Authenticode timestamp: $($item.Signed)"
@@ -43,7 +50,7 @@ foreach ($item in $items) {
     if ([string]::IsNullOrWhiteSpace($expectedVersion) -or $actualVersion -ne $expectedVersion) {
         throw "Signed executable version differs from its build input: $($item.Signed)"
     }
-    Write-Host "$($item.Name): $($signature.Status); signer=$($signature.SignerCertificate.Subject); thumbprint=$signerThumbprint"
+    Write-Host ("{0}: {1}; WinVerifyTrust=0x{2:X8}; signer={3}; thumbprint={4}" -f $item.Name, $signature.Status, $trustStatus, $signature.SignerCertificate.Subject, $signerThumbprint)
 }
 
 foreach ($item in $items) {

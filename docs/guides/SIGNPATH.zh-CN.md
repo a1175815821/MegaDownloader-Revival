@@ -22,11 +22,11 @@ GitHub Actions 使用 `actions/upload-artifact@v7` 的 `archive: false` 分别�
 
 ## 先验证测试签名
 
-将工作流提交并推送到 GitHub 后，打开 Actions → Build and Release → Run workflow，选择 `main` 或 `master` 分支，将 `signing_policy` 设为 `test-signing`。测试证书与正式证书独立；正式策略仍不可用时，可以先测试集成。
+将工作流提交并推送到 GitHub 后，打开 Actions → Build and Release → Run workflow，选择已包含此工作流改动的分支，将 `signing_policy` 设为 `test-signing`。测试证书与正式证书独立；正式策略仍不可用时，可以先测试集成。
 
 流程为：构建两种版本 → 上传两个待签 EXE → 分别签名 → 校验签名、时间戳、证书一致性及文件版本 → 替换构建输出 → 原有打包和运行检查 → 上传测试产物。测试产物命名为 `MegaDownloader-Revival-test-signed-build`，不会从分支手动运行创建 GitHub Release。
 
-测试证书可能不受 Windows 信任；测试模式允许 `NotTrusted`，仍要求存在嵌入式 Authenticode 签名与时间戳，并拒绝其他验证错误。该模式仅用于集成测试，不能代替正式发布签名。
+测试证书可能不受 Windows 信任，PowerShell 可能返回 `NotTrusted` 或 `UnknownError`。脚本同时调用 Windows `WinVerifyTrust`，测试模式只额外接受明确的 `CERT_E_UNTRUSTEDROOT`（`0x800B0109`），仍拒绝摘要不匹配等其他错误，并要求嵌入式 Authenticode 签名与时间戳。该模式仅用于集成测试，不能代替正式发布签名，也不会将测试证书导入系统信任库。
 
 ## 正式发布
 
@@ -42,11 +42,9 @@ GitHub Actions 使用 `actions/upload-artifact@v7` 的 `archive: false` 分别�
 
 ## 本地验证范围
 
-已通过 YAML 解析、PowerShell 语法检查，以及使用本机真实签名样本的 8 项检查：正式/测试模式接受有效签名、两种模式拒绝未签名和被修改的文件、拒绝证书不一致、拒绝版本不一致。拒绝时还核对两个构建目标的内容和修改时间均未变化。测试样本位于系统临时目录，没有覆盖项目构建产物。
+已通过 YAML 解析、PowerShell 语法检查及 12 项本地签名验证检查：正式/测试模式接受有效签名；测试模式接受带时间戳且仅根不受信任的签名；正式模式拒绝该测试证书；两种模式拒绝未签名和被修改的文件；测试模式同样拒绝被修改的测试签名和缺少时间戳的签名；拒绝证书不一致、版本不一致。所有拒绝场景均核对两个构建目标的内容和修改时间未变化。测试使用系统临时目录中的样本及临时证书，未覆盖项目构建产物或修改证书信任库。
 
-2027-01-01 的 [GitHub Actions 测试运行](https://github.com/a1175815821/MegaDownloader-Revival/actions/runs/53152422264) 已读取 Secret、成功构建两个版本并上传两个原始 EXE。测试签名请求被连接器以 HTTP 400 拒绝，具体原因是 `Failed to retrieve GitHub App token`；需完成上述 App 安装授权后再次验证，当前未生成签名产物。
-
-actionlint 因 GitHub/Go 下载连接失败未运行，本地 YAML 解析不能替代 GitHub 上的实际执行。
+在 GitHub Actions 中手动选择 `test-signing`，确认两次签名、签名验证、打包和运行检查、上传测试产物均成功。可从运行页面下载 `MegaDownloader-Revival-test-signed-build`。
 
 ## 官方参考
 
